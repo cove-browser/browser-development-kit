@@ -9,7 +9,7 @@
       "cache": false,
       "dependsOn": [
         {
-          "projects": ["js-internal", "js-vite", "js-automation"],
+          "projects": ["js-internal", "js-vite", "js-automation", "tooling"],
           "target": "build"
         }
       ],
