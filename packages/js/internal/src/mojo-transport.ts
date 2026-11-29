@@ -19,8 +19,11 @@ export interface PageBrokerRemote {
   cancel(callId: bigint): void;
   subscribe(subscriptionId: bigint, event: string, filterJson: string): Promise<SubscribeReply>;
   unsubscribe(subscriptionId: bigint): void;
-  /** Mojo's interface control: `onConnectionError` fires once when the pipe closes. */
-  readonly $: { readonly onConnectionError: { addListener(listener: () => void): unknown } };
+  /**
+   * Fires once when the pipe closes. The generated remote (`PageBrokerRemote` in the runtime's
+   * page_broker.mojom-webui.js) has it on the remote itself; its `$` (InterfaceRemoteBaseWrapper) has none.
+   */
+  readonly onConnectionError: { addListener(listener: () => void): unknown };
 }
 
 /** The generated `PageClientCallbackRouter`: where the broker's progress and events arrive. */
@@ -138,7 +141,7 @@ export function createMojoTransport(options: MojoTransportOptions = {}): Transpo
     router.onEvent.addListener((subscriptionId, payloadJson) => {
       listeners.get(subscriptionId)?.(JSON.parse(payloadJson));
     });
-    remote.$.onConnectionError.addListener(() => {
+    remote.onConnectionError.addListener(() => {
       // The next call opens a new connection; the broker forgot this one's subscriptions.
       connection = undefined;
       const lost = transportUnavailable("the connection to the page broker closed");
