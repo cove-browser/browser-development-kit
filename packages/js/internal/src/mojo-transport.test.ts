@@ -9,7 +9,9 @@ import {
 
 interface Harness {
   readonly bindings: BrokerBindings;
-  readonly remote: { [K in Exclude<keyof PageBrokerRemote, "$">]: ReturnType<typeof vi.fn> };
+  readonly remote: {
+    [K in Exclude<keyof PageBrokerRemote, "onConnectionError">]: ReturnType<typeof vi.fn>;
+  };
   readonly router: () => PageClientCallbackRouter & {
     progress: (callId: bigint, fraction: number, message: string) => void;
     event: (subscriptionId: bigint, payloadJson: string) => void;
@@ -27,11 +29,10 @@ function harness(): Harness {
     cancel: vi.fn(),
     subscribe: vi.fn(async () => ({ ok: true, errorJson: "" })),
     unsubscribe: vi.fn(),
-    $: {
-      onConnectionError: {
-        addListener: (listener: () => void) => {
-          connectionErrorListeners.push(listener);
-        },
+    // As the generated PageBrokerRemote has it: on the remote, not on its `$`.
+    onConnectionError: {
+      addListener: (listener: () => void) => {
+        connectionErrorListeners.push(listener);
       },
     },
   };
