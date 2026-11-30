@@ -48,6 +48,7 @@
 #include "bdk/engine/host_view.h"
 #include "bdk/engine/identity.h"
 #include "bdk/engine/json_util.h"
+#include "bdk/engine/media_session.h"
 #include "bdk/engine/page_protocol.h"
 #include "bdk/engine/pages/bundled_page_ui.h"
 #include "bdk/engine/pages/page_commands.h"
@@ -867,6 +868,29 @@ class EngineBackend final : public bdkcore::Backend {
   bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>& c,
                                     bdk_error_t* out_error) override {
     ExitPageFromPictureInPicture(Page(*c));
+    return BDK_OK;
+  }
+
+  bool MediaSession(const Contents& c,
+                    bdkcore::MediaSessionState* state) override {
+    return Page(c).media_session().State(state);
+  }
+
+  std::string MediaArtwork(const Contents& c) override {
+    return Page(c).media_session().artwork_png();
+  }
+
+  bdk_status_t MediaPerform(const std::shared_ptr<Contents>& c,
+                            uint32_t action,
+                            bdk_error_t* out_error) override {
+    Page(*c).media_session().Perform(action);
+    return BDK_OK;
+  }
+
+  bdk_status_t MediaSeek(const std::shared_ptr<Contents>& c,
+                         double seconds,
+                         bdk_error_t* out_error) override {
+    Page(*c).media_session().Seek(seconds);
     return BDK_OK;
   }
 

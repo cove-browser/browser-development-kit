@@ -29,6 +29,7 @@ class HostContext;
 class HostView;
 class PageDialogs;
 class PageFind;
+class PageMediaSession;
 
 // What the engine keeps for a profile the application opened.
 struct EngineProfile : bdkcore::BackendData {
@@ -107,6 +108,8 @@ class EngineContents : public bdkcore::BackendData,
   std::string FaviconPng();
   // The page's JavaScript dialogs and file pickers.
   PageDialogs& dialogs() { return *dialogs_; }
+  // The page's media session (media_session.h).
+  PageMediaSession& media_session() { return *media_session_; }
 
   // Every page of the engine, in creation order.
   static const std::vector<EngineContents*>& All();
@@ -362,6 +365,7 @@ class EngineContents : public bdkcore::BackendData,
   std::string web_app_id_;
   bool in_app_scope_ = true;
   std::unique_ptr<PageFind> find_;
+  std::unique_ptr<PageMediaSession> media_session_;
   // Owned by its tab model, in a host context.
   raw_ptr<content::WebContents> web_contents_ = nullptr;
   // For a DevTools front-end page: the bindings to the page it inspects.

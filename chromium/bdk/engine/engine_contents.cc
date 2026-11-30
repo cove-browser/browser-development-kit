@@ -32,6 +32,7 @@
 #include "bdk/engine/host_view.h"
 #include "bdk/engine/identity.h"
 #include "bdk/engine/json_util.h"
+#include "bdk/engine/media_session.h"
 #include "bdk/engine/pages/page_routes.h"
 #include "bdk/engine/providers/translation_service.h"
 #include "bdk/engine/services/interstitial_prompts.h"
@@ -282,6 +283,7 @@ EngineContents::EngineContents(
       &EngineContents::OnHostViewWindowChanged, weak_factory_.GetWeakPtr()));
   dialogs_ = std::make_unique<PageDialogs>(*this);
   find_ = std::make_unique<PageFind>(*this);
+  media_session_ = std::make_unique<PageMediaSession>(*this);
   Attach(std::move(web_contents));
 }
 
@@ -291,6 +293,7 @@ EngineContents::~EngineContents() {
   // Dialogs and find UI go while the page is whole.
   find_.reset();
   dialogs_.reset();
+  media_session_.reset();
   // The page's own window goes first; then the inspected page of a front end
   // learns that its DevTools closed. The bindings belong to the front end's
   // WebUI, which goes with the page.
@@ -409,6 +412,7 @@ void EngineContents::TakeContents(content::WebContents* fresh) {
   InstallPermissionPrompts(*this, web_contents_);
   InstallPageHealth(*this, web_contents_);
   find_->Attach(web_contents_);
+  media_session_->Attach(web_contents_);
   // A replacement (restore, discard) keeps the page's audio state; a change
   // is reported.
   NoteAudio();
