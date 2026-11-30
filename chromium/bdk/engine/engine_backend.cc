@@ -355,6 +355,9 @@ class EngineBackend final : public bdkcore::Backend {
       return;
     }
     chromium_tasks_.store(false);
+    // Nothing of BDK's may still observe Chromium's singletons when they go
+    // at exit.
+    UninstallScreenCaptureUi();
     // Chromium destroys its profiles as it stops.
     loaded_.clear();
     base_profile_ = nullptr;
