@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BDK Patches <patches@bdk.invalid>
+Date: Sun, 29 Nov 2026 20:32:41 -0800
+Subject: [PATCH] bdk: leave the sad tab out of a Browser whose window an
+ embedder supplies
+
+TabFeatures attaches a SadTabHelper to every tab of a Browser. When a
+tab's renderer goes, SadTab::Create looks for the BrowserView of the tab's
+window (FindContentsWebView) and CHECKs that there is one once the
+Browser's window has a native window. A Browser whose BrowserWindow comes
+from an embedder (see the patch that lets an embedder supply it) has no
+views by design, so any renderer crash in a page of an application's
+window ended the browser process. The embedder reports the crashed
+renderer itself; skip the helper there, as for the WebUI browser.
+
+Used by: the BDK engine's host contexts (//bdk/engine/host_context.cc),
+whose pages report BDK_CONTENTS_EVENT_RENDERER_GONE.
+---
+ chrome/browser/ui/tabs/tab_features.cc | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
+index 5b0269fbf610314036f884b08407fc65c182ce60..1dc9e69a9ba4377ce2adc09aeb539476f9c6e7e1 100644
+--- a/chrome/browser/ui/tabs/tab_features.cc
++++ b/chrome/browser/ui/tabs/tab_features.cc
+@@ -130,6 +130,7 @@
+ #include "chrome/browser/ui/bookmarks/bookmark_tab_helper.h"
+ #include "chrome/browser/ui/browser_actions.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/browser_window/public/embedder_browser_window_factory.h"
+ #include "chrome/browser/ui/commerce/commerce_ui_tab_helper.h"
+ #include "chrome/browser/ui/context_highlight/context_highlight_tab_feature.h"
+ #include "chrome/browser/ui/extensions/extension_side_panel_manager.h"
+@@ -866,7 +867,10 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
+             tab, tab, tab.GetContents());
+   }
+ 
+-  if (!webui_browser::IsWebUIBrowserEnabled()) {
++  // An embedder's BrowserWindow has no views to show a sad tab in: the
++  // embedder reports the crashed renderer itself.
++  if (!webui_browser::IsWebUIBrowserEnabled() &&
++      !embedder_browser_window_factory::IsSet()) {
+     sad_tab_helper_ = GetUserDataFactory().CreateInstance<SadTabHelper>(
+         tab, tab, tab.GetContents());
+   }
