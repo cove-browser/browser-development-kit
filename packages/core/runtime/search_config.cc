@@ -69,7 +69,8 @@ void invoke(const std::shared_ptr<Seed>& seed, const std::string& command,
 
 void step(const std::shared_ptr<Seed>& seed) {
     const SearchConfig& config = seed->rt->search;
-    if (seed->rt->shutting || !seed->profile->open) {
+    /* Shut down, or the open was cancelled (its handle is gone): stop, and seed again next time. */
+    if (seed->rt->shutting || !seed->profile->open || !seed->profile->handle) {
         seed->done();
         return;
     }

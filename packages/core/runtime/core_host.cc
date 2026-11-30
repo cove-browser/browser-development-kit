@@ -257,14 +257,15 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t h, bdk_string_t id, bdk_pro
     };
     backend().OpenProfile(*rt, p,
                           [rt, p, call](const std::string& code, const std::string& message) {
-                              call->on_cancel = nullptr;
                               if (call->cancelled) {
+                                  call->on_cancel = nullptr;
                                   p->open = false;
                                   if (code.empty())
                                       backend().CloseProfile(*rt, *p);
                                   return;
                               }
                               if (!code.empty()) {
+                                  call->on_cancel = nullptr;
                                   /* The handle goes before the failure is reported. */
                                   p->open = false;
                                   table_free(p->handle);
@@ -275,6 +276,13 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t h, bdk_string_t id, bdk_pro
                               /* A first open adds the [search] engines before the profile is
                                  the application's. */
                               search_seed(rt, p, [rt, p, call] {
+                                  call->on_cancel = nullptr;
+                                  /* Cancelled while seeding: closed, as before it opened. */
+                                  if (call->cancelled) {
+                                      p->open = false;
+                                      backend().CloseProfile(*rt, *p);
+                                      return;
+                                  }
                                   emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
                                                      "{\"id\":\"" + json_escape(p->id) + "\"}");
                                   finish_call(call, nullptr, nullptr, "", profile_json(*p));

@@ -4,6 +4,7 @@
  * (what the user changes stays), never in a private profile. A malformed table fails the start. */
 #include <stdlib.h>
 
+#include "harness_broker.h"
 #include "test_support.h"
 
 #define SEARCH                                                                                     \
@@ -139,9 +140,40 @@ static void test_a_malformed_table_fails_the_start(void) {
     t_config_extra = NULL;
 }
 
+/* An open cancelled while the engines are added leaves the profile closed, so it opens again; the
+   marker is not set, so that open seeds. */
+static void test_an_open_cancelled_while_seeding_leaves_the_profile_closed(void) {
+    t_config_extra = SEARCH;
+    t_start_frozen();
+    char id[64];
+    t_create_profile("Cancelled", id, sizeof id);
+    if (bdk_harness_hold_services(t_runtime, 1) != BDK_OK)
+        return; /* a runtime with no broker test hooks */
+    t_capture_t cap;
+    t_cap_init(&cap);
+    bdk_profile_t p = 0;
+    bdk_call_t open = bdk_profile_open(t_runtime, S(id), &p, t_on_result, &cap, t_on_release);
+    REQUIRE(open != 0);
+    t_pump(); /* the backend has opened it; the first engine waits in the held service */
+    CHECK(cap.results == 0);
+    REQUIRE(bdk_call_cancel(open) == BDK_OK);
+    t_pump();
+    CHECK(cap.results == 1 && cap.has_error && strcmp(cap.code, "cancelled") == 0);
+    REQUIRE(bdk_harness_hold_services(t_runtime, 0) == BDK_OK);
+    REQUIRE(bdk_harness_release_held_commands(t_runtime) == BDK_OK);
+    t_pump();
+    bdk_profile_t again = open_seeded(id); /* not profile.inUse */
+    t_capture_t engines;
+    call("search.engines", "{}", again, &engines);
+    char found[512];
+    CHECK(engine_named(engines.json, "Example Search", found, sizeof found));
+}
+
 const t_test_t t_search_config_tests[] = {
     {"searchconfig.first_open_adds_engines", test_the_first_open_adds_the_configured_engines},
     {"searchconfig.removed_stays_removed", test_what_the_user_removes_stays_removed},
     {"searchconfig.private_profile_not_seeded", test_a_private_profile_is_not_seeded},
     {"searchconfig.malformed_fails_start", test_a_malformed_table_fails_the_start},
+    {"searchconfig.cancelled_open_closes_profile",
+     test_an_open_cancelled_while_seeding_leaves_the_profile_closed},
     {NULL, NULL}};

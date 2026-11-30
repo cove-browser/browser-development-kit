@@ -229,7 +229,8 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     before the open's result and `PROFILE_OPENED`; a step that fails is logged (warning) and skipped. The marker
     `bdk.search.seeded` is kept with the profile's application settings (`profile_marker`, `app_settings.cc`), whose
     store keeps every member and which no caller can read under a key without `app.`, so the stub and the engine
-    seed once each, through the same commands. A private profile is never seeded. `tests_search_config.c`.
+    seed once each, through the same commands. A private profile is never seeded. An open cancelled while it
+    seeds closes the profile and sets no marker, so the next open seeds again. `tests_search_config.c`.
 
 22. Certificate details (2026-11-29, swift-api.md 6.2). `bdk_contents_certificate` lends
     `Backend::Certificate`'s JSON, `{certificate, hasException}`: the committed https document's certificate (the
