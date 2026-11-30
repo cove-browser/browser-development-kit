@@ -8,3 +8,7 @@ default = "google"
 name = "DuckDuckGo"
 search_url = "https://duckduckgo.com/"
 suggest_url = "https://duckduckgo.com/ac/?q={searchTerms}"
+
+[search.engines.archive]
+name = "Archive"
+search_url = "ftp://archive.example/?q={searchTerms}"

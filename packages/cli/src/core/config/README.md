@@ -82,7 +82,7 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 
 `[search]` (configuration.md 3.9) is in the schema: `default` and `engines` are required once the table exists, each
 engine needs `name` and `search_url`. `checkSearch` in `checks.ts` reports `search.default_missing` and
-`search.url_invalid` (a `search_url` or `suggest_url` with no `{searchTerms}`). The resolver writes `search` only when
+`search.url_invalid` (a `search_url` or `suggest_url` with no `{searchTerms}`, or not http or https, which both runtimes refuse). The resolver writes `search` only when
 the table exists (with none the runtime adds no engine), engines sorted by identifier, `suggestions` defaulting to
 false and a missing `keyword` to the engine's identifier. The runtime core adds them the first time each persistent
 profile opens (`packages/core/docs/conventions.md`, decision 21).

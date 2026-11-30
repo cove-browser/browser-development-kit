@@ -355,10 +355,17 @@ function checkSearch(doc: Record<string, unknown>, reporter: Reporter): void {
     if (!isRecord(engine)) continue;
     for (const key of ["search_url", "suggest_url"]) {
       const url = engine[key];
-      if (typeof url === "string" && !url.includes("{searchTerms}")) {
+      if (typeof url !== "string") continue;
+      // Both runtimes add only http and https engines (search.addEngine).
+      const problem = !/^https?:\/\//i.test(url)
+        ? "is not an http or https URL"
+        : !url.includes("{searchTerms}")
+          ? "has no {searchTerms}, where the query goes"
+          : undefined;
+      if (problem) {
         reporter.error(
           "search.url_invalid",
-          `${key} of the search engine "${id}" has no {searchTerms}, where the query goes.`,
+          `${key} of the search engine "${id}" ${problem}.`,
           ["search", "engines", id, key],
           'For example "https://duckduckgo.com/?q={searchTerms}".',
         );

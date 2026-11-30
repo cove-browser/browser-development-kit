@@ -13,6 +13,13 @@
       "message": "search_url of the search engine \"ddg\" has no {searchTerms}, where the query goes.",
       "file": "bdk.toml",
       "line": 9
+    },
+    {
+      "code": "search.url_invalid",
+      "severity": "error",
+      "message": "search_url of the search engine \"archive\" is not an http or https URL.",
+      "file": "bdk.toml",
+      "line": 14
     }
   ]
 }

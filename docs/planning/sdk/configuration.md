@@ -693,7 +693,7 @@ Each has a stable code, used by fixtures in `tests/config/`. Messages name the f
 | `extensions.bad_link` | A link inside a bundled extension points nowhere or back to a directory that contains it; one that leaves the extension is `config.path_escape`. Checked before the directory's digest is taken |
 | `services.provider_unknown` | A provider name BDK does not ship |
 | `search.default_missing` | `default` names an engine that is not defined |
-| `search.url_invalid` | A search URL with no `{searchTerms}` |
+| `search.url_invalid` | A search or suggest URL with no `{searchTerms}`, or one that is not http or https (both runtimes refuse it) |
 | `settings.key_unknown` | A default for a setting that does not exist |
 | `settings.locked` | A default that would weaken a security invariant |
 | `plist.principal_class` | `NSPrincipalClass` is not `BDKApplication` or a subclass |
