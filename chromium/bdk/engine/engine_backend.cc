@@ -89,13 +89,17 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/version_info/version_info.h"
+#include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/ssl_host_state_delegate.h"
 #include "content/public/browser/ssl_status.h"
 #include "content/public/browser/web_contents.h"
 #include "net/cert/cert_status_flags.h"
+#include "net/cert/x509_certificate.h"
 #include "url/gurl.h"
 
 namespace bdk {
@@ -732,6 +736,50 @@ class EngineBackend final : public bdkcore::Backend {
 
   std::string Favicon(const Contents& c) override {
     return Page(c).FaviconPng();
+  }
+
+  // The committed entry's certificate (an https document only) and whether
+  // the user allowed a certificate error for its host, as Chrome's page info
+  // reads them.
+  std::string Certificate(const Contents& c) override {
+    content::WebContents* contents = Page(c).web_contents();
+    const GURL url = contents->GetLastCommittedURL();
+    content::NavigationEntry* entry =
+        contents->GetController().GetLastCommittedEntry();
+    const scoped_refptr<net::X509Certificate> cert =
+        entry && url.SchemeIs(url::kHttpsScheme) ? entry->GetSSL().certificate
+                                                 : nullptr;
+    base::DictValue out;
+    if (cert) {
+      std::vector<std::string> dns_names, ip_addresses;
+      cert->GetSubjectAltName(&dns_names, &ip_addresses);
+      base::ListValue names;
+      for (std::string& name : dns_names) {
+        names.Append(std::move(name));
+      }
+      out.Set(
+          "certificate",
+          base::DictValue()
+              .Set("id", base::HexEncode(cert->CalculateChainFingerprint256()))
+              .Set("subject", cert->subject().GetDisplayName())
+              .Set("issuer", cert->issuer().GetDisplayName())
+              .Set("validFrom",
+                   cert->valid_start().InMillisecondsFSinceUnixEpoch())
+              .Set("validUntil",
+                   cert->valid_expiry().InMillisecondsFSinceUnixEpoch())
+              .Set("serialNumber", base::HexEncode(cert->serial_number()))
+              .Set("dnsNames", std::move(names)));
+    } else {
+      out.Set("certificate", base::Value());
+    }
+    content::SSLHostStateDelegate* exceptions =
+        contents->GetBrowserContext()->GetSSLHostStateDelegate();
+    out.Set("hasException",
+            exceptions && url.has_host() &&
+                exceptions->HasAllowException(
+                    std::string(url.host()),
+                    contents->GetPrimaryMainFrame()->GetStoragePartition()));
+    return ToJson(out);
   }
 
   std::string SessionState(const Contents& c) override {
