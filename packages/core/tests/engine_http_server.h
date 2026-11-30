@@ -17,7 +17,8 @@ typedef struct t_http_route {
     const char* headers;
 } t_http_route_t;
 
-/* Starts the server with up to 8 routes (copied: they need not outlive the call). Other paths:
+/* Starts the server with up to 8 routes (copied: they need not outlive the call), each body under
+   96 KiB. Other paths:
    GET /redirect/<path> answers 302 to /<path>, anything else a page titled with its path. Every
    request's path is logged. Returns 0 when there is no loopback socket. */
 int t_http_start(const t_http_route_t* routes, int count);

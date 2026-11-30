@@ -71,6 +71,8 @@ static int start_server(void) {
 }
 
 static bdk_profile_t g_profile;
+
+static int wait_for_title(bdk_contents_t c, const char* want);
 static t_events_t g_ev;
 
 static void settle(double seconds) {
@@ -183,7 +185,9 @@ static void test_engine_a_page_favicon_reaches_state_event_and_database(void) {
     finish(c);
 }
 
-/* HTML fullscreen through the default presenter reports entering and leaving. */
+/* HTML fullscreen through the default presenter reports entering and leaving. Like
+   engine_ui_fullscreen_with_no_handler_uses_the_default_presenter, it needs an unlocked screen:
+   with it locked the window never becomes fullscreen, so the page never enters. */
 static void test_engine_html_fullscreen_reports_its_changes(void) {
     if (!start_server()) {
         printf("    skipped: no loopback socket\n");
@@ -192,17 +196,47 @@ static void test_engine_html_fullscreen_reports_its_changes(void) {
     bdk_contents_t c = start();
     t_ev_init_all(&g_ev); /* the load's events are not this scenario's */
     REQUIRE(bdk_contents_focus(c) == BDK_OK);
-    REQUIRE(bdk_testing_execute_script(c, S("document.documentElement.requestFullscreen()"), 1) ==
-            BDK_OK);
+    /* The page's own fullscreenchange names the moment it is in, before it may leave. */
+    REQUIRE(bdk_testing_execute_script(
+                c,
+                S("document.onfullscreenchange=()=>{document.title=document.fullscreenElement?"
+                  "'in':'out'};document.documentElement.requestFullscreen()"),
+                1) == BDK_OK);
     CHECK(wait_for_event(BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED, "true") >= 0);
+    CHECK(wait_for_title(c, "in"));
     bdk_contents_state_t st;
     state_of(c, &st);
     CHECK(st.fullscreen == 1);
     REQUIRE(bdk_testing_execute_script(c, S("document.exitFullscreen()"), 1) == BDK_OK);
+    CHECK(wait_for_title(c, "out"));
     CHECK(wait_for_event(BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED, "false") >= 0);
     state_of(c, &st);
     CHECK(st.fullscreen == 0);
     finish(c);
+}
+
+/* Moves the pointer to x, y in the page's view, again every quarter second (a page that has not
+   drawn its first frame drops input), until a HOVERED_LINK_CHANGED from index `from` on names
+   `link` ("" for none). Its index, or -1. */
+static int hover_until(bdk_contents_t c, int x, int y, const char* link, int from) {
+    char args[128];
+    char out[64];
+    snprintf(args, sizeof args, "{\"contents\":\"%llu\",\"x\":%d,\"y\":%d}", (unsigned long long)c,
+             x, y);
+    for (int i = 0; i < 300; ++i) {
+        if (i % 5 == 0)
+            REQUIRE(bdk_testing_command(t_runtime, S("input.mouseMove"), S(args), out,
+                                        sizeof out) == BDK_OK);
+        for (int k = from; k < g_ev.count; ++k) {
+            if (g_ev.kind[k] == BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED &&
+                strcmp(g_ev.url[k], link) == 0)
+                return k;
+        }
+        t_pump();
+        bdk_testing_run_for(0.05);
+    }
+    printf("    no hovered link \"%s\"\n", link);
+    return -1;
 }
 
 /* The pointer over the page's link names it; leaving the link reports none. */
@@ -213,37 +247,11 @@ static void test_engine_the_link_under_the_pointer_is_reported(void) {
     }
     bdk_contents_t c = start();
     t_ev_init_all(&g_ev); /* the load's events are not this scenario's */
-    char args[128];
-    snprintf(args, sizeof args, "{\"contents\":\"%llu\",\"x\":50,\"y\":50}", (unsigned long long)c);
-    char out[64];
-    REQUIRE(bdk_testing_command(t_runtime, S("input.mouseMove"), S(args), out, sizeof out) ==
-            BDK_OK);
-    const char* linked = t_http_url("/linked.html");
-    int over = -1;
-    for (int i = 0; i < 300 && over < 0; ++i) {
-        for (int k = 0; k < g_ev.count && over < 0; ++k) {
-            if (g_ev.kind[k] == BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED &&
-                strcmp(g_ev.url[k], linked) == 0)
-                over = k;
-        }
-        t_pump();
-        bdk_testing_run_for(0.05);
-    }
+    char linked[160];
+    snprintf(linked, sizeof linked, "%s", t_http_url("/linked.html"));
+    const int over = hover_until(c, 50, 50, linked, 0);
     CHECK(over >= 0);
-    snprintf(args, sizeof args, "{\"contents\":\"%llu\",\"x\":400,\"y\":400}",
-             (unsigned long long)c);
-    REQUIRE(bdk_testing_command(t_runtime, S("input.mouseMove"), S(args), out, sizeof out) ==
-            BDK_OK);
-    int left = -1;
-    for (int i = 0; i < 300 && left < 0; ++i) {
-        for (int k = over + 1; k < g_ev.count && left < 0; ++k) {
-            if (g_ev.kind[k] == BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED && g_ev.url[k][0] == '\0')
-                left = k;
-        }
-        t_pump();
-        bdk_testing_run_for(0.05);
-    }
-    CHECK(left > over);
+    CHECK(hover_until(c, 400, 400, "", over + 1) > over);
     finish(c);
 }
 

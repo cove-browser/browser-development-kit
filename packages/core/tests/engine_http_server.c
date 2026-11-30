@@ -17,7 +17,7 @@
 
 typedef struct {
     char path[256];
-    char reply[4096];
+    char reply[96 * 1024]; /* the headers and the body: media fixtures are tens of kilobytes */
     size_t length;
 } route_t;
 
