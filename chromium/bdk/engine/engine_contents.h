@@ -306,6 +306,11 @@ class EngineContents : public bdkcore::BackendData,
   void OnAudioStateChanged(bool audible) override;
   void DidUpdateAudioMutingState(bool muted) override;
   void MediaPictureInPictureChanged(bool is_picture_in_picture) override;
+  void MediaStartedPlaying(const MediaPlayerInfo& info,
+                           const content::MediaPlayerId& id) override;
+  void MediaStoppedPlaying(const MediaPlayerInfo& info,
+                           const content::MediaPlayerId& id,
+                           MediaStoppedReason reason) override;
 
  private:
   std::shared_ptr<bdkcore::Contents> core() const { return Core(); }

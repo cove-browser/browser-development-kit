@@ -60,6 +60,8 @@ void PageMediaSession::Attach(content::WebContents* contents) {
   receiver_.reset();
   // The new session reports everything again as soon as it is observed.
   info_.reset();
+  playing_.clear();
+  last_live_.reset();
   metadata_.reset();
   actions_.clear();
   artwork_.clear();
@@ -71,6 +73,34 @@ void PageMediaSession::Attach(content::WebContents* contents) {
 }
 
 bool PageMediaSession::State(bdkcore::MediaSessionState* state) const {
+  if (Live(state)) {
+    return true;
+  }
+  if (!last_live_ || !contents_ || !contents_->IsAudioMuted() ||
+      playing_.empty()) {
+    return false;
+  }
+  *state = *last_live_;
+  state->playing = true;
+  state->actions = 0;
+  return true;
+}
+
+void PageMediaSession::NotePlayer(const content::MediaPlayerId& id,
+                                  bool playing) {
+  if (playing) {
+    playing_.insert(id);
+  } else {
+    playing_.erase(id);
+  }
+  Changed();
+}
+
+void PageMediaSession::NoteMuted() {
+  Changed();
+}
+
+bool PageMediaSession::Live(bdkcore::MediaSessionState* state) const {
   if (!info_ ||
       info_->state ==
           media_session::mojom::MediaSessionInfo::SessionState::kInactive) {
@@ -211,6 +241,12 @@ void PageMediaSession::MediaSessionPositionChanged(
 }
 
 void PageMediaSession::Changed() {
+  bdkcore::MediaSessionState live;
+  if (Live(&live)) {
+    last_live_ = live;
+  } else if (playing_.empty()) {
+    last_live_.reset();  // the media ended: nothing to keep
+  }
   bdkcore::MediaSessionState state;
   std::string json =
       State(&state) ? bdkcore::media_session_json(state) : std::string("null");

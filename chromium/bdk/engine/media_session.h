@@ -6,6 +6,7 @@
 #define BDK_ENGINE_MEDIA_SESSION_H_
 
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/time/time.h"
 #include "bdk/core/runtime/core_internal.h"
+#include "content/public/browser/media_player_id.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "services/media_session/public/cpp/media_image.h"
 #include "services/media_session/public/cpp/media_metadata.h"
@@ -49,8 +51,17 @@ class PageMediaSession : public media_session::mojom::MediaSessionObserver {
   // Observes the session of `contents`, the page's WebContents now.
   void Attach(content::WebContents* contents);
 
-  // False while the page has no session (none, or Chromium's is inactive).
+  // False while the page has no session: none, or Chromium's is inactive. A
+  // muted page that is still playing keeps the session it had (Chromium takes
+  // a muted page's players out of its session, so that they take no audio
+  // focus): its metadata and position, playing, and no actions, since the
+  // session has no players to ask; unmuting gives them back.
   bool State(bdkcore::MediaSessionState* state) const;
+  // A player of the page started or stopped playing, or the page was muted or
+  // unmuted (the observer's MediaStartedPlaying, MediaStoppedPlaying and
+  // DidUpdateAudioMutingState).
+  void NotePlayer(const content::MediaPlayerId& id, bool playing);
+  void NoteMuted();
   const std::string& artwork_png() const { return artwork_png_; }
   // One BDK_MEDIA_ACTION_* (the core checked the session offers it).
   void Perform(uint32_t action);
@@ -73,6 +84,8 @@ class PageMediaSession : public media_session::mojom::MediaSessionObserver {
 
  private:
   void Changed();
+  // The session as Chromium reports it now; false while it has none.
+  bool Live(bdkcore::MediaSessionState* state) const;
   void FetchArtwork();
   void OnArtwork(GURL url, const SkBitmap& bitmap);
 
@@ -84,6 +97,10 @@ class PageMediaSession : public media_session::mojom::MediaSessionObserver {
   std::vector<media_session::mojom::MediaSessionAction> actions_;
   std::vector<media_session::MediaImage> artwork_;
   std::optional<media_session::MediaPosition> position_;
+  // The players playing now (muted ones included), and the session Live last
+  // gave, kept for a muted page.
+  std::set<content::MediaPlayerId> playing_;
+  std::optional<bdkcore::MediaSessionState> last_live_;
   // When position_ was measured, on the wall clock.
   base::Time position_at_;
   // The artwork fetched, and the image it came from.

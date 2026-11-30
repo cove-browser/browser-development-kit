@@ -1518,6 +1518,18 @@ void EngineContents::OnAudioStateChanged(bool audible) {
 
 void EngineContents::DidUpdateAudioMutingState(bool muted) {
   NoteAudio();
+  media_session_->NoteMuted();
+}
+
+void EngineContents::MediaStartedPlaying(const MediaPlayerInfo& info,
+                                         const content::MediaPlayerId& id) {
+  media_session_->NotePlayer(id, true);
+}
+
+void EngineContents::MediaStoppedPlaying(const MediaPlayerInfo& info,
+                                         const content::MediaPlayerId& id,
+                                         MediaStoppedReason reason) {
+  media_session_->NotePlayer(id, false);
 }
 
 void EngineContents::MediaPictureInPictureChanged(bool is_picture_in_picture) {

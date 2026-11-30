@@ -209,7 +209,9 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     each change with `emit_media_session_changed`, whose detail is the session's JSON (`null` when it ends). The
     engine observes Chromium's `content::MediaSession` of the page (`engine/media_session.cc`; inactive is no
     session), takes the first artwork image through `GetMediaImageBitmap` (114 to 512 pixels, as Chrome's
-    controls ask) and reports a change only when the JSON or the artwork differs. The stub's session is a test's
+    controls ask) and reports a change only when the JSON or the artwork differs. Chromium takes a muted page's
+    players out of its session (they would take audio focus), so a muted page that is still playing keeps the
+    session it last had, playing and with no actions, until it is unmuted or stops. The stub's session is a test's
     (`bdk_stub_set_media_session`, `_set_media_artwork`); play and pause change its playback, stop ends it, a
     seek moves its position, and `bdk_stub_media_requests` lists what was asked. `tests_media_session.c` runs the
     checks everywhere; the engine plays a tone with Media Session metadata in `tests_engine_page_state.c`.

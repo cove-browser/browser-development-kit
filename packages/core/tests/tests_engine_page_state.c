@@ -359,6 +359,18 @@ static void test_engine_a_playing_page_has_a_session_the_application_controls(vo
     bdk_error_t err = 0;
     REQUIRE(bdk_contents_media_perform(c, BDK_MEDIA_ACTION_NEXT_TRACK, &err) == BDK_OK);
     CHECK(wait_for_title(c, "next"));
+    /* Muted, it still plays: Chromium takes its players out of the session, and the page keeps
+       its session, with nothing to ask of it until it is unmuted. */
+    REQUIRE(bdk_contents_set_muted(c, 1, &err) == BDK_OK);
+    const char* muted[] = {"\"title\":\"Tone\"", "\"playback\":\"playing\"", "\"actions\":[]",
+                           NULL};
+    CHECK(wait_for_session(c, muted, json, sizeof json));
+    settle(1.0);
+    session_json(c, json, sizeof json);
+    CHECK(strstr(json, "\"title\":\"Tone\"") != NULL); /* it stays */
+    REQUIRE(bdk_contents_set_muted(c, 0, &err) == BDK_OK);
+    const char* unmuted[] = {"\"title\":\"Tone\"", "\"pause\"", NULL};
+    CHECK(wait_for_session(c, unmuted, json, sizeof json));
     REQUIRE(bdk_contents_media_perform(c, BDK_MEDIA_ACTION_PAUSE, &err) == BDK_OK);
     const char* paused[] = {"\"playback\":\"paused\"", NULL};
     CHECK(wait_for_session(c, paused, json, sizeof json));
