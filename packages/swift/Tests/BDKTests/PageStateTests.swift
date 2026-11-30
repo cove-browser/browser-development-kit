@@ -112,5 +112,24 @@ extension BDKStubTests {
                 #expect(try await profile.favicons.get(for: page2) == nil)
             }
         }
+
+        @Test func theCertificateIsTheCommittedDocuments() async throws {
+            try await withProfile { runtime, profile in
+                let page = try profile.webContents.create()
+                #expect(page.certificate == nil && !page.hasCertificateException)
+                let certificate = BDKWebContents.Certificate(
+                    id: "AB12", subject: "example.com", issuer: "Example CA",
+                    validFrom: Date(timeIntervalSince1970: 1_700_000_000),
+                    validUntil: Date(timeIntervalSince1970: 1_800_000_000), serialNumber: "01",
+                    dnsNames: ["example.com"])
+                try runtime.stub.scriptCertificate(certificate, for: page1)
+                try await page.navigate(to: page1)
+                #expect(page.certificate == certificate)
+                try await page.navigate(to: page2)
+                #expect(page.certificate == nil)
+                try runtime.stub.allowCertificateError(on: page)
+                #expect(page.hasCertificateException)
+            }
+        }
     }
 }

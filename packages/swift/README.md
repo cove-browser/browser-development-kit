@@ -100,6 +100,11 @@ decodes it) or nil; BDK never fetches one for the application. `isFullscreen` is
 URL with no page open (a history row, a favourite), nil when it stores none; it reads and never fetches, and a
 private profile stores none. `size` is in pixels; nil asks for the largest stored.
 
+`page.certificate` (`BDKWebContents.Certificate`) and `page.hasCertificateException` read `bdk_contents_certificate`:
+the committed https document's certificate, nil otherwise, and whether the user allowed a certificate error for the
+host in this profile. The stub's are scripted with `runtime.stub.scriptCertificate(_:for:)` and
+`allowCertificateError(on:)`.
+
 Against the stub, `runtime.stub.setPageState(of:isAudible:isFullscreen:isInPictureInPicture:)`, `hoverLink(_:on:)` and
 `setFavicon(_:png:on:)` act as the page (`BDKStub+PageState.swift`, over `bdk_stub_set_page_state` and
 `bdk_stub_set_favicon`); a favicon set in a persistent profile is also stored for the page's URL, where

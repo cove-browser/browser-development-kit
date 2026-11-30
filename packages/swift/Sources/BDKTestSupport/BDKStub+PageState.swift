@@ -44,3 +44,25 @@ extension BDKStub {
         try check(withBDKStrings([json]) { bdk_stub_set_page_state(page.handle, $0[0]) })
     }
 }
+
+// MARK: - Certificates
+
+extension BDKStub {
+    /// Scripts the certificate of every later document at `url` (https), which
+    /// `page.certificate` then reports once one commits there.
+    public func scriptCertificate(_ certificate: BDKWebContents.Certificate, for url: URL) throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .millisecondsSince1970
+        let json = String(decoding: try encoder.encode(certificate), as: UTF8.self)
+        let handle = try runtime.liveHandle()
+        try check(
+            withBDKStrings([url.absoluteString, json]) {
+                bdk_stub_script_certificate(handle, $0[0], $0[1])
+            })
+    }
+
+    /// Acts as the user allowing a certificate error for the page's host in its profile.
+    public func allowCertificateError(on page: BDKWebContents) throws {
+        try check(bdk_stub_allow_certificate_error(page.handle))
+    }
+}
