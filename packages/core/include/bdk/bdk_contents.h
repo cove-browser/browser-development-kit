@@ -173,6 +173,12 @@ BDK_EXPORT bdk_status_t bdk_contents_perform_command(bdk_contents_t, uint32_t co
    BDK_ERR_INVALID_ARGUMENT. */
 BDK_EXPORT bdk_status_t bdk_contents_set_zoom_scoped(bdk_contents_t, double zoom, uint32_t scope,
                                                      bdk_error_t*);
+/* Opens the video of the page's media session in a picture-in-picture window, as the session's
+   enterpictureinpicture action does (the page's own handler when it registered one, otherwise the
+   session's one playing video). contents.commandDisabled when the session does not offer it now
+   (no session, no video, or more than one): the session's actions have "enterPictureInPicture".
+   The window opens on a later task; PICTURE_IN_PICTURE_CHANGED reports it. */
+BDK_EXPORT bdk_status_t bdk_contents_enter_picture_in_picture(bdk_contents_t, bdk_error_t*);
 /* Closes the page's picture-in-picture window, if it has one; otherwise does nothing. */
 BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t, bdk_error_t*);
 
@@ -186,7 +192,8 @@ BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t, bdk
                 "updatedAt": milliseconds since 1970 when elapsed was measured} or null,
     "hasVideo": bool,
     "actions":["play","pause","stop","previousTrack","nextTrack","seekBackward","seekForward",
-               "seekTo","skipAd"]: what the session offers now}.
+               "seekTo","skipAd","enterPictureInPicture","exitPictureInPicture"]: what the session
+               offers now}.
    BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED reports each change, with the same JSON as detail. */
 BDK_EXPORT bdk_status_t bdk_contents_media_session(bdk_contents_t, bdk_buffer_t* out_json,
                                                    bdk_error_t*);

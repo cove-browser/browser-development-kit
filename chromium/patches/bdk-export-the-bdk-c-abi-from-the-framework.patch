@@ -19,15 +19,15 @@ build.
 
 Used by: the BDK engine (//bdk/engine) and the Swift SDK.
 ---
- chrome/app/framework.exports | 124 +++++++++++++++++++++++++++++++++++
- chrome/app/framework.order   | 124 +++++++++++++++++++++++++++++++++++
- 2 files changed, 248 insertions(+)
+ chrome/app/framework.exports | 125 +++++++++++++++++++++++++++++++++++
+ chrome/app/framework.order   | 125 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 250 insertions(+)
 
 diff --git a/chrome/app/framework.exports b/chrome/app/framework.exports
-index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..ad4c7ec76162fd867e31586ee4415ff624ea0126 100644
+index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..377da3188fdbab45b69b1e21177b92c5af22d4c8 100644
 --- a/chrome/app/framework.exports
 +++ b/chrome/app/framework.exports
-@@ -20,3 +20,127 @@ _ChromeAppModeStart_v8
+@@ -20,3 +20,128 @@ _ChromeAppModeStart_v8
  _ChromeMain
  _ChromeWebAppShortcutCopierMain
  _bdk_overlay_marker
@@ -58,6 +58,7 @@ index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..ad4c7ec76162fd867e31586ee4415ff6
 +_bdk_contents_create
 +_bdk_contents_destroy
 +_bdk_contents_discard
++_bdk_contents_enter_picture_in_picture
 +_bdk_contents_entries
 +_bdk_contents_exit_picture_in_picture
 +_bdk_contents_favicon
@@ -156,10 +157,10 @@ index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..ad4c7ec76162fd867e31586ee4415ff6
 +_OBJC_METACLASS_$_BDKApplicationBase
 +_OBJC_CLASS_$_BDKApplicationBase
 diff --git a/chrome/app/framework.order b/chrome/app/framework.order
-index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..5aa504301f33b8ecdb4869d5aea7950dea6664db 100644
+index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..37e4c718018d083f9ddda81508ebf691f279dddf 100644
 --- a/chrome/app/framework.order
 +++ b/chrome/app/framework.order
-@@ -33,5 +33,129 @@ _ChromeWebAppShortcutCopierMain
+@@ -33,5 +33,130 @@ _ChromeWebAppShortcutCopierMain
  # repository.
  _bdk_overlay_marker
  
@@ -187,6 +188,7 @@ index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..5aa504301f33b8ecdb4869d5aea7950d
 +_bdk_contents_create
 +_bdk_contents_destroy
 +_bdk_contents_discard
++_bdk_contents_enter_picture_in_picture
 +_bdk_contents_entries
 +_bdk_contents_exit_picture_in_picture
 +_bdk_contents_favicon

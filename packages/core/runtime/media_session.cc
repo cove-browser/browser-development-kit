@@ -12,7 +12,7 @@
 namespace bdkcore {
 namespace {
 
-constexpr std::array<std::pair<uint32_t, const char*>, 9> kActions = {{
+constexpr std::array<std::pair<uint32_t, const char*>, 11> kActions = {{
     {BDK_MEDIA_ACTION_PLAY, "play"},
     {BDK_MEDIA_ACTION_PAUSE, "pause"},
     {BDK_MEDIA_ACTION_STOP, "stop"},
@@ -22,6 +22,8 @@ constexpr std::array<std::pair<uint32_t, const char*>, 9> kActions = {{
     {BDK_MEDIA_ACTION_SEEK_FORWARD, "seekForward"},
     {BDK_MEDIA_ACTION_SEEK_TO, "seekTo"},
     {BDK_MEDIA_ACTION_SKIP_AD, "skipAd"},
+    {BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE, "enterPictureInPicture"},
+    {BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE, "exitPictureInPicture"},
 }};
 
 /* The shortest text that reads back as the same double. Not finite: 0. */

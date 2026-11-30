@@ -2,7 +2,8 @@
    favicon reaches the state, the event and the profile's favicon database (favicons.get, which
    reads and never fetches), HTML fullscreen and the link under the pointer report their events,
    and a page playing audio with Media Session metadata has a media session the application reads
-   and controls.
+   and controls; a playing video enters picture-in-picture through it (fixtures/media/clip.webm,
+   six seconds of VP8 and Opus).
    The pages come from the loopback server, because the browser fetches the icon and the engine's
    interceptor serves navigations only. The rules every runtime follows are tests_page_state.c,
    which runs here too. Built only into the engine conformance app (BDK_HARNESS_ENGINE_TESTS). */
@@ -58,6 +59,28 @@ static size_t make_tone(void) {
     return sizeof g_tone;
 }
 
+static const char kVideoPage[] =
+    "<html><head><title>video</title></head><body>"
+    "<video id=\"v\" src=\"/clip.webm\" loop width=\"96\" height=\"64\"></video></body></html>";
+
+static unsigned char g_clip[65536];
+
+/* The video fixture, read from beside this file; its length, 0 when it cannot be read. */
+static size_t read_clip(void) {
+    char path[1024];
+    snprintf(path, sizeof path, "%s", __FILE__);
+    char* slash = strrchr(path, '/');
+    if (!slash)
+        return 0;
+    snprintf(slash, sizeof path - (size_t)(slash - path), "/fixtures/media/clip.webm");
+    FILE* f = fopen(path, "rb");
+    if (!f)
+        return 0;
+    const size_t n = fread(g_clip, 1, sizeof g_clip, f);
+    fclose(f);
+    return n;
+}
+
 static int start_server(void) {
     unsigned char icon[1024];
     const size_t icon_length = t_http_test_icon(icon, sizeof icon);
@@ -66,8 +89,10 @@ static int start_server(void) {
         {"/icon.png", "image/png", icon, icon_length, NULL},
         {"/media.html", "text/html", kMediaPage, sizeof kMediaPage - 1, NULL},
         {"/tone.wav", "audio/wav", g_tone, make_tone(), NULL},
+        {"/video.html", "text/html", kVideoPage, sizeof kVideoPage - 1, NULL},
+        {"/clip.webm", "video/webm", g_clip, read_clip(), NULL},
     };
-    return t_http_start(routes, 4);
+    return t_http_start(routes, 6);
 }
 
 static bdk_profile_t g_profile;
@@ -343,6 +368,40 @@ static void test_engine_a_playing_page_has_a_session_the_application_controls(vo
     finish(c);
 }
 
+/* A playing video: its session offers picture-in-picture, which the application opens and closes;
+   the page's state and events follow the window. The window is a real one in front of everything,
+   so a silent run skips it. */
+static void test_engine_a_playing_video_enters_picture_in_picture(void) {
+    if (getenv("BDK_ENGINE_SILENT")) {
+        printf("    skipped: a picture-in-picture window would come to the front\n");
+        return;
+    }
+    if (!start_server()) {
+        printf("    skipped: no loopback socket\n");
+        return;
+    }
+    bdk_contents_t c = start_at("/video.html");
+    bdk_error_t err = 0;
+    CHECK(bdk_contents_enter_picture_in_picture(c, &err) == BDK_ERR_FAILED); /* nothing plays */
+    CHECK(t_error_is(err, "contents", "commandDisabled"));
+    err = 0;
+    REQUIRE(bdk_testing_execute_script(c, S("document.getElementById('v').play()"), 1) == BDK_OK);
+    char json[2048];
+    const char* offered[] = {"\"hasVideo\":true", "\"enterPictureInPicture\"", NULL};
+    REQUIRE(wait_for_session(c, offered, json, sizeof json));
+    t_ev_init_all(&g_ev);
+    REQUIRE(bdk_contents_enter_picture_in_picture(c, &err) == BDK_OK);
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED, "true") >= 0);
+    bdk_contents_state_t st;
+    state_of(c, &st);
+    CHECK(st.picture_in_picture == 1);
+    REQUIRE(bdk_contents_exit_picture_in_picture(c, &err) == BDK_OK);
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED, "false") >= 0);
+    state_of(c, &st);
+    CHECK(st.picture_in_picture == 0);
+    finish(c);
+}
+
 const t_test_t t_engine_page_state_tests[] = {
     {"engine.pagestate.favicon_state_event_and_database",
      test_engine_a_page_favicon_reaches_state_event_and_database},
@@ -350,4 +409,6 @@ const t_test_t t_engine_page_state_tests[] = {
     {"engine.pagestate.hovered_link_events", test_engine_the_link_under_the_pointer_is_reported},
     {"engine.pagestate.media_session_of_a_playing_page",
      test_engine_a_playing_page_has_a_session_the_application_controls},
+    {"engine.pagestate.video_enters_picture_in_picture",
+     test_engine_a_playing_video_enters_picture_in_picture},
     {NULL, NULL}};

@@ -131,7 +131,8 @@ BDK_EXPORT bdk_status_t bdk_stub_set_favicon(bdk_contents_t, bdk_string_t icon_u
    required; actions by name), or null for none; MEDIA_SESSION_CHANGED follows. Malformed JSON is
    BDK_ERR_INVALID_ARGUMENT and changes nothing. bdk_stub_set_media_artwork sets the artwork BDK
    would have fetched (empty: none). The stub's page answers play and pause by changing its
-   playback, stop by ending the session and a seek by moving the position;
+   playback, stop by ending the session, a seek by moving the position and picture-in-picture
+   by setting the page's picture_in_picture (bdk_contents_exit_picture_in_picture clears it);
    bdk_stub_media_requests reads every request the application made, in order, comma-separated
    ("play,seekTo:42"). */
 BDK_EXPORT bdk_status_t bdk_stub_set_media_session(bdk_contents_t, bdk_string_t session_json);

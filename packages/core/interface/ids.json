@@ -433,7 +433,9 @@
       { "name": "SEEK_BACKWARD", "id": 32 },
       { "name": "SEEK_FORWARD", "id": 64 },
       { "name": "SEEK_TO", "id": 128 },
-      { "name": "SKIP_AD", "id": 256 }
+      { "name": "SKIP_AD", "id": 256 },
+      { "name": "ENTER_PICTURE_IN_PICTURE", "id": 512 },
+      { "name": "EXIT_PICTURE_IN_PICTURE", "id": 1024 }
     ]
   }
 }

@@ -213,6 +213,12 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     (`bdk_stub_set_media_session`, `_set_media_artwork`); play and pause change its playback, stop ends it, a
     seek moves its position, and `bdk_stub_media_requests` lists what was asked. `tests_media_session.c` runs the
     checks everywhere; the engine plays a tone with Media Session metadata in `tests_engine_page_state.c`.
+    Entering picture-in-picture (`bdk_contents_enter_picture_in_picture`) is the session's
+    `ENTER_PICTURE_IN_PICTURE` action through the same checks, so it is refused unless Chromium's session offers it
+    (one player with a video, or the page's own handler). On the engine the player asks the page delegate, which
+    opens Chrome's window (`PictureInPictureWindowManager::EnterVideoPictureInPicture`, as Chrome's delegate does);
+    the scenario plays `tests/fixtures/media/clip.webm` and is skipped in a silent run, since the window comes to
+    the front.
 
 ### The UI request router
 

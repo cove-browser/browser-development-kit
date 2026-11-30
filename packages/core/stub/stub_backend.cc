@@ -984,8 +984,21 @@ class StubBackend final : public Backend {
         }
     }
 
-    bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>&, bdk_error_t*) override {
-        return BDK_OK; /* the stub never opens picture-in-picture */
+    /* The stub's picture-in-picture window is the flag: entering through the session sets it,
+       leaving clears it, each with its event. */
+    static void set_picture_in_picture(const std::shared_ptr<Contents>& c, bool on) {
+        StubContents& d = data_of(*c);
+        if (d.picture_in_picture == on)
+            return;
+        d.picture_in_picture = on;
+        emit_contents_event(c, BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED, "",
+                            std::string("{\"pictureInPicture\":") + (on ? "true" : "false") + "}",
+                            0, 0);
+    }
+
+    bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>& c, bdk_error_t*) override {
+        set_picture_in_picture(c, false);
+        return BDK_OK;
     }
 
     bool MediaSession(const Contents& c, MediaSessionState* state) override {
@@ -1000,7 +1013,8 @@ class StubBackend final : public Backend {
     }
 
     /* The stub's page does what a page's default handlers would: play and pause change the
-       playback, stop ends the session; the rest are only recorded. */
+       playback, stop ends the session, picture-in-picture opens and closes; the rest are only
+       recorded. */
     bdk_status_t MediaPerform(const std::shared_ptr<Contents>& c, uint32_t action,
                               bdk_error_t*) override {
         StubContents& d = data_of(*c);
@@ -1012,6 +1026,9 @@ class StubBackend final : public Backend {
         } else if (action == BDK_MEDIA_ACTION_STOP) {
             d.has_media = false;
             emit_media_session_changed(c);
+        } else if (action == BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE ||
+                   action == BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE) {
+            set_picture_in_picture(c, action == BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE);
         }
         return BDK_OK;
     }

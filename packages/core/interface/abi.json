@@ -150,7 +150,9 @@
         "SEEK_BACKWARD": 32,
         "SEEK_FORWARD": 64,
         "SEEK_TO": 128,
-        "SKIP_AD": 256
+        "SKIP_AD": 256,
+        "ENTER_PICTURE_IN_PICTURE": 512,
+        "EXIT_PICTURE_IN_PICTURE": 1024
       }
     },
     {

@@ -173,6 +173,47 @@ static void test_the_artwork_is_bdks_own_fetch(void) {
     CHECK(last_kind(&ev, BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED) >= 0);
 }
 
+/* Picture-in-picture through the session: refused while the session does not offer it, then the
+   page's state and event follow entering and leaving. */
+static void test_picture_in_picture_is_the_sessions_to_offer(void) {
+    bdk_contents_t c = new_page();
+    bdk_error_t err = 0;
+    CHECK(bdk_contents_enter_picture_in_picture(c, &err) == BDK_ERR_FAILED);
+    CHECK(t_error_is(err, "contents", "commandDisabled"));
+    err = 0;
+    CHECK(bdk_contents_exit_picture_in_picture(c, &err) == BDK_OK); /* none open: nothing */
+    CHECK(bdk_contents_enter_picture_in_picture(0, &err) == BDK_ERR_STALE_HANDLE);
+    if (!has_hooks(c))
+        return;
+    REQUIRE(bdk_harness_set_media_session(c, kSession) == BDK_OK); /* audio only */
+    CHECK(bdk_contents_enter_picture_in_picture(c, &err) == BDK_ERR_FAILED);
+    CHECK(t_error_is(err, "contents", "commandDisabled"));
+    err = 0;
+    REQUIRE(bdk_harness_set_media_session(
+                c, "{\"playback\":\"playing\",\"hasVideo\":true,"
+                   "\"actions\":[\"pause\",\"enterPictureInPicture\",\"exitPictureInPicture\"]}") ==
+            BDK_OK);
+    t_events_t ev;
+    t_ev_init_all(&ev);
+    REQUIRE(bdk_contents_subscribe(c, t_on_contents_event, &ev, t_on_event_release) != 0);
+    REQUIRE(bdk_contents_enter_picture_in_picture(c, &err) == BDK_OK);
+    bdk_contents_state_t st;
+    memset(&st, 0, sizeof st);
+    st.struct_size = sizeof st;
+    REQUIRE(bdk_contents_state(c, &st, &err) == BDK_OK);
+    CHECK(st.picture_in_picture == 1);
+    REQUIRE(bdk_contents_exit_picture_in_picture(c, &err) == BDK_OK);
+    REQUIRE(bdk_contents_state(c, &st, &err) == BDK_OK);
+    CHECK(st.picture_in_picture == 0);
+    t_pump();
+    int entered = last_kind(&ev, BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED);
+    REQUIRE(entered >= 0);
+    CHECK(strcmp(ev.detail[entered], "{\"pictureInPicture\":false}") == 0);
+    char log[128];
+    REQUIRE(bdk_harness_media_requests(c, log, sizeof log) == BDK_OK);
+    CHECK(strcmp(log, "enterPictureInPicture") == 0);
+}
+
 const t_test_t t_media_session_tests[] = {
     {"media.no_media_no_session", test_a_page_with_no_media_has_no_session},
     {"media.perform_and_seek_check_arguments", test_perform_and_seek_check_their_arguments},
@@ -182,4 +223,5 @@ const t_test_t t_media_session_tests[] = {
     {"media.application_controls_offered_actions",
      test_the_application_controls_what_the_session_offers},
     {"media.artwork_is_bdks_fetch", test_the_artwork_is_bdks_own_fetch},
+    {"media.picture_in_picture_is_the_sessions", test_picture_in_picture_is_the_sessions_to_offer},
     {NULL, NULL}};

@@ -125,6 +125,8 @@ extern "C" {
 #define BDK_MEDIA_ACTION_SEEK_FORWARD 0x40u
 #define BDK_MEDIA_ACTION_SEEK_TO 0x80u
 #define BDK_MEDIA_ACTION_SKIP_AD 0x100u
+#define BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE 0x200u
+#define BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE 0x400u
 
 /* bdk_contents_state_t.capture flags: what the page captures (DISPLAY: a screen, a window or a
  * page), and whether another page captures it (CAPTURED). BDK_CONTENTS_EVENT_CAPTURE_CHANGED

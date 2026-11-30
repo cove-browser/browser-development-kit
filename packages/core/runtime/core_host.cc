@@ -746,6 +746,10 @@ BDK_EXPORT bdk_status_t bdk_contents_perform_command(bdk_contents_t h, uint32_t 
     return backend().PerformCommand(c, command, err);
 }
 
+BDK_EXPORT bdk_status_t bdk_contents_enter_picture_in_picture(bdk_contents_t h, bdk_error_t* err) {
+    return bdk_contents_media_perform(h, BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE, err);
+}
+
 BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t h, bdk_error_t* err) {
     bdk_status_t st;
     auto c = open_contents_for(h, err, &st);
