@@ -94,6 +94,9 @@ extension BDKWebContents {
         case pictureInPictureChanged(Bool)
         /// The link under the pointer, nil when it left the link: for a status bar.
         case hoveredLinkChanged(URL?)
+        /// The page's media session changed, its artwork arrived, or it ended (nil):
+        /// `media.session`, `media.artworkImage`.
+        case mediaSessionChanged(BDKMediaSession?)
         /// A kind this version does not know, from a newer runtime.
         case unknown(kind: UInt32)
     }
@@ -197,6 +200,8 @@ extension BDKWebContents.Event {
             return .pictureInPictureChanged(detail?.bool("pictureInPicture") ?? false)
         case BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED:
             return .hoveredLinkChanged(link(url))
+        case BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED:
+            return .mediaSessionChanged(BDKMediaSession(json: detail?.jsonString ?? "null"))
         default:
             return .unknown(kind: kind)
         }

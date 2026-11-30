@@ -457,6 +457,10 @@ try page.zoom.set(1.25, scope: .site)  // .site (Chromium's per-site default) or
 // Media
 page.media.isMuted = true
 page.media.exitPictureInPicture()
+page.media.session                     // BDKMediaSession?: nil while the page has no media
+try page.media.perform(.pause)         // contents.commandDisabled unless session.actions has it
+try page.media.seek(to: .seconds(42))
+page.media.artworkImage                // NSImage?: the artwork BDK fetched through the page
 
 // Translation — M6, T-PRV-03
 page.translation.state                 // .unavailable, .available(detected:), .translating(progress:), .translated(from:to:), .failed(error)
@@ -469,6 +473,8 @@ try page.print()                       // goes through the printing surface
 ```
 
 `present()` on find, translation and DevTools, and `print()`, are how an application-owned menu item or shortcut starts a flow whose UI is a browser-owned surface. The request then takes the normal path in [ui-requests.md](ui-requests.md).
+
+The media session is built (2026-11-29; stub and engine): `BDKMediaSession` has `title`, `artist`, `album` (nil when unknown), `artwork` (`[Artwork]`: `url`, `type`, `sizes`), `playback` (`.playing`, `.paused`), `position` (`Position`: `duration`, nil for live media, `elapsed` at `asOf`, `rate`, and `elapsed(at:)`), `hasVideo` and `actions` (`Set<Action>`: `.play`, `.pause`, `.stop`, `.previousTrack`, `.nextTrack`, `.seekBackward`, `.seekForward`, `.seekTo`, `.skipAd`). It is Chromium's per-page media session, so a page that plays without the Media Session API still has one (Chromium's defaults: the page title, play, pause, stop, seeking). `perform(.seekTo)` throws `broker.invalidArguments`: a seek is `seek(to:)`. `BDKWebContents.Event.mediaSessionChanged(BDKMediaSession?)` reports each change, the artwork's arrival included.
 
 `page.translation` is built (M6, T-PRV-03; against the stub, engine pending) as `state() async throws`, `translate(to:from:) async throws`, `revert() async throws` and `present() async throws`, with state changes as the page event `.translation(BDKTranslationState)`.
 

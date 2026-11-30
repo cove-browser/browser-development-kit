@@ -43,7 +43,7 @@ session (a logged-in Mac or the hosted macOS runner).
 | Configuration | `BDKConfiguration` (resolved JSON, bundle URL, `LaunchOptions.userDataDirectory`), `load(from:)` reads `bdk.resolved.json` from a bundle. Route resolution is the CLI's job. | T-SWF-02 |
 | Runtime | `BDKRuntime`: `start`, `shared`, `isRunning`, `info`, `events`, `shutdown()`, `terminate(replyingTo:)`. `start` freezes the registrations. | T-SWF-02 |
 | Profiles | `BDKProfiles` (`list`, `create`, `open(id:)`, `open(_:createIfMissing:)`, `openPrivate`, `delete`, `loaded`), `BDKProfile` (`info`, `rename`, `close`, `webContents`) | T-SWF-02 |
-| Pages | `BDKWebContents`: create, `close()`, `destroy()`, `state()` and state properties (with `displayURL`, `favicon`, `isFullscreen`, `isInPictureInPicture`; see "Page state"), `navigation` (`load`, `reload`, `stop`, `goBack`, `goForward`, `go(toOffset:)`, `go(toIndex:)`, `entries`), `setMuted`, `setZoom`, `zoom` (`factor`, `set(_:scope:)`), `media` (`isMuted`, `exitPictureInPicture()`), `canPerform(_:)` and `perform(_:)` for `PageCommand`, `setUserAgent`, `discard`, `setAutoDiscardable`, `sessionState`, `restore`, `focus`, `events` | T-SWF-02 |
+| Pages | `BDKWebContents`: create, `close()`, `destroy()`, `state()` and state properties (with `displayURL`, `favicon`, `isFullscreen`, `isInPictureInPicture`; see "Page state"), `navigation` (`load`, `reload`, `stop`, `goBack`, `goForward`, `go(toOffset:)`, `go(toIndex:)`, `entries`), `setMuted`, `setZoom`, `zoom` (`factor`, `set(_:scope:)`), `media` (`isMuted`, `exitPictureInPicture()`, `session`, `artworkImage`, `perform(_:)`, `seek(to:)`), `canPerform(_:)` and `perform(_:)` for `PageCommand`, `setUserAgent`, `discard`, `setAutoDiscardable`, `sessionState`, `restore`, `focus`, `events` | T-SWF-02 |
 | Errors | `BDKError` with `domain`, `code`, `message`, `details`; `stale` for any object used after destruction, profile close or shutdown | T-SWF-02 |
 | Events | `BDKEventSequence`: any number of iterators, each sees every event from when it was created (call `makeAsyncIterator()` before the action, since an iterator created inside a `Task` subscribes when the task first runs) | T-SWF-02 |
 | Calls | Asynchronous ABI calls bridge to `async throws` with a continuation resumed once; cancelling the task calls `bdk_call_cancel` and throws `broker.cancelled` | T-SWF-02 |
@@ -104,6 +104,15 @@ Against the stub, `runtime.stub.setPageState(of:isAudible:isFullscreen:isInPictu
 `setFavicon(_:png:on:)` act as the page (`BDKStub+PageState.swift`, over `bdk_stub_set_page_state` and
 `bdk_stub_set_favicon`); a favicon set in a persistent profile is also stored for the page's URL, where
 `favicons.get` finds it. A new document has no favicon until it declares one.
+
+### Media session
+
+`page.media.session` is a `BDKMediaSession` (`Sources/BDK/BDKMediaSession.swift`) decoded from
+`bdk_contents_media_session`, nil while the page has none; `page.media.artworkImage` the artwork BDK fetched
+(`bdk_contents_media_artwork`); `perform(_:)` and `seek(to:)` call `bdk_contents_media_perform` and `_seek`.
+`.mediaSessionChanged(BDKMediaSession?)` carries the event's JSON. Against the stub,
+`runtime.stub.setMediaSession(_:on:)`, `setMediaArtwork(_:on:)` and `mediaRequests(of:)` act as the page and read what
+was asked of it (`BDKStub+Media.swift`).
 
 ### Page automation, sessions and the endpoint (M7)
 
@@ -348,6 +357,10 @@ so a test can start a load and act on it (supersede it, stop it) before the stub
   swift-api.md 6.4 lists bare `urlChanged`, `faviconChanged`, `audioChanged`, `fullscreenChanged` and
   `pictureInPictureChanged`. `BDKFavicon` is the generated type, so the icon's URL is `url` (swift-api.md's
   `sourceURL`) and the image is `image`, decoded from `data`.
+* Media session: `BDKMediaSession.Action` adds `.stop`, `.seekBackward`, `.seekForward` and `.skipAd` to the
+  sketch's actions and names its `seek` `.seekTo`, as Chromium's session does; `Position.asOf` is a `Date`;
+  `Artwork.sizes` is `[CGSize]`. The artwork image is `page.media.artworkImage`, not a field of the session, because
+  it arrives after the session describes it.
 * `BDKTestSupport` offers `scriptNavigation` and `simulateKey` rather than `simulateNavigation` and `raise(...)`, and `makeUnresponsive(_:)`, `makeResponsive(_:)` and `blockPopup(on:url:)` for page health.
 
 * UI requests (T-SWF-04): `BDKUIRequest` is a class, not a protocol; `window` is an `NSWindow?` (there is no
