@@ -59,6 +59,10 @@ public struct BDKMediaSession: Sendable, Equatable {
         /// A move to a position: `page.media.seek(to:)`.
         case seekTo
         case skipAd
+        /// Open the session's video in a picture-in-picture window:
+        /// `page.media.enterPictureInPicture()`.
+        case enterPictureInPicture
+        case exitPictureInPicture
 
         var abiValue: UInt32 {
             switch self {
@@ -71,6 +75,8 @@ public struct BDKMediaSession: Sendable, Equatable {
             case .seekForward: BDK_MEDIA_ACTION_SEEK_FORWARD
             case .seekTo: BDK_MEDIA_ACTION_SEEK_TO
             case .skipAd: BDK_MEDIA_ACTION_SKIP_AD
+            case .enterPictureInPicture: BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE
+            case .exitPictureInPicture: BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE
             }
         }
     }

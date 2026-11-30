@@ -43,7 +43,7 @@ session (a logged-in Mac or the hosted macOS runner).
 | Configuration | `BDKConfiguration` (resolved JSON, bundle URL, `LaunchOptions.userDataDirectory`), `load(from:)` reads `bdk.resolved.json` from a bundle. Route resolution is the CLI's job. | T-SWF-02 |
 | Runtime | `BDKRuntime`: `start`, `shared`, `isRunning`, `info`, `events`, `shutdown()`, `terminate(replyingTo:)`. `start` freezes the registrations. | T-SWF-02 |
 | Profiles | `BDKProfiles` (`list`, `create`, `open(id:)`, `open(_:createIfMissing:)`, `openPrivate`, `delete`, `loaded`), `BDKProfile` (`info`, `rename`, `close`, `webContents`) | T-SWF-02 |
-| Pages | `BDKWebContents`: create, `close()`, `destroy()`, `state()` and state properties (with `displayURL`, `favicon`, `isFullscreen`, `isInPictureInPicture`; see "Page state"), `navigation` (`load`, `reload`, `stop`, `goBack`, `goForward`, `go(toOffset:)`, `go(toIndex:)`, `entries`), `setMuted`, `setZoom`, `zoom` (`factor`, `set(_:scope:)`), `media` (`isMuted`, `exitPictureInPicture()`, `session`, `artworkImage`, `perform(_:)`, `seek(to:)`), `canPerform(_:)` and `perform(_:)` for `PageCommand`, `setUserAgent`, `discard`, `setAutoDiscardable`, `sessionState`, `restore`, `focus`, `events` | T-SWF-02 |
+| Pages | `BDKWebContents`: create, `close()`, `destroy()`, `state()` and state properties (with `displayURL`, `favicon`, `isFullscreen`, `isInPictureInPicture`; see "Page state"), `navigation` (`load`, `reload`, `stop`, `goBack`, `goForward`, `go(toOffset:)`, `go(toIndex:)`, `entries`), `setMuted`, `setZoom`, `zoom` (`factor`, `set(_:scope:)`), `media` (`isMuted`, `enterPictureInPicture()`, `exitPictureInPicture()`, `session`, `artworkImage`, `perform(_:)`, `seek(to:)`), `canPerform(_:)` and `perform(_:)` for `PageCommand`, `setUserAgent`, `discard`, `setAutoDiscardable`, `sessionState`, `restore`, `focus`, `events` | T-SWF-02 |
 | Errors | `BDKError` with `domain`, `code`, `message`, `details`; `stale` for any object used after destruction, profile close or shutdown | T-SWF-02 |
 | Events | `BDKEventSequence`: any number of iterators, each sees every event from when it was created (call `makeAsyncIterator()` before the action, since an iterator created inside a `Task` subscribes when the task first runs) | T-SWF-02 |
 | Calls | Asynchronous ABI calls bridge to `async throws` with a continuation resumed once; cancelling the task calls `bdk_call_cancel` and throws `broker.cancelled` | T-SWF-02 |
@@ -110,7 +110,9 @@ Against the stub, `runtime.stub.setPageState(of:isAudible:isFullscreen:isInPictu
 `page.media.session` is a `BDKMediaSession` (`Sources/BDK/BDKMediaSession.swift`) decoded from
 `bdk_contents_media_session`, nil while the page has none; `page.media.artworkImage` the artwork BDK fetched
 (`bdk_contents_media_artwork`); `perform(_:)` and `seek(to:)` call `bdk_contents_media_perform` and `_seek`.
-`.mediaSessionChanged(BDKMediaSession?)` carries the event's JSON. Against the stub,
+`.mediaSessionChanged(BDKMediaSession?)` carries the event's JSON. `enterPictureInPicture()` is
+`bdk_contents_enter_picture_in_picture`, the session's `.enterPictureInPicture` action: `contents.commandDisabled` when
+the session does not offer it; the stub's page then sets `isInPictureInPicture`. Against the stub,
 `runtime.stub.setMediaSession(_:on:)`, `setMediaArtwork(_:on:)` and `mediaRequests(of:)` act as the page and read what
 was asked of it (`BDKStub+Media.swift`).
 

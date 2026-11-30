@@ -77,6 +77,34 @@ extension BDKStubTests {
             #expect(paused.elapsed(at: start.addingTimeInterval(30)) == .seconds(10))
         }
 
+        @Test func pictureInPictureIsTheSessionsToOffer() async throws {
+            try await withProfile { runtime, profile in
+                let page = try profile.webContents.create()
+                await expectError(.contents, "commandDisabled") {
+                    try page.media.enterPictureInPicture()
+                }
+                try runtime.stub.setMediaSession(song, on: page)  // sound only
+                await expectError(.contents, "commandDisabled") {
+                    try page.media.enterPictureInPicture()
+                }
+                let video = BDKMediaSession(
+                    playback: .playing, hasVideo: true,
+                    actions: [.pause, .enterPictureInPicture, .exitPictureInPicture])
+                try runtime.stub.setMediaSession(video, on: page)
+                #expect(page.media.session?.actions.contains(.enterPictureInPicture) == true)
+                let events = EventReader(page.events)
+                try page.media.enterPictureInPicture()
+                #expect(page.isInPictureInPicture)
+                let isWindow: (BDKWebContents.Event) -> Bool = {
+                    if case .pictureInPictureChanged = $0 { true } else { false }
+                }
+                #expect(try await events.next(where: isWindow) == .pictureInPictureChanged(true))
+                try page.media.exitPictureInPicture()
+                #expect(!page.isInPictureInPicture)
+                #expect(try await events.next(where: isWindow) == .pictureInPictureChanged(false))
+            }
+        }
+
         @Test func theArtworkIsBDKsFetch() async throws {
             try await withProfile { runtime, profile in
                 let page = try profile.webContents.create()

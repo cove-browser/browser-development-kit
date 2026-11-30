@@ -90,6 +90,16 @@ public struct MediaControl {
         nonmutating set { try? contents.setMuted(newValue) }
     }
 
+    /// Opens the video of the page's media session in a picture-in-picture window: the page's own
+    /// handler when it registered one, otherwise its one playing video. Throws
+    /// `contents.commandDisabled` when the session does not offer it now
+    /// (`session.actions` lacks `.enterPictureInPicture`: no session, no video, or several).
+    /// `.pictureInPictureChanged` reports the window.
+    public func enterPictureInPicture() throws {
+        let handle = try contents.liveHandle()
+        try abiCall(.contents) { bdk_contents_enter_picture_in_picture(handle, $0) }
+    }
+
     /// Closes the page's picture-in-picture window, if it has one.
     public func exitPictureInPicture() throws {
         let handle = try contents.liveHandle()
