@@ -194,6 +194,18 @@ void FinishBatch(Profile* profile, const std::shared_ptr<Batch>& batch) {
 
 }  // namespace
 
+std::string SiteAccessJson(Profile* profile, const Extension& extension) {
+  base::ListValue patterns;
+  const std::string access = SiteAccessOf(profile, extension, patterns);
+  if (access != "onSpecificSites") {
+    patterns = base::ListValue();
+  }
+  return ToJson(base::DictValue()
+                    .Set("id", extension.id())
+                    .Set("access", access)
+                    .Set("patterns", std::move(patterns)));
+}
+
 void RecordSource(Profile* profile,
                   const extensions::ExtensionId& id,
                   const SourceRecord& record) {
