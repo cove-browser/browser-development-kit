@@ -81,6 +81,21 @@ describe.skipIf(!enabled)("signing a real runtime (BDK_TEST_RUNTIME_APP)", () =>
     expect(identifier(join(helpers, "Chromium Helper (Renderer).app"))).toBe(
       "com.second.Browser.helper.renderer",
     );
+    // macOS names the helpers, and alert notifications, after the application.
+    const value = (key: string, plist: string) =>
+      tool("plutil", ["-extract", key, "raw", "-o", "-", plist]).out.trim();
+    const renderer = join(helpers, "Chromium Helper (Renderer).app/Contents/Info.plist");
+    expect(value("CFBundleName", renderer)).toBe("Second Helper (Renderer)");
+    expect(value("CFBundleDisplayName", renderer)).toBe("Second Helper (Renderer)");
+    expect(
+      value(
+        "CFBundleDisplayName",
+        join(
+          helpers,
+          "Chromium Helper (Alerts).app/Contents/Resources/base.lproj/InfoPlist.strings",
+        ),
+      ),
+    ).toBe("Second");
     expect(
       tool("codesign", ["-d", "--entitlements", "-", join(helpers, "Chromium Helper (GPU).app")])
         .out,

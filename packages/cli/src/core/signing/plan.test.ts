@@ -5,6 +5,7 @@ import {
   type BundleLayout,
   helperIdentifier,
   helperKind,
+  helperName,
   type PlanAction,
   planSigning,
 } from "./plan.js";
@@ -13,6 +14,7 @@ const V = "/App.app/Contents/Frameworks/F.framework/Versions/1";
 const layout: BundleLayout = {
   appPath: "/App.app",
   appBundleId: "com.acme.App",
+  appName: "Acme",
   frameworkPath: "/App.app/Contents/Frameworks/F.framework",
   frameworkPlist: `${V}/Resources/Info.plist`,
   libraries: [`${V}/Libraries/libvulkan.dylib`, `${V}/Libraries/libaperitif.dylib`],
@@ -75,10 +77,20 @@ describe("helperIdentifier follows Chromium's suffixes", () => {
   });
 });
 
+describe("helperName puts the application's name in place of Chromium's", () => {
+  it.each([
+    ["Chromium Helper.app", "Acme Helper"],
+    ["Chromium Helper (Renderer).app", "Acme Helper (Renderer)"],
+    ["Chromium Helper (Aperitif Alerts).app", "Acme Helper (Aperitif Alerts)"],
+  ])("%s", (path, name) => {
+    expect(helperName(`${V}/Helpers/${path}`, "Acme")).toBe(name);
+  });
+});
+
 describe("planSigning", () => {
   const plan = planSigning({ layout });
 
-  it("rewrites every helper's identifier and the framework's, before any signature", () => {
+  it("rewrites every helper's identifier and name and the framework's identifier, before any signature", () => {
     const firstSign = plan.findIndex((a) => a.kind === "sign");
     const rewrites = plan.slice(0, firstSign);
     expect(plan.slice(firstSign).every((a) => a.kind === "sign")).toBe(true);
@@ -100,6 +112,35 @@ describe("planSigning", () => {
         "com.acme.App.framework.AlertNotificationService",
       [layout.frameworkPlist]: "com.acme.App.framework",
     });
+  });
+
+  it("names every helper after the application, and the alerts helpers' notifications too", () => {
+    const names = Object.fromEntries(
+      plan.flatMap((a) => (a.kind === "set-name" ? [[a.plist.split("/").at(-3), a.name]] : [])),
+    );
+    expect(names).toEqual({
+      "Fake Helper.app": "Acme Helper",
+      "Fake Helper (GPU).app": "Acme Helper (GPU)",
+      "Fake Helper (Renderer).app": "Acme Helper (Renderer)",
+      "Fake Helper (Alerts).app": "Acme Helper (Alerts)",
+      "Fake Helper (Aperitif).app": "Acme Helper (Aperitif)",
+      "Fake Helper (Aperitif GPU).app": "Acme Helper (Aperitif GPU)",
+      "Fake Helper (Aperitif Renderer).app": "Acme Helper (Aperitif Renderer)",
+      "Fake Helper (Aperitif Alerts).app": "Acme Helper (Aperitif Alerts)",
+    });
+    const displayNames = plan.flatMap((a) =>
+      a.kind === "set-display-name" ? [[a.strings, a.name]] : [],
+    );
+    expect(displayNames).toEqual([
+      [
+        `${V}/Helpers/Fake Helper (Alerts).app/Contents/Resources/base.lproj/InfoPlist.strings`,
+        "Acme",
+      ],
+      [
+        `${V}/Helpers/Fake Helper (Aperitif Alerts).app/Contents/Resources/base.lproj/InfoPlist.strings`,
+        "Acme",
+      ],
+    ]);
   });
 
   it("signs inside-out: libraries, loose executables, helpers, the framework, the app", () => {

@@ -63,6 +63,17 @@ async function readPlistJson(runner: ToolRunner, file: string): Promise<Record<s
   );
 }
 
+/** A string value of a property list, or "" when it has none. */
+async function extractString(runner: ToolRunner, key: string, plist: string): Promise<string> {
+  try {
+    const { stdout } = await run(runner, "plutil", ["-extract", key, "raw", "-o", "-", plist]);
+    return stdout.trim();
+  } catch (error) {
+    if (error instanceof CliError) throw error;
+    return "";
+  }
+}
+
 /** The framework's current version directory, or the framework itself when it is unversioned. */
 async function currentVersion(frameworkPath: string): Promise<string> {
   const current = join(frameworkPath, "Versions", "Current");
@@ -80,21 +91,7 @@ export async function discoverLayout(appPath: string, runner: ToolRunner): Promi
       appPath,
     );
   }
-  let appBundleId: string;
-  try {
-    const { stdout } = await run(runner, "plutil", [
-      "-extract",
-      "CFBundleIdentifier",
-      "raw",
-      "-o",
-      "-",
-      infoPlist,
-    ]);
-    appBundleId = stdout.trim();
-  } catch (error) {
-    if (error instanceof CliError) throw error;
-    appBundleId = "";
-  }
+  const appBundleId = await extractString(runner, "CFBundleIdentifier", infoPlist);
   if (appBundleId === "") {
     throw projectError(
       "sign.bundle_id_missing",
@@ -103,6 +100,10 @@ export async function discoverLayout(appPath: string, runner: ToolRunner): Promi
       infoPlist,
     );
   }
+  const appName =
+    (await extractString(runner, "CFBundleDisplayName", infoPlist)) ||
+    (await extractString(runner, "CFBundleName", infoPlist)) ||
+    basename(appPath, ".app");
 
   const frameworksDir = join(appPath, "Contents", "Frameworks");
   const frameworks = (await readdir(frameworksDir).catch(() => [] as string[]))
@@ -140,6 +141,7 @@ export async function discoverLayout(appPath: string, runner: ToolRunner): Promi
   return {
     appPath,
     appBundleId,
+    appName,
     frameworkPath,
     frameworkPlist: join(versionDir, "Resources", "Info.plist"),
     libraries: libraryEntries.filter((n) => n.endsWith(".dylib")).map((n) => join(librariesDir, n)),
@@ -232,6 +234,16 @@ export async function signBundle(request: SignRequest, runner: ToolRunner): Prom
         ]);
         continue;
       }
+      if (action.kind === "set-name") {
+        for (const key of ["CFBundleName", "CFBundleDisplayName"]) {
+          await run(runner, "plutil", ["-replace", key, "-string", action.name, action.plist]);
+        }
+        continue;
+      }
+      if (action.kind === "set-display-name") {
+        await setDisplayName(runner, action.strings, action.name);
+        continue;
+      }
       let entitlementsPath = action.entitlementsFile;
       if (action.entitlements !== undefined) {
         entitlementsPath = join(scratch, `${index}-${basename(action.path)}.plist`);
@@ -283,6 +295,22 @@ export async function signBundle(request: SignRequest, runner: ToolRunner): Prom
     await rm(scratch, { recursive: true, force: true });
   }
   return { diagnostics, signed };
+}
+
+/**
+ * Sets `CFBundleDisplayName` in a localized `InfoPlist.strings`, which Chromium's build writes as a
+ * binary property list; `plutil -replace` keeps its format. A runtime without the file gets one.
+ */
+async function setDisplayName(runner: ToolRunner, strings: string, name: string): Promise<void> {
+  const found = await stat(strings).then(
+    (s) => s.isFile(),
+    () => false,
+  );
+  if (!found) {
+    await mkdir(dirname(strings), { recursive: true });
+    await writeFile(strings, plistXml({}));
+  }
+  await run(runner, "plutil", ["-replace", "CFBundleDisplayName", "-string", name, strings]);
 }
 
 export const NOTICES = "THIRD_PARTY_NOTICES.html";
