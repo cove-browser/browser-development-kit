@@ -719,6 +719,18 @@ class EngineBackend final : public bdkcore::Backend {
     // As the focus events report it, so state and events agree.
     state->focused = page.focused();
     state->zoom = page.Zoom();
+    // Chromium's visible URL: the pending URL only for a navigation the
+    // browser (the application) started, by its rules against spoofing.
+    const GURL visible = contents->GetVisibleURL();
+    state->display_url = visible.is_valid() ? DisplayUrl(visible) : state->url;
+    const GURL favicon = page.FaviconUrl();
+    state->favicon_url = favicon.is_valid() ? favicon.spec() : std::string();
+    state->fullscreen = page.fullscreen();
+    state->picture_in_picture = contents->HasPictureInPictureVideo();
+  }
+
+  std::string Favicon(const Contents& c) override {
+    return Page(c).FaviconPng();
   }
 
   std::string SessionState(const Contents& c) override {

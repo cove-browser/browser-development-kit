@@ -232,6 +232,7 @@ source_set("bdk") {
       "engine/services/print_prompts.cc",
       "engine/services/print_prompts.h",
       "engine/services/privacy_service.cc",
+      "engine/services/favicons_service.cc",
       "engine/services/search_service.cc",
       "engine/services/profiles_service.cc",
       "engine/services/prompt_hooks.cc",

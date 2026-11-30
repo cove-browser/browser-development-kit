@@ -99,6 +99,12 @@ class EngineContents : public bdkcore::BackendData,
   // An app's page committed `url`: reports leaving or re-entering the app's
   // scope (BDK_CONTENTS_EVENT_WEB_APP).
   void NoteAppScope(const GURL& url);
+  // The page is in HTML fullscreen (bdk_contents_state_t.fullscreen).
+  bool fullscreen() const { return fullscreen_; }
+  // The page's favicon (the last committed entry's, once Chromium's favicon
+  // driver loaded it): its URL, invalid for none, and its image as PNG.
+  GURL FaviconUrl();
+  std::string FaviconPng();
   // The page's JavaScript dialogs and file pickers.
   PageDialogs& dialogs() { return *dialogs_; }
 
@@ -233,6 +239,12 @@ class EngineContents : public bdkcore::BackendData,
   void ExitFullscreenModeForTab(content::WebContents* source) override;
   bool IsFullscreenForTabOrPending(
       const content::WebContents* web_contents) override;
+  // The URL and display URL (INVALIDATE_TYPE_URL) and the favicon
+  // (INVALIDATE_TYPE_TAB, which the favicon driver sends) changed.
+  void NavigationStateChanged(content::WebContents* source,
+                              content::InvalidateTypes changed_flags) override;
+  // The link under the pointer: HOVERED_LINK_CHANGED.
+  void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
   // Pointer and keyboard lock (ui-requests.md 5.12, T-UIR-15), with
   // Chrome's rules: a pointer lock needs a gesture unless the page unlocked
   // it itself, and is refused just after the person pressed Escape; a
@@ -282,6 +294,9 @@ class EngineContents : public bdkcore::BackendData,
   void OnWebContentsLostFocus(
       content::RenderWidgetHost* render_widget_host) override;
   void OnVisibilityChanged(content::Visibility visibility) override;
+  void OnAudioStateChanged(bool audible) override;
+  void DidUpdateAudioMutingState(bool muted) override;
+  void MediaPictureInPictureChanged(bool is_picture_in_picture) override;
 
  private:
   std::shared_ptr<bdkcore::Contents> core() const { return Core(); }
@@ -323,6 +338,11 @@ class EngineContents : public bdkcore::BackendData,
   void PerformMenuItem(const content::ContextMenuParams& params,
                        const std::string& id);
   void SetFullscreen(bool fullscreen);
+  // Report URL_CHANGED, FAVICON_CHANGED and AUDIO_CHANGED when what the page's
+  // state says differs from what was reported last.
+  void NoteUrl();
+  void NoteFavicon();
+  void NoteAudio();
 
   std::weak_ptr<bdkcore::Contents> core_;
   const bdk_contents_t handle_;
@@ -331,6 +351,12 @@ class EngineContents : public bdkcore::BackendData,
   // ui_find.h).
   std::unique_ptr<PageDialogs> dialogs_;
   uint32_t capture_flags_ = 0;
+  // What the page-state events reported last (T-ABI-03).
+  std::string reported_url_ = "about:blank";
+  std::string reported_display_url_ = "about:blank";
+  std::string reported_favicon_url_;
+  std::string hovered_link_;
+  uint32_t reported_audio_ = 0;
   // An app's page: the app, and whether its last committed page was in the
   // app's scope.
   std::string web_app_id_;

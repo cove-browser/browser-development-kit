@@ -35,6 +35,7 @@ const HandlerTable& Handlers() {
     AddTranslationHandlers(t);
     AddSearchHandlers(t);
     AddWebAppsHandlers(t);
+    AddFaviconsHandlers(t);
     return t;
   }());
   return *table;
