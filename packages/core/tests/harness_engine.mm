@@ -324,6 +324,18 @@ bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char*, const uint8_t*
     return BDK_ERR_INVALID_ARGUMENT;
 }
 
+bdk_status_t bdk_harness_set_media_session(bdk_contents_t, const char*) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_set_media_artwork(bdk_contents_t, const uint8_t*, size_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_media_requests(bdk_contents_t, char*, size_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
 bdk_status_t bdk_harness_simulate_key(bdk_contents_t c, uint8_t* out_reserved) {
     bdk_native_handle_t ev;
     memset(&ev, 0, sizeof ev);

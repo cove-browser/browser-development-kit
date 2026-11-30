@@ -113,7 +113,8 @@
         "AUDIO_CHANGED": 16,
         "FULLSCREEN_CHANGED": 17,
         "PICTURE_IN_PICTURE_CHANGED": 18,
-        "HOVERED_LINK_CHANGED": 19
+        "HOVERED_LINK_CHANGED": 19,
+        "MEDIA_SESSION_CHANGED": 20
       }
     },
     {
@@ -134,6 +135,23 @@
       "prefix": "BDK_AUDIO_",
       "comment": "bdk_contents_state_t.audio flags",
       "values": { "AUDIBLE": 1, "MUTED": 2 }
+    },
+    {
+      "group": "mediaActions",
+      "kind": "flags",
+      "prefix": "BDK_MEDIA_ACTION_",
+      "comment": "What a page's media session offers now (its JSON actions, by name) and what bdk_contents_media_perform asks of it, one at a time. SEEK_TO is bdk_contents_media_seek's.",
+      "values": {
+        "PLAY": 1,
+        "PAUSE": 2,
+        "STOP": 4,
+        "PREVIOUS_TRACK": 8,
+        "NEXT_TRACK": 16,
+        "SEEK_BACKWARD": 32,
+        "SEEK_FORWARD": 64,
+        "SEEK_TO": 128,
+        "SKIP_AD": 256
+      }
     },
     {
       "group": "capture",

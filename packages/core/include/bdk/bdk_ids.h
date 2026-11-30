@@ -102,6 +102,7 @@ extern "C" {
 #define BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED 17u
 #define BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED 18u
 #define BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED 19u
+#define BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED 20u
 
 /* bdk_contents_event_t.flags */
 #define BDK_EVENT_FLAG_MAIN_FRAME 0x1u
@@ -112,6 +113,18 @@ extern "C" {
 /* bdk_contents_state_t.audio flags */
 #define BDK_AUDIO_AUDIBLE 0x1u
 #define BDK_AUDIO_MUTED 0x2u
+
+/* What a page's media session offers now (its JSON actions, by name) and what
+ * bdk_contents_media_perform asks of it, one at a time. SEEK_TO is bdk_contents_media_seek's. */
+#define BDK_MEDIA_ACTION_PLAY 0x1u
+#define BDK_MEDIA_ACTION_PAUSE 0x2u
+#define BDK_MEDIA_ACTION_STOP 0x4u
+#define BDK_MEDIA_ACTION_PREVIOUS_TRACK 0x8u
+#define BDK_MEDIA_ACTION_NEXT_TRACK 0x10u
+#define BDK_MEDIA_ACTION_SEEK_BACKWARD 0x20u
+#define BDK_MEDIA_ACTION_SEEK_FORWARD 0x40u
+#define BDK_MEDIA_ACTION_SEEK_TO 0x80u
+#define BDK_MEDIA_ACTION_SKIP_AD 0x100u
 
 /* bdk_contents_state_t.capture flags: what the page captures (DISPLAY: a screen, a window or a
  * page), and whether another page captures it (CAPTURED). BDK_CONTENTS_EVENT_CAPTURE_CHANGED

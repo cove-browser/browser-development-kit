@@ -96,6 +96,20 @@ bdk_status_t bdk_harness_set_favicon(bdk_contents_t c, const char* icon_url, con
     return bdk_stub_set_favicon(c, u, b);
 }
 
+bdk_status_t bdk_harness_set_media_session(bdk_contents_t c, const char* session_json) {
+    bdk_string_t s = {session_json, strlen(session_json)};
+    return bdk_stub_set_media_session(c, s);
+}
+
+bdk_status_t bdk_harness_set_media_artwork(bdk_contents_t c, const uint8_t* png, size_t length) {
+    bdk_bytes_t b = {png, length};
+    return bdk_stub_set_media_artwork(c, b);
+}
+
+bdk_status_t bdk_harness_media_requests(bdk_contents_t c, char* out, size_t cap) {
+    return bdk_stub_media_requests(c, out, cap);
+}
+
 bdk_status_t bdk_harness_simulate_key(bdk_contents_t c, uint8_t* out_reserved) {
     bdk_native_handle_t ev;
     memset(&ev, 0, sizeof ev);

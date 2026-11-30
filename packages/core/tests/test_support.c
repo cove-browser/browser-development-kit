@@ -161,7 +161,7 @@ void t_ev_init_all(t_events_t* e) {
 }
 static int is_page_state_kind(uint32_t kind) {
     return kind >= BDK_CONTENTS_EVENT_URL_CHANGED &&
-           kind <= BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED;
+           kind <= BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED;
 }
 void t_on_contents_event(void* ctx, const bdk_contents_event_t* ev) {
     t_events_t* e = (t_events_t*)ctx;
@@ -258,9 +258,10 @@ static const t_test_t* const kTables[] = {
     t_navigation_policy_tests, /* the navigation policy (tests_navigation_policy.c) */
     t_profile_version_tests,   /* profile snapshots and the downgrade policy
                                   (tests_profile_versions.c) */
-    t_robustness_tests, /* long-run, crash recovery and memory, T-REL-03 (tests_robustness.c) */
-    t_web_app_tests,    /* installable web apps (tests_web_apps.c) */
-    t_page_state_tests, /* display URL, favicon, audio, fullscreen (tests_page_state.c) */
+    t_robustness_tests,    /* long-run, crash recovery and memory, T-REL-03 (tests_robustness.c) */
+    t_web_app_tests,       /* installable web apps (tests_web_apps.c) */
+    t_page_state_tests,    /* display URL, favicon, audio, fullscreen (tests_page_state.c) */
+    t_media_session_tests, /* a page's media session (tests_media_session.c) */
 #ifdef BDK_HARNESS_ENGINE_TESTS
     t_engine_tests,            /* scenarios only a real engine can run (tests_engine.c) */
     t_engine_ui_tests,         /* browser-owned surfaces on the engine (tests_engine_ui.c) */

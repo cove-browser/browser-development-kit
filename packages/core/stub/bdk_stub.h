@@ -126,6 +126,18 @@ BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t, bdk_string_t sta
 BDK_EXPORT bdk_status_t bdk_stub_set_favicon(bdk_contents_t, bdk_string_t icon_url,
                                              bdk_bytes_t png);
 
+/* Media session (bdk_contents_media_session). Acts as the page's players and its Media Session
+   API: session_json is a session in the JSON bdk_contents_media_session gives (playback is
+   required; actions by name), or null for none; MEDIA_SESSION_CHANGED follows. Malformed JSON is
+   BDK_ERR_INVALID_ARGUMENT and changes nothing. bdk_stub_set_media_artwork sets the artwork BDK
+   would have fetched (empty: none). The stub's page answers play and pause by changing its
+   playback, stop by ending the session and a seek by moving the position;
+   bdk_stub_media_requests reads every request the application made, in order, comma-separated
+   ("play,seekTo:42"). */
+BDK_EXPORT bdk_status_t bdk_stub_set_media_session(bdk_contents_t, bdk_string_t session_json);
+BDK_EXPORT bdk_status_t bdk_stub_set_media_artwork(bdk_contents_t, bdk_bytes_t png);
+BDK_EXPORT bdk_status_t bdk_stub_media_requests(bdk_contents_t, char* out, size_t cap);
+
 /* Delivers a key event to the keyboard handler of the contents. *out_reserved is the reserve
  * callback's answer. */
 BDK_EXPORT bdk_status_t bdk_stub_simulate_key(bdk_contents_t, bdk_native_handle_t key_event,

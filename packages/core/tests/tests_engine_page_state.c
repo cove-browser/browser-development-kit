@@ -1,6 +1,8 @@
 /* Engine scenarios for the page state of T-ABI-03's catch-up (bdk_contents.h): a real page's
    favicon reaches the state, the event and the profile's favicon database (favicons.get, which
-   reads and never fetches), HTML fullscreen and the link under the pointer report their events.
+   reads and never fetches), HTML fullscreen and the link under the pointer report their events,
+   and a page playing audio with Media Session metadata has a media session the application reads
+   and controls.
    The pages come from the loopback server, because the browser fetches the icon and the engine's
    interceptor serves navigations only. The rules every runtime follows are tests_page_state.c,
    which runs here too. Built only into the engine conformance app (BDK_HARNESS_ENGINE_TESTS). */
@@ -20,14 +22,52 @@ static const char kPage[] =
     "<body style=\"margin:0\"><a id=\"link\" href=\"/linked.html\" style=\"display:block;"
     "width:200px;height:100px\">link</a></body></html>";
 
+/* Plays the tone with Media Session metadata (the icon as artwork) and handlers for the next and
+   previous track, which tell the title. */
+static const char kMediaPage[] =
+    "<html><head><title>media</title></head><body><audio id=\"a\" src=\"/tone.wav\" loop></audio>"
+    "<script>navigator.mediaSession.metadata = new MediaMetadata({title: 'Tone', artist: 'BDK',"
+    " album: 'Tests', artwork: [{src: '/icon.png', sizes: '192x192', type: 'image/png'}]});"
+    "navigator.mediaSession.setActionHandler('nexttrack', () => document.title = 'next');"
+    "navigator.mediaSession.setActionHandler('previoustrack', () => document.title = 'previous');"
+    "</script></body></html>";
+
+/* Eight seconds of a 440 Hz square wave, 8 kHz mono 8-bit PCM: long enough for Chromium to treat
+   it as content with a session of its own (shorter media is transient). */
+#define TONE_SAMPLES (8000 * 8)
+static unsigned char g_tone[44 + TONE_SAMPLES];
+
+static size_t make_tone(void) {
+    unsigned char* w = g_tone;
+    const unsigned data = TONE_SAMPLES, riff = 36 + TONE_SAMPLES;
+    memcpy(w, "RIFF", 4);
+    for (int i = 0; i < 4; ++i)
+        w[4 + i] = (unsigned char)(riff >> (8 * i));
+    memcpy(w + 8, "WAVEfmt ", 8);
+    const unsigned char fmt[16] = {16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1f, 0, 0, 0x40, 0x1f, 0, 0};
+    memcpy(w + 16, fmt, 16);
+    w[32] = 1; /* block align */
+    w[33] = 0;
+    w[34] = 8; /* bits per sample */
+    w[35] = 0;
+    memcpy(w + 36, "data", 4);
+    for (int i = 0; i < 4; ++i)
+        w[40 + i] = (unsigned char)(data >> (8 * i));
+    for (unsigned i = 0; i < TONE_SAMPLES; ++i)
+        w[44 + i] = (i / 9) % 2 ? 0xa0 : 0x60;
+    return sizeof g_tone;
+}
+
 static int start_server(void) {
     unsigned char icon[1024];
     const size_t icon_length = t_http_test_icon(icon, sizeof icon);
     const t_http_route_t routes[] = {
         {"/page.html", "text/html", kPage, sizeof kPage - 1, NULL},
         {"/icon.png", "image/png", icon, icon_length, NULL},
+        {"/media.html", "text/html", kMediaPage, sizeof kMediaPage - 1, NULL},
+        {"/tone.wav", "audio/wav", g_tone, make_tone(), NULL},
     };
-    return t_http_start(routes, 2);
+    return t_http_start(routes, 4);
 }
 
 static bdk_profile_t g_profile;
@@ -54,8 +94,8 @@ static int wait_for_event(uint32_t kind, const char* needle) {
     return -1;
 }
 
-/* A runtime, a profile and one page that loaded the server's page, shown in a window. */
-static bdk_contents_t start(void) {
+/* A runtime, a profile and one page that loaded `path` of the server, shown in a window. */
+static bdk_contents_t start_at(const char* path) {
     t_start_frozen();
     g_profile = t_new_profile("PageState");
     bdk_contents_t c = t_new_contents(g_profile);
@@ -63,9 +103,13 @@ static bdk_contents_t start(void) {
     REQUIRE(bdk_contents_subscribe(c, t_on_contents_event, &g_ev, t_on_event_release) != 0);
     bdk_harness_engine_show(c, 1);
     bdk_error_t err = 0;
-    REQUIRE(bdk_contents_load(c, S(t_http_url("/page.html")), &err) == BDK_OK);
+    REQUIRE(bdk_contents_load(c, S(t_http_url(path)), &err) == BDK_OK);
     REQUIRE(wait_for_event(BDK_CONTENTS_EVENT_LOAD_FINISHED, NULL) >= 0);
     return c;
+}
+
+static bdk_contents_t start(void) {
+    return start_at("/page.html");
 }
 
 static void finish(bdk_contents_t c) {
@@ -203,9 +247,99 @@ static void test_engine_the_link_under_the_pointer_is_reported(void) {
     finish(c);
 }
 
+static void session_json(bdk_contents_t c, char* out, size_t n) {
+    bdk_buffer_t b = 0;
+    bdk_error_t err = 0;
+    REQUIRE(bdk_contents_media_session(c, &b, &err) == BDK_OK);
+    t_buffer_text(b, out, n);
+}
+
+/* Pumps until the session's JSON contains every one of `needles` (NULL-terminated). */
+static int wait_for_session(bdk_contents_t c, const char* const* needles, char* json, size_t n) {
+    for (int i = 0; i < 300; ++i) {
+        session_json(c, json, n);
+        int all = 1;
+        for (const char* const* k = needles; *k; ++k)
+            all = all && strstr(json, *k) != NULL;
+        if (all)
+            return 1;
+        t_pump();
+        bdk_testing_run_for(0.05);
+    }
+    printf("    the session is %s\n", json);
+    return 0;
+}
+
+static int wait_for_title(bdk_contents_t c, const char* want) {
+    for (int i = 0; i < 300; ++i) {
+        bdk_contents_state_t st;
+        state_of(c, &st);
+        if (str_is(st.title, want))
+            return 1;
+        t_pump();
+        bdk_testing_run_for(0.05);
+    }
+    printf("    the title is not \"%s\"\n", want);
+    return 0;
+}
+
+/* The page plays: its session has the page's metadata and handlers, it is audible, BDK fetches
+   the artwork, and pause and the next track reach the page. */
+static void test_engine_a_playing_page_has_a_session_the_application_controls(void) {
+    if (!start_server()) {
+        printf("    skipped: no loopback socket\n");
+        return;
+    }
+    bdk_contents_t c = start_at("/media.html");
+    char json[2048];
+    session_json(c, json, sizeof json);
+    CHECK(strcmp(json, "null") == 0); /* nothing plays yet */
+    REQUIRE(bdk_testing_execute_script(c, S("document.getElementById('a').play()"), 1) == BDK_OK);
+    const char* playing[] = {"\"title\":\"Tone\"",
+                             "\"artist\":\"BDK\"",
+                             "\"album\":\"Tests\"",
+                             "\"playback\":\"playing\"",
+                             "\"nextTrack\"",
+                             "\"previousTrack\"",
+                             "\"pause\"",
+                             "/icon.png",
+                             NULL};
+    CHECK(wait_for_session(c, playing, json, sizeof json));
+    CHECK(strstr(json, "\"hasVideo\":false") != NULL);
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED, "Tone") >= 0);
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_AUDIO_CHANGED, "\"audio\":1") >= 0);
+    /* The artwork, fetched by BDK through the page. */
+    int fetched = 0;
+    for (int i = 0; i < 200 && !fetched; ++i) {
+        bdk_buffer_t art = 0;
+        bdk_error_t err = 0;
+        REQUIRE(bdk_contents_media_artwork(c, &art, &err) == BDK_OK);
+        bdk_bytes_t bytes = bdk_buffer_bytes(art);
+        fetched = bytes.length > 8 && memcmp(bytes.data, "\x89PNG", 4) == 0;
+        bdk_release(art);
+        if (!fetched) {
+            t_pump();
+            bdk_testing_run_for(0.05);
+        }
+    }
+    CHECK(fetched);
+    bdk_error_t err = 0;
+    REQUIRE(bdk_contents_media_perform(c, BDK_MEDIA_ACTION_NEXT_TRACK, &err) == BDK_OK);
+    CHECK(wait_for_title(c, "next"));
+    REQUIRE(bdk_contents_media_perform(c, BDK_MEDIA_ACTION_PAUSE, &err) == BDK_OK);
+    const char* paused[] = {"\"playback\":\"paused\"", NULL};
+    CHECK(wait_for_session(c, paused, json, sizeof json));
+    /* The page offers no ad to skip. */
+    CHECK(bdk_contents_media_perform(c, BDK_MEDIA_ACTION_SKIP_AD, &err) == BDK_ERR_FAILED);
+    CHECK(t_error_is(err, "contents", "commandDisabled"));
+    finish(c);
+}
+
 const t_test_t t_engine_page_state_tests[] = {
     {"engine.pagestate.favicon_state_event_and_database",
      test_engine_a_page_favicon_reaches_state_event_and_database},
     {"engine.pagestate.html_fullscreen_events", test_engine_html_fullscreen_reports_its_changes},
     {"engine.pagestate.hovered_link_events", test_engine_the_link_under_the_pointer_is_reported},
+    {"engine.pagestate.media_session_of_a_playing_page",
+     test_engine_a_playing_page_has_a_session_the_application_controls},
     {NULL, NULL}};

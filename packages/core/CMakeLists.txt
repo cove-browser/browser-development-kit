@@ -84,7 +84,7 @@ add_library(bdk_stub STATIC runtime/core.cc runtime/core_host.cc runtime/core_wi
   runtime/broker_args.cc runtime/automation.cc runtime/contents_commands.cc runtime/local_socket_posix.cc
   runtime/data_directory_lock_posix.cc
   runtime/providers.cc runtime/translation.cc runtime/reputation_lists.cc runtime/navigation_policy.cc
-  runtime/profile_versions.cc runtime/web_apps.cc
+  runtime/profile_versions.cc runtime/web_apps.cc runtime/media_session.cc
   stub/stub_backend.cc stub/stub_services.cc stub/stub_extensions.cc stub/stub_broker.cc stub/stub_automation.cc
   stub/stub_providers.cc stub/stub_web_apps.cc)
 target_include_directories(bdk_stub
@@ -123,7 +123,7 @@ add_executable(bdk_conformance
   tests/tests_profile.c tests/tests_contents.c tests/tests_ui.c tests/tests_automation.c
   tests/tests_endpoint.c tests/tests_providers.c tests/tests_pages.c tests/tests_extensions.c
   tests/tests_navigation_policy.c tests/tests_profile_versions.c tests/tests_robustness.c
-  tests/tests_web_apps.c tests/tests_page_state.c
+  tests/tests_web_apps.c tests/tests_page_state.c tests/tests_media_session.c
   ${BDK_HARNESS_SOURCES} ${BDK_BROKER_HARNESS_SOURCES})
 target_include_directories(bdk_conformance PRIVATE tests)
 target_link_libraries(bdk_conformance PRIVATE bdk_headers ${BDK_RUNTIME_LIBRARY})
@@ -157,7 +157,7 @@ if(BDK_ENGINE_FRAMEWORK AND APPLE)
     tests/tests_profile.c tests/tests_contents.c tests/tests_ui.c tests/tests_automation.c
     tests/tests_endpoint.c tests/tests_providers.c tests/tests_pages.c tests/tests_extensions.c tests/tests_engine.c
     tests/tests_navigation_policy.c tests/tests_profile_versions.c tests/tests_robustness.c
-    tests/tests_web_apps.c tests/tests_page_state.c
+    tests/tests_web_apps.c tests/tests_page_state.c tests/tests_media_session.c
     tests/tests_engine_ui.c tests/tests_engine_prompts.c tests/tests_engine_automation.c
     tests/tests_engine_providers.c tests/tests_engine_privacy.c tests/tests_engine_pages.c
     tests/tests_engine_extensions.c tests/tests_engine_ext_ui.c tests/tests_engine_ext_panels.c

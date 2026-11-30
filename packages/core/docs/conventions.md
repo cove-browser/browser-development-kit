@@ -201,6 +201,19 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     `t_ev_init` leaves these kinds out of what a test records, since they accompany navigations and page
     controls; `t_ev_init_all` records them (`tests_page_state.c`).
 
+20. Media session (2026-11-29, swift-api.md 6.7). The core owns the JSON (`runtime/media_session.cc`,
+    `media_session_json`), the action names (`BDK_MEDIA_ACTION_*`, flags so the session's `actions` is one word)
+    and every check of `bdk_contents_media_perform` and `_seek`: one known action, not `SEEK_TO` (seek's), a
+    finite non-negative position, and an action the session offers now (`Backend::MediaSession`), else
+    `contents.commandDisabled`. The backend keeps the session and acts (`MediaPerform`, `MediaSeek`) and reports
+    each change with `emit_media_session_changed`, whose detail is the session's JSON (`null` when it ends). The
+    engine observes Chromium's `content::MediaSession` of the page (`engine/media_session.cc`; inactive is no
+    session), takes the first artwork image through `GetMediaImageBitmap` (114 to 512 pixels, as Chrome's
+    controls ask) and reports a change only when the JSON or the artwork differs. The stub's session is a test's
+    (`bdk_stub_set_media_session`, `_set_media_artwork`); play and pause change its playback, stop ends it, a
+    seek moves its position, and `bdk_stub_media_requests` lists what was asked. `tests_media_session.c` runs the
+    checks everywhere; the engine plays a tone with Media Session metadata in `tests_engine_page_state.c`.
+
 ### The UI request router
 
 `runtime/ui_router.cc` (T-UIR-01) is the one place that decides what happens to a request. The backend raises it with

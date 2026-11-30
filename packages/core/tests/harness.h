@@ -84,6 +84,14 @@ bdk_status_t bdk_harness_set_page_state(bdk_contents_t, const char* state_json);
 bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char* icon_url, const uint8_t* png,
                                      size_t length);
 
+/* Media session (bdk_contents_media_session). Acts as the page's players and Media Session API
+   (session_json as bdk_stub_set_media_session; "null" for none) and their artwork, and reads
+   what the application asked of the session ("play,seekTo:42"). BDK_ERR_INVALID_ARGUMENT on a
+   runtime without them, as above. */
+bdk_status_t bdk_harness_set_media_session(bdk_contents_t, const char* session_json);
+bdk_status_t bdk_harness_set_media_artwork(bdk_contents_t, const uint8_t* png, size_t length);
+bdk_status_t bdk_harness_media_requests(bdk_contents_t, char* out, size_t cap);
+
 /* Acts as the native view delivering a key event to the contents' keyboard handler. */
 bdk_status_t bdk_harness_simulate_key(bdk_contents_t, uint8_t* out_reserved);
 

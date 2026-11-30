@@ -176,6 +176,33 @@ BDK_EXPORT bdk_status_t bdk_contents_set_zoom_scoped(bdk_contents_t, double zoom
 /* Closes the page's picture-in-picture window, if it has one; otherwise does nothing. */
 BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t, bdk_error_t*);
 
+/* The page's media session (swift-api.md 6.7): Chromium's session for the page, which follows its
+   players and what the page declared through the Media Session API. JSON in a buffer the caller
+   releases: null while the page has no media session, otherwise
+   {"title","artist","album" (strings, absent when unknown),
+    "artwork":[{"url","type"?,"sizes":[{"width","height"}]}],
+    "playback":"playing"|"paused",
+    "position":{"duration": seconds, or null for live media,"elapsed": seconds,"rate",
+                "updatedAt": milliseconds since 1970 when elapsed was measured} or null,
+    "hasVideo": bool,
+    "actions":["play","pause","stop","previousTrack","nextTrack","seekBackward","seekForward",
+               "seekTo","skipAd"]: what the session offers now}.
+   BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED reports each change, with the same JSON as detail. */
+BDK_EXPORT bdk_status_t bdk_contents_media_session(bdk_contents_t, bdk_buffer_t* out_json,
+                                                   bdk_error_t*);
+/* The session's artwork as PNG, which BDK fetched through the page (the application never fetches
+   it); empty while there is none. MEDIA_SESSION_CHANGED follows when it arrives or changes. */
+BDK_EXPORT bdk_status_t bdk_contents_media_artwork(bdk_contents_t, bdk_buffer_t* out_png,
+                                                   bdk_error_t*);
+/* Asks the session for one BDK_MEDIA_ACTION_* (not SEEK_TO, which bdk_contents_media_seek takes).
+   Anything else, or several, is BDK_ERR_INVALID_ARGUMENT; an action the session does not offer
+   now, or a page with no session, is contents.commandDisabled. The page acts on a later task and
+   MEDIA_SESSION_CHANGED reports the outcome. */
+BDK_EXPORT bdk_status_t bdk_contents_media_perform(bdk_contents_t, uint32_t action, bdk_error_t*);
+/* Moves playback to `seconds` from the start (finite, not negative: BDK_ERR_INVALID_ARGUMENT
+   otherwise). contents.commandDisabled unless the session offers SEEK_TO. */
+BDK_EXPORT bdk_status_t bdk_contents_media_seek(bdk_contents_t, double seconds, bdk_error_t*);
+
 /* Events (section 5.3). The struct and every string in it are valid until the callback returns.
    BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED reports the link under the pointer, for a status bar:
    url is the link's URL, empty when the pointer left it (detail {}). */

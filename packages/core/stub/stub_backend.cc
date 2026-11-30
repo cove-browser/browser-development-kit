@@ -68,6 +68,12 @@ struct StubContents : BackendData {
        URL_CHANGED. */
     std::string pending_url;
     std::string reported_url = "about:blank", reported_display = "about:blank";
+    /* The media session a test set (bdk_stub_set_media_session), its artwork, and what the
+       application asked of it, in order ("play,seekTo:42"). */
+    bool has_media = false;
+    MediaSessionState media;
+    std::string artwork_png;
+    std::string media_requests;
 };
 
 StubContents& data_of(const Contents& c) {
@@ -982,6 +988,47 @@ class StubBackend final : public Backend {
         return BDK_OK; /* the stub never opens picture-in-picture */
     }
 
+    bool MediaSession(const Contents& c, MediaSessionState* state) override {
+        const StubContents& d = data_of(c);
+        if (d.has_media)
+            *state = d.media;
+        return d.has_media;
+    }
+
+    std::string MediaArtwork(const Contents& c) override {
+        return data_of(c).has_media ? data_of(c).artwork_png : std::string();
+    }
+
+    /* The stub's page does what a page's default handlers would: play and pause change the
+       playback, stop ends the session; the rest are only recorded. */
+    bdk_status_t MediaPerform(const std::shared_ptr<Contents>& c, uint32_t action,
+                              bdk_error_t*) override {
+        StubContents& d = data_of(*c);
+        d.media_requests +=
+            (d.media_requests.empty() ? "" : ",") + std::string(media_action_name(action));
+        if (action == BDK_MEDIA_ACTION_PLAY || action == BDK_MEDIA_ACTION_PAUSE) {
+            d.media.playing = action == BDK_MEDIA_ACTION_PLAY;
+            emit_media_session_changed(c);
+        } else if (action == BDK_MEDIA_ACTION_STOP) {
+            d.has_media = false;
+            emit_media_session_changed(c);
+        }
+        return BDK_OK;
+    }
+
+    bdk_status_t MediaSeek(const std::shared_ptr<Contents>& c, double seconds,
+                           bdk_error_t*) override {
+        StubContents& d = data_of(*c);
+        char text[32];
+        snprintf(text, sizeof text, "seekTo:%g", seconds);
+        d.media_requests += (d.media_requests.empty() ? "" : ",") + std::string(text);
+        if (d.media.has_position) {
+            d.media.elapsed = seconds;
+            emit_media_session_changed(c);
+        }
+        return BDK_OK;
+    }
+
     bdk_status_t NativeView(Contents&, bdk_native_handle_t*, bdk_error_t* err) override {
         return fail(err, BDK_DOMAIN_PLATFORM, "unsupported",
                     "the stub runtime has no native views");
@@ -1548,6 +1595,139 @@ BDK_EXPORT bdk_status_t bdk_stub_set_favicon(bdk_contents_t h, bdk_string_t icon
         bdkstub::favicons_store(c->profile->id, committed_url(*c), url, d.favicon_png);
     emit_contents_event(c, BDK_CONTENTS_EVENT_FAVICON_CHANGED, shown(*c, committed_url(*c)),
                         "{\"url\":\"" + json_escape(url) + "\"}", 0, 0);
+    return BDK_OK;
+}
+
+namespace {
+
+/* A session in the JSON of bdk_contents_media_session; false for anything else. */
+bool parse_media_session(const JsonValue& v, MediaSessionState* out) {
+    using T = JsonValue::Type;
+    if (v.type != T::kObject)
+        return false;
+    MediaSessionState s;
+    auto text = [&](const char* key, std::string* field) {
+        const JsonValue* f = v.find(key);
+        if (f && f->type == T::kString)
+            *field = f->text;
+        return !f || f->type == T::kString;
+    };
+    if (!text("title", &s.title) || !text("artist", &s.artist) || !text("album", &s.album))
+        return false;
+    if (const JsonValue* art = v.find("artwork")) {
+        if (art->type != T::kArray)
+            return false;
+        for (const JsonValue& a : art->items) {
+            const JsonValue* url = a.find("url");
+            if (a.type != T::kObject || !url || url->type != T::kString)
+                return false;
+            MediaArtwork artwork{url->text, "", {}};
+            if (const JsonValue* type = a.find("type"); type && type->type == T::kString)
+                artwork.type = type->text;
+            if (const JsonValue* sizes = a.find("sizes"); sizes && sizes->type == T::kArray) {
+                for (const JsonValue& z : sizes->items) {
+                    const JsonValue* w = z.find("width");
+                    const JsonValue* h = z.find("height");
+                    if (!w || !h || w->type != T::kNumber || h->type != T::kNumber)
+                        return false;
+                    artwork.sizes.emplace_back(static_cast<int>(w->number),
+                                               static_cast<int>(h->number));
+                }
+            }
+            s.artwork.push_back(std::move(artwork));
+        }
+    }
+    const JsonValue* playback = v.find("playback");
+    if (!playback || playback->type != T::kString ||
+        (playback->text != "playing" && playback->text != "paused"))
+        return false;
+    s.playing = playback->text == "playing";
+    if (const JsonValue* p = v.find("position"); p && p->type == T::kObject) {
+        const JsonValue* duration = p->find("duration");
+        const JsonValue* elapsed = p->find("elapsed");
+        const JsonValue* rate = p->find("rate");
+        const JsonValue* at = p->find("updatedAt");
+        if (!elapsed || elapsed->type != T::kNumber || !duration ||
+            (duration->type != T::kNumber && duration->type != T::kNull))
+            return false;
+        s.has_position = true;
+        s.duration = duration->type == T::kNull ? -1 : duration->number;
+        s.elapsed = elapsed->number;
+        s.rate = rate && rate->type == T::kNumber ? rate->number : 1;
+        s.updated_at_ms = at && at->type == T::kNumber ? static_cast<int64_t>(at->number) : 0;
+    }
+    if (const JsonValue* video = v.find("hasVideo"); video && video->type == T::kBool)
+        s.has_video = video->boolean;
+    if (const JsonValue* actions = v.find("actions")) {
+        if (actions->type != T::kArray)
+            return false;
+        for (const JsonValue& a : actions->items) {
+            uint32_t flag = 0;
+            for (uint32_t f = 1U; f != 0U && !flag; f <<= 1U) {
+                const char* name = media_action_name(f);
+                if (name && a.type == T::kString && a.text == name)
+                    flag = f;
+            }
+            if (!flag)
+                return false;
+            s.actions |= flag;
+        }
+    }
+    *out = std::move(s);
+    return true;
+}
+
+} // namespace
+
+BDK_EXPORT bdk_status_t bdk_stub_set_media_session(bdk_contents_t h, bdk_string_t session_json) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    JsonValue session;
+    if (!string_ok(session_json) || !valid_json(str(session_json)) ||
+        !json_parse(str(session_json), &session))
+        return BDK_ERR_INVALID_ARGUMENT;
+    StubContents& d = data_of(*c);
+    if (session.type == JsonValue::Type::kNull) {
+        d.has_media = false;
+        d.artwork_png.clear();
+    } else {
+        MediaSessionState parsed;
+        if (!parse_media_session(session, &parsed))
+            return BDK_ERR_INVALID_ARGUMENT;
+        d.media = std::move(parsed);
+        d.has_media = true;
+    }
+    emit_media_session_changed(c);
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_set_media_artwork(bdk_contents_t h, bdk_bytes_t png) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    if (png.length && !png.data)
+        return BDK_ERR_INVALID_ARGUMENT;
+    StubContents& d = data_of(*c);
+    d.artwork_png =
+        png.length ? std::string(reinterpret_cast<const char*>(png.data), png.length) : "";
+    emit_media_session_changed(c);
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_media_requests(bdk_contents_t h, char* out, size_t cap) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    if (!out || cap == 0)
+        return BDK_ERR_INVALID_ARGUMENT;
+    snprintf(out, cap, "%s", data_of(*c).media_requests.c_str());
     return BDK_OK;
 }
 

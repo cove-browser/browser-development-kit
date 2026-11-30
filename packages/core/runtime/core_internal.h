@@ -147,6 +147,28 @@ struct ContentsState {
     bool picture_in_picture = false;
 };
 
+/* A page's media session, filled by the backend (bdk_contents_media_session). */
+struct MediaArtwork {
+    std::string url, type; /* type empty: not given */
+    std::vector<std::pair<int, int>> sizes;
+};
+struct MediaSessionState {
+    std::string title, artist, album; /* empty: unknown */
+    std::vector<MediaArtwork> artwork;
+    bool playing = false;
+    bool has_position = false;
+    double duration = 0; /* seconds; negative for live media (no duration) */
+    double elapsed = 0;  /* seconds, measured at updated_at_ms */
+    double rate = 1;
+    int64_t updated_at_ms = 0; /* milliseconds since 1970 */
+    bool has_video = false;
+    uint32_t actions = 0; /* BDK_MEDIA_ACTION_* */
+};
+/* The session's JSON, as bdk_contents_media_session and MEDIA_SESSION_CHANGED give it. */
+std::string media_session_json(const MediaSessionState&);
+/* The JSON name of one BDK_MEDIA_ACTION_*; null for anything else, several included. */
+const char* media_action_name(uint32_t action);
+
 struct Contents {
     bdk_handle_t handle = 0;
     std::weak_ptr<Runtime> rt;
@@ -414,6 +436,16 @@ class Backend {
                                         bdk_error_t* out_error) = 0;
     virtual bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>& contents,
                                               bdk_error_t* out_error) = 0;
+    /* The page's media session: false while it has none. MediaArtwork is its artwork as PNG,
+       empty for none. MediaPerform gets one BDK_MEDIA_ACTION_* other than SEEK_TO, and MediaSeek
+       a position in seconds, each already checked against the session's actions. A backend
+       reports changes with emit_media_session_changed. */
+    virtual bool MediaSession(const Contents& contents, MediaSessionState* state) = 0;
+    virtual std::string MediaArtwork(const Contents& contents) = 0;
+    virtual bdk_status_t MediaPerform(const std::shared_ptr<Contents>& contents, uint32_t action,
+                                      bdk_error_t* out_error) = 0;
+    virtual bdk_status_t MediaSeek(const std::shared_ptr<Contents>& contents, double seconds,
+                                   bdk_error_t* out_error) = 0;
 
     /* Views and windows. */
     virtual bdk_status_t NativeView(Contents& contents, bdk_native_handle_t* out,
@@ -549,6 +581,8 @@ void withdraw_ui_request(Request&);
 /* Delivers a contents event later, in order, unless the page is gone by then. */
 void emit_contents_event(const std::shared_ptr<Contents>&, uint32_t kind, const std::string& url,
                          const std::string& detail, int32_t net_error, uint32_t flags);
+/* MEDIA_SESSION_CHANGED with the session Backend::MediaSession reports now, later. */
+void emit_media_session_changed(const std::shared_ptr<Contents>&);
 /* Delivers it now. Only from a task the backend already posted. */
 void emit_contents_event_now(const std::shared_ptr<Contents>&, uint32_t kind,
                              const std::string& url, const std::string& detail, int32_t net_error,

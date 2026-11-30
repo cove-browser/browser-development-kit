@@ -1,6 +1,7 @@
 /* Runtime core: profiles, WebContents, views, windows and UI requests. The checks and the
    bookkeeping are here; what a page does is the backend's. */
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -751,6 +752,69 @@ BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t h, b
     if (!c)
         return st;
     return backend().ExitPictureInPicture(c, err);
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_session(bdk_contents_t h, bdk_buffer_t* out,
+                                                   bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    MediaSessionState state;
+    *out = make_buffer(backend().MediaSession(*c, &state) ? media_session_json(state) : "null");
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_artwork(bdk_contents_t h, bdk_buffer_t* out,
+                                                   bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    *out = make_buffer(backend().MediaArtwork(*c));
+    return BDK_OK;
+}
+
+static bdk_status_t media_disabled(bdk_error_t* err, const char* action) {
+    return fail(err, BDK_DOMAIN_CONTENTS, "commandDisabled",
+                std::string("the page's media session does not offer '") + action + "' now");
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_perform(bdk_contents_t h, uint32_t action,
+                                                   bdk_error_t* err) {
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    const char* name = media_action_name(action);
+    if (!name || action == BDK_MEDIA_ACTION_SEEK_TO)
+        return BDK_ERR_INVALID_ARGUMENT;
+    MediaSessionState state;
+    if (!backend().MediaSession(*c, &state) || !(state.actions & action))
+        return media_disabled(err, name);
+    return backend().MediaPerform(c, action, err);
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_seek(bdk_contents_t h, double seconds,
+                                                bdk_error_t* err) {
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!std::isfinite(seconds) || seconds < 0)
+        return BDK_ERR_INVALID_ARGUMENT;
+    MediaSessionState state;
+    if (!backend().MediaSession(*c, &state) || !(state.actions & BDK_MEDIA_ACTION_SEEK_TO))
+        return media_disabled(err, "seekTo");
+    return backend().MediaSeek(c, seconds, err);
 }
 
 BDK_EXPORT bdk_subscription_t bdk_contents_subscribe(bdk_contents_t h, bdk_contents_event_cb cb,
