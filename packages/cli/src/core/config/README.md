@@ -66,8 +66,7 @@ of ui-requests.md section 4 (the special case that reported them as `config.unkn
 (`extensions.bundled_invalid`, `config.path_escape`) and written in the long form with its directory's digest. The
 note `plist.passkeys_phone` is raised only with `phones = true`.
 
-The error codes `browser.logo_invalid`, `search.default_missing`,
-`search.url_invalid`, `settings.key_unknown` and `settings.locked` are unreachable until their keys are
+The error codes `browser.logo_invalid`, `settings.key_unknown` and `settings.locked` are unreachable until their keys are
 accepted. `plist.min_os` and `plist.conflict` need facts the build does not pass yet (the runtime manifest
 and the Xcode project).
 
@@ -78,6 +77,15 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 `web_apps.push_unconfigured` and the warning `services.push_google` (`checkWebAppsAndPush` in `resolve.ts`, which
 `index.ts` exports so that `bdk doctor` can list the same findings). A push provider outside the enum is
 `services.provider_unknown`, as for the other providers.
+
+## Search engines (`[search]`)
+
+`[search]` (configuration.md 3.9) is in the schema: `default` and `engines` are required once the table exists, each
+engine needs `name` and `search_url`. `checkSearch` in `checks.ts` reports `search.default_missing` and
+`search.url_invalid` (a `search_url` or `suggest_url` with no `{searchTerms}`). The resolver writes `search` only when
+the table exists (with none the runtime adds no engine), engines sorted by identifier, `suggestions` defaulting to
+false and a missing `keyword` to the engine's identifier. The runtime core adds them the first time each persistent
+profile opens (`packages/core/docs/conventions.md`, decision 21).
 
 ## Defaults for keys that are not accepted
 

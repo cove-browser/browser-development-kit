@@ -86,6 +86,8 @@ describe("invalid fixtures", () => {
       "ui.surface_mode",
       "extensions.store_unknown",
       "services.provider_unknown",
+      "search.default_missing",
+      "search.url_invalid",
     ]) {
       expect(seen, code).toContain(code);
     }

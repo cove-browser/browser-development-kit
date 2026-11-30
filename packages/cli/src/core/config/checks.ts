@@ -339,6 +339,34 @@ function checkPages(doc: Record<string, unknown>, reporter: Reporter): void {
   }
 }
 
+/** [search] (configuration.md 3.9): the default names an engine, and each URL has {searchTerms}. */
+function checkSearch(doc: Record<string, unknown>, reporter: Reporter): void {
+  if (!isRecord(doc.search)) return;
+  const search = doc.search;
+  const engines = isRecord(search.engines) ? search.engines : {};
+  if (typeof search.default === "string" && !(search.default in engines)) {
+    reporter.error(
+      "search.default_missing",
+      `[search] default "${search.default}" names no engine. Define it under [search.engines.${search.default}].`,
+      ["search", "default"],
+    );
+  }
+  for (const [id, engine] of Object.entries(engines)) {
+    if (!isRecord(engine)) continue;
+    for (const key of ["search_url", "suggest_url"]) {
+      const url = engine[key];
+      if (typeof url === "string" && !url.includes("{searchTerms}")) {
+        reporter.error(
+          "search.url_invalid",
+          `${key} of the search engine "${id}" has no {searchTerms}, where the query goes.`,
+          ["search", "engines", id, key],
+          'For example "https://duckduckgo.com/?q={searchTerms}".',
+        );
+      }
+    }
+  }
+}
+
 /** Runs every file-system-free semantic check on a parsed document. */
 export function checkDocument(doc: Record<string, unknown>, reporter: Reporter): void {
   checkValues(doc, reporter);
@@ -346,4 +374,5 @@ export function checkDocument(doc: Record<string, unknown>, reporter: Reporter):
   checkChromium(doc, reporter);
   checkScheme(doc, reporter);
   checkPages(doc, reporter);
+  checkSearch(doc, reporter);
 }

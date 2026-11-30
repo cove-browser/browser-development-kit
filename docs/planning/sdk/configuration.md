@@ -356,6 +356,8 @@ favicon_url = "https://duckduckgo.com/favicon.ico"
 
 No engine is compiled in. With no `[search]` table the classification call still tells a URL from a query, and the application decides what a query does. Users can add, edit and remove engines at runtime; these are the first-run set.
 
+Accepted since 2026-11-29. Each engine needs `name` and `search_url`; `keyword` defaults to the engine's identifier. The resolver writes `search` only when the table exists. The runtime adds the engines, the default and the suggestions setting the first time each persistent profile opens, and never again, so what the user changes stays; a private profile gets none.
+
 ### 3.10 `[settings.defaults]` (Added, S7)
 
 One line per setting key from [services.md](services.md) section 6: `"privacy.cookies.thirdParty" = "block"`. The value becomes the default for new and existing profiles where the user has not chosen. It is not a policy: the user can change it.

@@ -9,9 +9,6 @@ brand = "Cove"
 [storage]
 directory = "Cove"
 
-[search]
-default = "duckduckgo"
-
 [settings.defaults]
 "security.httpsOnly" = true
 

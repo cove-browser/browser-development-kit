@@ -1,0 +1,9 @@
+[browser]
+name = "Example"
+
+[search]
+suggestions = "yes"
+
+[search.engines.ddg]
+search_url = "https://duckduckgo.com/?q={searchTerms}"
+homepage = "https://duckduckgo.com/"

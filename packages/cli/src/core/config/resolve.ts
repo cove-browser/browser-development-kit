@@ -309,6 +309,29 @@ export function checkWebAppsAndPush(
   }
 }
 
+/**
+ * [search] as the runtime reads it (configuration.md 3.9 and 9), only when the table exists: with
+ * none, no engine is added. Engines are sorted by identifier; a missing keyword is the identifier.
+ */
+function resolvedSearch(search: Record<string, unknown>): Record<string, unknown> {
+  if (Object.keys(search).length === 0) return {};
+  const engines: Record<string, unknown> = {};
+  const given = isRecord(search.engines) ? search.engines : {};
+  for (const id of Object.keys(given).sort()) {
+    const e = isRecord(given[id]) ? given[id] : {};
+    engines[id] = {
+      name: e.name,
+      keyword: pick(e.keyword, id),
+      search_url: e.search_url,
+      ...optional(e, "suggest_url"),
+      ...optional(e, "favicon_url"),
+    };
+  }
+  return {
+    search: { default: search.default, suggestions: pick(search.suggestions, false), engines },
+  };
+}
+
 export interface AssembleInput {
   doc: Doc;
   projectDir: string;
@@ -427,6 +450,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
       leak_check: { provider: "none" },
       push: { provider: pushProvider },
     },
+    ...resolvedSearch(table(doc, "search")),
     settings_defaults: {},
     automation: {
       enabled: automationEnabled,

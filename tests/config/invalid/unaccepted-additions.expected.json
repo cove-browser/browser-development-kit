@@ -24,37 +24,30 @@
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"search\".",
+      "message": "Unknown key \"settings\".",
       "file": "bdk.toml",
       "line": 12
     },
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"settings\".",
+      "message": "Unknown key \"diagnostics\".",
       "file": "bdk.toml",
       "line": 15
     },
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"diagnostics\".",
+      "message": "Unknown key \"services.credentials\".",
       "file": "bdk.toml",
       "line": 18
     },
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"services.credentials\".",
-      "file": "bdk.toml",
-      "line": 21
-    },
-    {
-      "code": "config.unknown_key",
-      "severity": "error",
       "message": "Unknown key \"pages.diagnostics\".",
       "file": "bdk.toml",
-      "line": 25
+      "line": 22
     }
   ]
 }

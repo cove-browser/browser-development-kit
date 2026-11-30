@@ -15,6 +15,7 @@
     "extensions": { "$ref": "#/$defs/extensions" },
     "web_apps": { "$ref": "#/$defs/web_apps" },
     "services": { "$ref": "#/$defs/services" },
+    "search": { "$ref": "#/$defs/search" },
     "automation": { "$ref": "#/$defs/automation" },
     "devtools": { "$ref": "#/$defs/devtools" },
     "codegen": { "$ref": "#/$defs/codegen" }
@@ -290,6 +291,55 @@
             }
           }
         }
+      }
+    },
+    "search": {
+      "type": "object",
+      "description": "The search engines a profile starts with, added the first time each persistent profile opens. Users can add, change and remove engines afterwards. No engine is compiled in. See configuration.md 3.9.",
+      "additionalProperties": false,
+      "required": ["default", "engines"],
+      "properties": {
+        "default": {
+          "type": "string",
+          "description": "The identifier of the default engine: one of the tables under [search.engines]."
+        },
+        "suggestions": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether typed text is sent to the default engine for suggestions before the user submits it. Off by default because it sends keystrokes to a third party. It is also a user setting (search.suggestions)."
+        },
+        "engines": {
+          "type": "object",
+          "description": "One table per engine, by identifier.",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/searchEngine" }
+        }
+      }
+    },
+    "searchEngine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "search_url"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The engine's name, as the user sees it."
+        },
+        "keyword": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the user types before a query to use this engine. The engine's identifier when absent."
+        },
+        "search_url": {
+          "type": "string",
+          "description": "The results page, with {searchTerms} where the query goes."
+        },
+        "suggest_url": {
+          "type": "string",
+          "description": "The suggestion service, with {searchTerms}. Asked only while search.suggestions is on."
+        },
+        "favicon_url": { "type": "string", "description": "The engine's icon." }
       }
     },
     "web_apps": {

@@ -1,0 +1,10 @@
+[browser]
+name = "Example"
+
+[search]
+default = "google"
+
+[search.engines.ddg]
+name = "DuckDuckGo"
+search_url = "https://duckduckgo.com/"
+suggest_url = "https://duckduckgo.com/ac/?q={searchTerms}"
