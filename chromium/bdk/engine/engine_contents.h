@@ -248,6 +248,12 @@ class EngineContents : public bdkcore::BackendData,
                               content::InvalidateTypes changed_flags) override;
   // The link under the pointer: HOVERED_LINK_CHANGED.
   void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
+  // A video of the page enters or leaves picture-in-picture (the page's
+  // requestPictureInPicture, or page.media.enterPictureInPicture through the
+  // media session): Chrome's window manager, as Chrome's delegate does.
+  content::PictureInPictureResult EnterPictureInPicture(
+      content::WebContents* web_contents) override;
+  void ExitPictureInPicture() override;
   // Pointer and keyboard lock (ui-requests.md 5.12, T-UIR-15), with
   // Chrome's rules: a pointer lock needs a gesture unless the page unlocked
   // it itself, and is refused just after the person pressed Escape; a

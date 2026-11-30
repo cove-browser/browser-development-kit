@@ -24,8 +24,8 @@ namespace {
 using media_session::mojom::MediaSessionAction;
 
 // What the application may ask of a session, as BDK_MEDIA_ACTION_*. Chromium's
-// other actions (picture-in-picture, the camera and microphone of a call,
-// slides) are not offered through this table.
+// other actions (the camera and microphone of a call, slides, automatic
+// picture-in-picture) are not offered through this table.
 constexpr std::pair<MediaSessionAction, uint32_t> kActions[] = {
     {MediaSessionAction::kPlay, BDK_MEDIA_ACTION_PLAY},
     {MediaSessionAction::kPause, BDK_MEDIA_ACTION_PAUSE},
@@ -36,6 +36,10 @@ constexpr std::pair<MediaSessionAction, uint32_t> kActions[] = {
     {MediaSessionAction::kSeekForward, BDK_MEDIA_ACTION_SEEK_FORWARD},
     {MediaSessionAction::kSeekTo, BDK_MEDIA_ACTION_SEEK_TO},
     {MediaSessionAction::kSkipAd, BDK_MEDIA_ACTION_SKIP_AD},
+    {MediaSessionAction::kEnterPictureInPicture,
+     BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE},
+    {MediaSessionAction::kExitPictureInPicture,
+     BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE},
 };
 
 // The artwork BDK fetches: Chrome's global media controls ask for the same.
@@ -148,6 +152,14 @@ void PageMediaSession::Perform(uint32_t action) {
       break;
     case BDK_MEDIA_ACTION_SKIP_AD:
       session->SkipAd();
+      break;
+    // The page's player asks the page's delegate, which opens Chrome's
+    // picture-in-picture window (EngineContents::EnterPictureInPicture).
+    case BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE:
+      session->EnterPictureInPicture();
+      break;
+    case BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE:
+      session->ExitPictureInPicture();
       break;
     default:
       break;
