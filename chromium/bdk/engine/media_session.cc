@@ -66,6 +66,9 @@ void PageMediaSession::Attach(content::WebContents* contents) {
   actions_.clear();
   artwork_.clear();
   position_.reset();
+  artwork_png_.clear();
+  artwork_url_ = GURL();
+  fetching_url_ = GURL();
   if (contents_) {
     content::MediaSession::Get(contents_)->AddObserver(
         receiver_.BindNewPipeAndPassRemote());
@@ -270,9 +273,13 @@ void PageMediaSession::FetchArtwork() {
   // The first image the page listed, as Chrome's controls take it; the
   // session scales it to the size asked for.
   const media_session::MediaImage& image = artwork_.front();
-  if (image.src == artwork_url_ || !contents_) {
+  if (image.src == artwork_url_ || image.src == fetching_url_ || !contents_) {
     return;
   }
+  fetching_url_ = image.src;
+  // The old cover is not this track's: none until the new one arrives.
+  artwork_png_.clear();
+  artwork_url_ = GURL();
   content::MediaSession::Get(contents_)->GetMediaImageBitmap(
       image, kArtworkMinimumPx, kArtworkDesiredPx,
       base::BindOnce(&PageMediaSession::OnArtwork, weak_factory_.GetWeakPtr(),
@@ -280,6 +287,9 @@ void PageMediaSession::FetchArtwork() {
 }
 
 void PageMediaSession::OnArtwork(GURL url, const SkBitmap& bitmap) {
+  if (url == fetching_url_) {
+    fetching_url_ = GURL();
+  }
   // A later image replaced this one while it was fetched.
   if (artwork_.empty() || artwork_.front().src != url) {
     return;

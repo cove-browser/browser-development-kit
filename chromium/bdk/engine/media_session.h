@@ -106,6 +106,8 @@ class PageMediaSession : public media_session::mojom::MediaSessionObserver {
   // The artwork fetched, and the image it came from.
   std::string artwork_png_;
   GURL artwork_url_;
+  // The image being fetched, so that a repeated report does not fetch again.
+  GURL fetching_url_;
   // The session's JSON as last reported, so a call that changes nothing the
   // application sees reports nothing.
   std::string reported_ = "null";
