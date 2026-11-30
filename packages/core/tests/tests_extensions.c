@@ -1052,11 +1052,18 @@ static void test_ext_settings_of_one_extension(void) {
     snprintf(args, sizeof args, "{\"id\":\"%s\",\"access\":\"onSpecificSites\"}", id);
     call(p, "extensions.setSiteAccess", args, &cap);
     CHECK(failed_with(&cap, "broker", "invalidArguments"));
+    named_events_t access;
+    watch("extensions.siteAccessChanged", &access);
     snprintf(args, sizeof args,
              "{\"id\":\"%s\",\"access\":\"onSpecificSites\",\"patterns\":[\"https://a.test/*\"]}",
              id);
     call(p, "extensions.setSiteAccess", args, &cap);
     CHECK(!cap.has_error);
+    call(p, "extensions.setSiteAccess", args, &cap); /* no change, no event */
+    t_pump();
+    CHECK(access.count == 1);
+    CHECK(strstr(access.last, "\"access\":\"onSpecificSites\"") != NULL);
+    CHECK(strstr(access.last, "\"patterns\":[\"https://a.test/*\"]") != NULL);
     named_events_t changed;
     watch("extensions.actionChanged", &changed);
     snprintf(args, sizeof args, "{\"id\":\"%s\",\"pinned\":true}", id);

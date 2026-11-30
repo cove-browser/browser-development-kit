@@ -219,7 +219,8 @@
     { "name": "webApps.installed", "id": 49 },
     { "name": "webApps.updated", "id": 50 },
     { "name": "webApps.uninstalled", "id": 51 },
-    { "name": "webApps.badgeChanged", "id": 52 }
+    { "name": "webApps.badgeChanged", "id": 52 },
+    { "name": "extensions.siteAccessChanged", "id": 53 }
   ],
   "constants": {
     "domains": [

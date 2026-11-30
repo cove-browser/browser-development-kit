@@ -2653,6 +2653,7 @@ public struct BDKExtensions {
         case unloaded(Unloaded)
         case errorAdded(ErrorAdded)
         case actionChanged(ActionChanged)
+        case siteAccessChanged(SiteAccessChanged)
 
         public struct Installed: Codable, Sendable, Equatable {
             public var `extension`: BDKExtensionInfo
@@ -2752,7 +2753,23 @@ public struct BDKExtensions {
             }
         }
 
-        static let names = ["extensions.installed", "extensions.updated", "extensions.uninstalled", "extensions.enabledChanged", "extensions.loaded", "extensions.unloaded", "extensions.errorAdded", "extensions.actionChanged"]
+        public struct SiteAccessChanged: Codable, Sendable, Equatable {
+            public var id: String
+            public var access: BDKExtensionSiteAccess
+            public var patterns: [String]
+
+            public init(
+                id: String,
+                access: BDKExtensionSiteAccess,
+                patterns: [String]
+            ) {
+                self.id = id
+                self.access = access
+                self.patterns = patterns
+            }
+        }
+
+        static let names = ["extensions.installed", "extensions.updated", "extensions.uninstalled", "extensions.enabledChanged", "extensions.loaded", "extensions.unloaded", "extensions.errorAdded", "extensions.actionChanged", "extensions.siteAccessChanged"]
 
         /// Decodes one delivered event; nil for a name this version does not know.
         static func decode(name: String, payload: String) throws -> Event? {
@@ -2773,6 +2790,8 @@ public struct BDKExtensions {
                 return .errorAdded(try BDKServiceCoding.decode(ErrorAdded.self, from: payload))
             case "extensions.actionChanged":
                 return .actionChanged(try BDKServiceCoding.decode(ActionChanged.self, from: payload))
+            case "extensions.siteAccessChanged":
+                return .siteAccessChanged(try BDKServiceCoding.decode(SiteAccessChanged.self, from: payload))
             default:
                 return nil
             }

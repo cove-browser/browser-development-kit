@@ -655,6 +655,32 @@ static void test_engine_ext_allow_all_installs_it_and_the_disabled_apis_are_abse
 
 /* ---- uninstall, private profiles, the store ---- */
 
+/* Changing an extension's site access reports extensions.siteAccessChanged once per change, with
+   what extensions.get then says. */
+static void test_engine_ext_a_change_of_site_access_is_reported_once(void) {
+    start_with_extensions("{\"install_policy\":\"allow_all\"}");
+    t_freeze();
+    bdk_profile_t p = t_new_profile("Site access");
+    new_active_page(p);
+    char id[64];
+    install_fixture(p, "api-surface", id, sizeof id);
+    event_log_t log;
+    subscribe_to("extensions.siteAccessChanged", p, &log);
+    char args[256];
+    t_capture_t cap;
+    snprintf(args, sizeof args, "{\"id\":\"%s\",\"access\":\"onClick\"}", id);
+    invoke_ok(p, "extensions.setSiteAccess", args, &cap);
+    CHECK(wait_for_payload(&log, "\"access\":\"onClick\""));
+    snprintf(args, sizeof args,
+             "{\"id\":\"%s\",\"access\":\"onSpecificSites\",\"patterns\":[\"http://127.0.0.1/*\"]}",
+             id);
+    invoke_ok(p, "extensions.setSiteAccess", args, &cap);
+    CHECK(wait_for_payload(&log, "\"patterns\":[\"http://127.0.0.1/*\"]"));
+    pump_for(0.5);
+    CHECK(log.count == 2); /* the withholding and the grant of one change are one event */
+    close_window();
+}
+
 static void test_engine_ext_uninstall_raises_the_uninstall_request(void) {
     memset(&g_seen, 0, sizeof g_seen);
     t_start();
@@ -922,5 +948,7 @@ const t_test_t t_engine_extension_tests[] = {
      test_engine_ext_the_store_button_says_add_to_the_browser_name},
     {"engine_ext_install_the_store_button_is_left_alone_when_the_store_is_off",
      test_engine_ext_the_store_button_is_left_alone_when_the_store_is_off},
+    {"engine_ext_a_change_of_site_access_is_reported_once",
+     test_engine_ext_a_change_of_site_access_is_reported_once},
     {NULL, NULL},
 };

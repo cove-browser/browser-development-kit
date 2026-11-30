@@ -1497,8 +1497,9 @@ inline constexpr EventDef kEvents[] = {
     {"webApps.updated", "webApps.list", 50u},
     {"webApps.uninstalled", "webApps.list", 51u},
     {"webApps.badgeChanged", "webApps.list", 52u},
+    {"extensions.siteAccessChanged", "extensions.list", 53u},
 };
-inline constexpr size_t kEventCount = 52;
+inline constexpr size_t kEventCount = 53;
 
 inline constexpr const char* kNeverForPages[] = {
     "contents.*",

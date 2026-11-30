@@ -359,6 +359,15 @@
         "id": "string",
         "contents": "string?"
       }
+    },
+    {
+      "name": "extensions.siteAccessChanged",
+      "capability": "extensions.list",
+      "payload": {
+        "id": "string",
+        "access": "ExtensionSiteAccess",
+        "patterns": "string[]"
+      }
     }
   ]
 }

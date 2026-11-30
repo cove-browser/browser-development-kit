@@ -303,7 +303,9 @@ where it was silent (2026-11-20):
    request of kind `newPage` whose payload has `initiator` `{"extensionId"}`.
 5. Commands. `interface/extensions.json` defines the `extensions.*` commands and events of extensions.md section 3,
    plus `extensions.actions` (the action states for the page named in the call's options, or the profile's defaults
-   with none) and the event `extensions.actionChanged`. Installing and uninstalling require a gesture from a page
+   with none) and the events `extensions.actionChanged` and `extensions.siteAccessChanged` (`{id, access,
+   patterns}`, once per change: the engine coalesces the withholding and granting of one change a task later,
+   from `PermissionsManager::Observer`, and the stub reports a `setSiteAccess` that changes something). Installing and uninstalling require a gesture from a page
    and always raise the prompt, from any caller. Errors are in the domain `extension`: `notFound`,
    `sourceNotAllowed` (naming the `bdk.toml` key), `incompatible` (naming the first blocking finding), `cancelled`,
    `surfaceDisabled`, `manifestInvalid`, `notUnpacked` (reload), `privateNotAllowed` (`allow_in_private = "never"`).

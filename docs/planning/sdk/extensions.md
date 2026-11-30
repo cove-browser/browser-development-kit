@@ -98,7 +98,7 @@ For internal pages and automation sessions, and behind the Swift calls above. Ca
 | `extensions.clearErrors` | `extensions.manage` | | |
 | `extensions.commands`, `extensions.setCommandShortcut` | list, manage | | Declared keyboard commands and the user's bindings |
 
-Events: `extensions.installed`, `extensions.updated`, `extensions.uninstalled`, `extensions.enabledChanged`, `extensions.loaded`, `extensions.unloaded`, `extensions.errorAdded`.
+Events: `extensions.installed`, `extensions.updated`, `extensions.uninstalled`, `extensions.enabledChanged`, `extensions.loaded`, `extensions.unloaded`, `extensions.errorAdded`, and `extensions.siteAccessChanged` (`{id, access, patterns}`, added 2026-11-29: once per change of site access, from `setSiteAccess` or Chrome's own controls, so an application need not read the list again).
 
 Marks are defined in `services.md` section 2: G gesture, U raises a UI request, P progress.
 
