@@ -311,7 +311,7 @@ Built in M6 (2026-11-20): defined in `packages/core/interface/translation.json`,
 
 ### 5.13 `search`: address-bar services (Added, S1)
 
-Built in M4 (T-SVC-10) as `interface/search.json`, with `search.enginesChanged`: done in the stub; the engine service on `TemplateURLService` and the omnibox is written and waits for an engine build. Engine ids are Chromium's sync GUIDs. Changing the default engine's suggest or favicon URL is refused (Chromium changes only name, keyword and URL in place). Not built: the first-run engines from `[search]` (S1 is unconfirmed) and the suggest setting off by default; Chromium's prepopulated engines and its search-suggest preference apply (T-PRV-10, M6).
+Built in M4 (T-SVC-10) as `interface/search.json`, with `search.enginesChanged`: done in the stub; the engine service on `TemplateURLService` and the omnibox is written and waits for an engine build. Engine ids are Chromium's sync GUIDs. Changing the default engine's suggest or favicon URL is refused (Chromium changes only name, keyword and URL in place). The first-run engines from `[search]` are built (2026-11-29): the first time a persistent profile opens, the core adds them with `search.addEngine`, makes the configured default the default and sets `search.suggestions` to the configured value (off by default), before the open's result is delivered, and never again; with no `[search]` table nothing is added and Chromium's prepopulated engines and its search-suggest preference apply (T-PRV-10, M6).
 
 | Command | Capability | Marks | Does |
 |---|---|---|---|

@@ -272,9 +272,13 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t h, bdk_string_t id, bdk_pro
                                   finish_call(call, BDK_DOMAIN_PROFILE, code.c_str(), message, "");
                                   return;
                               }
-                              emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
-                                                 "{\"id\":\"" + json_escape(p->id) + "\"}");
-                              finish_call(call, nullptr, nullptr, "", profile_json(*p));
+                              /* A first open adds the [search] engines before the profile is
+                                 the application's. */
+                              search_seed(rt, p, [rt, p, call] {
+                                  emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
+                                                     "{\"id\":\"" + json_escape(p->id) + "\"}");
+                                  finish_call(call, nullptr, nullptr, "", profile_json(*p));
+                              });
                           });
     return call->handle;
 }

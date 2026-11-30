@@ -220,6 +220,15 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     the scenario plays `tests/fixtures/media/clip.webm` and is skipped in a silent run, since the window comes to
     the front.
 
+21. `[search]` (configuration.md 3.9, 2026-11-29; `runtime/search_config.cc`). `search_configure` reads the resolved
+    `search` at start (a malformed one, or a default that names no engine, is `config.resolvedInvalid`). The first
+    time a persistent profile opens, `search_seed` runs the profile's own `search.addEngine` for each engine, in the
+    resolved order, `search.setDefault` for the default and `settings.set` of `search.suggestions`, as host calls,
+    before the open's result and `PROFILE_OPENED`; a step that fails is logged (warning) and skipped. The marker
+    `bdk.search.seeded` is kept with the profile's application settings (`profile_marker`, `app_settings.cc`), whose
+    store keeps every member and which no caller can read under a key without `app.`, so the stub and the engine
+    seed once each, through the same commands. A private profile is never seeded. `tests_search_config.c`.
+
 ### The UI request router
 
 `runtime/ui_router.cc` (T-UIR-01) is the one place that decides what happens to a request. The backend raises it with

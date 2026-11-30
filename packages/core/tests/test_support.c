@@ -262,6 +262,7 @@ static const t_test_t* const kTables[] = {
     t_web_app_tests,       /* installable web apps (tests_web_apps.c) */
     t_page_state_tests,    /* display URL, favicon, audio, fullscreen (tests_page_state.c) */
     t_media_session_tests, /* a page's media session (tests_media_session.c) */
+    t_search_config_tests, /* [search] of bdk.toml (tests_search_config.c) */
 #ifdef BDK_HARNESS_ENGINE_TESTS
     t_engine_tests,            /* scenarios only a real engine can run (tests_engine.c) */
     t_engine_ui_tests,         /* browser-owned surfaces on the engine (tests_engine_ui.c) */

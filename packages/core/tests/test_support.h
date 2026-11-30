@@ -32,6 +32,7 @@ extern const t_test_t t_robustness_tests[];
 extern const t_test_t t_web_app_tests[];
 extern const t_test_t t_page_state_tests[];
 extern const t_test_t t_media_session_tests[];
+extern const t_test_t t_search_config_tests[];
 #ifdef BDK_HARNESS_ENGINE_TESTS
 extern const t_test_t t_engine_tests[];
 extern const t_test_t t_engine_ui_tests[];

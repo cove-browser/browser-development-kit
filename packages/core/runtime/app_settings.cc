@@ -60,10 +60,7 @@ const Profile* owner_of(const AppSetting& setting, const Profile* profile) {
 
 /* The values of the scope the setting lives in, loaded from the backend on first use. Null when the
    setting is profile scoped and the call has no profile. */
-AppSettingValues* values_for(Runtime& rt, const AppSetting& setting, const Profile* profile) {
-    if (!setting.application && !profile)
-        return nullptr;
-    const Profile* owner = owner_of(setting, profile);
+AppSettingValues& store_of(Runtime& rt, const Profile* owner) {
     AppSettingValues& store = rt.app_values[owner ? owner->id : std::string()];
     if (!store.loaded) {
         store.loaded = true;
@@ -76,18 +73,28 @@ AppSettingValues* values_for(Runtime& rt, const AppSetting& setting, const Profi
                 store.values[member.first] = json_serialize(member.second);
         }
     }
-    return &store;
+    return store;
 }
 
-void save(Runtime& rt, const AppSetting& setting, const Profile* profile,
-          const AppSettingValues& store) {
-    const Profile* owner = owner_of(setting, profile);
+AppSettingValues* values_for(Runtime& rt, const AppSetting& setting, const Profile* profile) {
+    if (!setting.application && !profile)
+        return nullptr;
+    return &store_of(rt, owner_of(setting, profile));
+}
+
+/* Writes a scope's values through the backend; nothing for a private profile. */
+void save_store(Runtime& rt, const Profile* owner, const AppSettingValues& store) {
     if (owner && owner->ephemeral)
         return;
     std::string out = "{";
     for (const auto& [key, value] : store.values)
         out += (out.size() > 1 ? ",\"" : "\"") + json_escape(key) + "\":" + value;
     backend().SaveAppSettings(rt, owner, out + "}");
+}
+
+void save(Runtime& rt, const AppSetting& setting, const Profile* profile,
+          const AppSettingValues& store) {
+    save_store(rt, owner_of(setting, profile), store);
 }
 
 std::string current(const AppSetting& setting, const AppSettingValues& store) {
@@ -242,6 +249,16 @@ bool app_settings_execute(Runtime& rt, const std::shared_ptr<BuiltinCall>& call,
 
 void app_settings_forget(Runtime& rt, const std::string& profile_id) {
     rt.app_values.erase(profile_id);
+}
+
+bool profile_marker(Runtime& rt, const Profile& profile, const std::string& key) {
+    return store_of(rt, &profile).values.count(key) != 0;
+}
+
+void set_profile_marker(Runtime& rt, const Profile& profile, const std::string& key) {
+    AppSettingValues& store = store_of(rt, &profile);
+    store.values[key] = "true";
+    save_store(rt, &profile, store);
 }
 
 } // namespace bdkcore

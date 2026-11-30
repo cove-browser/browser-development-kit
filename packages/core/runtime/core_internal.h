@@ -295,6 +295,18 @@ struct WebAppConfig {
     std::string push_provider = "none";
 };
 
+/* [search] of the resolved configuration (configuration.md 3.9), read at start by search_configure:
+   the first-run engines of a persistent profile. Absent: no engine is added. */
+struct SearchConfig {
+    struct Engine {
+        std::string id, name, keyword, search_url, suggest_url, favicon_url;
+    };
+    bool present = false;
+    std::string default_id;
+    bool suggestions = false;
+    std::vector<Engine> engines; /* in the resolved file's order */
+};
+
 /* An application setting (`app.`), declared with bdk_app_setting_register. */
 struct AppSetting {
     std::string key;
@@ -336,6 +348,7 @@ struct Runtime {
     std::vector<std::shared_ptr<Window>> windows; /* registered, in order */
     ExtensionConfig extensions;
     WebAppConfig web_apps;
+    SearchConfig search;
     std::string browser_name; /* [browser] name, for text BDK shows */
     std::string bundle_path;  /* the start configuration's bundle_path, for bundled extensions */
     bdk_log_cb log_cb = nullptr;
@@ -649,6 +662,19 @@ bdk_status_t extension_configure(Runtime&, const std::string& resolved_config,
    provider for the Google key rule. */
 bdk_status_t web_apps_configure(Runtime&, const std::string& resolved_config,
                                 bdk_error_t* out_error);
+/* [search] (search_config.cc). Reads the resolved table into rt.search; config.resolvedInvalid for
+   a malformed one. Called by bdk_runtime_start. */
+bdk_status_t search_configure(Runtime&, const std::string& resolved_config, bdk_error_t* out_error);
+/* The first open of a persistent profile with [search]: adds its engines, makes the default the
+   default and sets search.suggestions, through the profile's own search and settings commands,
+   then runs done. Once per profile, ever (the marker is kept with the profile's application
+   settings); any other open runs done at once. A command that fails is logged and skipped. */
+void search_seed(const std::shared_ptr<Runtime>&, const std::shared_ptr<Profile>&,
+                 std::function<void()> done);
+/* A marker the core keeps with a profile's application settings, under a key no caller can read
+   (it does not start with "app."); a private profile keeps none (app_settings.cc). */
+bool profile_marker(Runtime&, const Profile&, const std::string& key);
+void set_profile_marker(Runtime&, const Profile&, const std::string& key);
 /* The keyboard handler of the page: the reserve answer, and the unhandled report. */
 bool reserve_key(Contents&, bdk_native_handle_t key_event);
 void report_unhandled_key(Contents&, bdk_native_handle_t key_event);
