@@ -50,6 +50,10 @@
       "types": "./dist/extensions.d.ts",
       "default": "./dist/extensions.js"
     },
+    "./favicons": {
+      "types": "./dist/favicons.d.ts",
+      "default": "./dist/favicons.js"
+    },
     "./history": {
       "types": "./dist/history.d.ts",
       "default": "./dist/history.js"

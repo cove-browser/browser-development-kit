@@ -52,6 +52,8 @@ struct Store {
     std::vector<Address> addresses;
     std::vector<Engine> engines; /* none until the application or the user adds one */
     std::string default_engine;  /* an id in engines, or empty */
+    /* Favicons by page URL: the icon's URL and PNG bytes (bdk_stub_set_favicon). */
+    std::map<std::string, std::pair<std::string, std::string>> favicons;
 };
 
 struct State {
@@ -534,6 +536,15 @@ bool run(Ctx& c) {
         return true;
     }
 
+    if (name == "favicons.get") {
+        /* Only what was stored: the stub, like Chromium, never fetches an icon for the caller. */
+        auto it = s.favicons.find(c.text("url"));
+        c.out = it == s.favicons.end() ? std::string("{\"icon\":null}")
+                                       : "{\"icon\":{\"url\":" + q(it->second.first) +
+                                             ",\"data\":" + q(base64(it->second.second)) + "}}";
+        return true;
+    }
+
     if (name == "settings.get") {
         auto it = s.settings.find(c.text("key"));
         c.out = "{\"value\":" + (it == s.settings.end() ? std::string("null") : it->second) + "}";
@@ -921,6 +932,11 @@ std::map<uint64_t, std::shared_ptr<Caller>>& callers() {
 
 Controls& controls() {
     return st().controls;
+}
+
+void favicons_store(const std::string& profile_id, const std::string& page_url,
+                    const std::string& icon_url, const std::string& png) {
+    st().stores[profile_id].favicons[page_url] = {icon_url, png};
 }
 
 namespace {

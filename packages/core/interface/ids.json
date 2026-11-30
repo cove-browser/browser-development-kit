@@ -164,7 +164,8 @@
     { "name": "webApps.installability", "id": 162 },
     { "name": "webApps.install", "id": 163 },
     { "name": "webApps.uninstall", "id": 164 },
-    { "name": "webApps.launch", "id": 165 }
+    { "name": "webApps.launch", "id": 165 },
+    { "name": "favicons.get", "id": 166 }
   ],
   "events": [
     { "name": "autofill.changed", "id": 1 },
@@ -304,7 +305,13 @@
       { "name": "FIND_RESULT", "id": 10 },
       { "name": "TRANSLATION", "id": 11 },
       { "name": "WEB_APP", "id": 12 },
-      { "name": "CAPTURE_CHANGED", "id": 13 }
+      { "name": "CAPTURE_CHANGED", "id": 13 },
+      { "name": "URL_CHANGED", "id": 14 },
+      { "name": "FAVICON_CHANGED", "id": 15 },
+      { "name": "AUDIO_CHANGED", "id": 16 },
+      { "name": "FULLSCREEN_CHANGED", "id": 17 },
+      { "name": "PICTURE_IN_PICTURE_CHANGED", "id": 18 },
+      { "name": "HOVERED_LINK_CHANGED", "id": 19 }
     ],
     "eventFlags": [
       { "name": "MAIN_FRAME", "id": 1 },

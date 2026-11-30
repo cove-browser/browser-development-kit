@@ -155,9 +155,17 @@ int t_error_is(bdk_error_t e, const char* domain, const char* code) {
 void t_ev_init(t_events_t* e) {
     memset(e, 0, sizeof *e);
 }
+void t_ev_init_all(t_events_t* e) {
+    memset(e, 0, sizeof *e);
+    e->all = 1;
+}
+static int is_page_state_kind(uint32_t kind) {
+    return kind >= BDK_CONTENTS_EVENT_URL_CHANGED &&
+           kind <= BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED;
+}
 void t_on_contents_event(void* ctx, const bdk_contents_event_t* ev) {
     t_events_t* e = (t_events_t*)ctx;
-    if (e->count >= T_MAX_EVENTS)
+    if (e->count >= T_MAX_EVENTS || (!e->all && is_page_state_kind(ev->kind)))
         return;
     int i = e->count++;
     e->kind[i] = ev->kind;
@@ -252,6 +260,7 @@ static const t_test_t* const kTables[] = {
                                   (tests_profile_versions.c) */
     t_robustness_tests, /* long-run, crash recovery and memory, T-REL-03 (tests_robustness.c) */
     t_web_app_tests,    /* installable web apps (tests_web_apps.c) */
+    t_page_state_tests, /* display URL, favicon, audio, fullscreen (tests_page_state.c) */
 #ifdef BDK_HARNESS_ENGINE_TESTS
     t_engine_tests,            /* scenarios only a real engine can run (tests_engine.c) */
     t_engine_ui_tests,         /* browser-owned surfaces on the engine (tests_engine_ui.c) */
@@ -278,6 +287,7 @@ static const t_test_t* const kTables[] = {
                                           (tests_engine_navigation_policy.c) */
     t_engine_profile_version_tests,    /* the downgrade policy on Chromium, a launch each
                                           (tests_engine_profile_versions.c) */
+    t_engine_page_state_tests, /* favicon, fullscreen, hovered link (tests_engine_page_state.c) */
 #endif
 };
 

@@ -117,33 +117,6 @@ std::string error_json(const std::string& domain, const std::string& code,
            ",\"message\":" + quoted(message) + "}";
 }
 
-std::string base64(const std::string& in) {
-    static const char* const kAlphabet =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    auto byte = [&](size_t i) { return uint32_t{static_cast<uint8_t>(in[i])}; };
-    auto letter = [](uint32_t n, unsigned shift) { return kAlphabet[(n >> shift) & 63U]; };
-    std::string out;
-    out.reserve((in.size() + 2) / 3 * 4);
-    size_t i = 0;
-    for (; i + 2 < in.size(); i += 3) {
-        const uint32_t n = (byte(i) << 16U) | (byte(i + 1) << 8U) | byte(i + 2);
-        out += letter(n, 18);
-        out += letter(n, 12);
-        out += letter(n, 6);
-        out += letter(n, 0);
-    }
-    if (i < in.size()) {
-        uint32_t n = byte(i) << 16U;
-        if (i + 1 < in.size())
-            n |= byte(i + 1) << 8U;
-        out += letter(n, 18);
-        out += letter(n, 12);
-        out += i + 1 < in.size() ? letter(n, 6) : '=';
-        out += '=';
-    }
-    return out;
-}
-
 const JsonValue* field(const JsonValue& v, const char* key, JsonValue::Type type) {
     const JsonValue* f = v.find(key);
     return f && f->type == type ? f : nullptr;

@@ -78,8 +78,14 @@ BDK_EXPORT bdk_status_t bdk_navigation_policy_decide(bdk_context_t decision, uin
                                                      bdk_string_t redirect_url, bdk_error_t*);
 
 /* Filled by bdk_contents_state. The caller sets struct_size to the size it was built with; the
-   callee writes only those bytes. url and title are borrowed: valid until the next
-   bdk_contents_state call on the same contents or until it is destroyed. */
+   callee writes only those bytes. The strings are borrowed: valid until the next
+   bdk_contents_state call on the same contents or until it is destroyed.
+
+   Each field has an event that reports its changes: URL_CHANGED (url and display_url, detail
+   {"url","displayUrl"}), TITLE_CHANGED, AUDIO_CHANGED (detail {"audio"}), CAPTURE_CHANGED,
+   VISIBILITY_CHANGED, FOCUS_CHANGED, FAVICON_CHANGED (detail {"url"}: favicon_url),
+   FULLSCREEN_CHANGED (detail {"fullscreen"}) and PICTURE_IN_PICTURE_CHANGED (detail
+   {"pictureInPicture"}); loading and progress follow the navigation events. */
 typedef struct bdk_contents_state {
     size_t struct_size;
     bdk_string_t url;
@@ -92,10 +98,24 @@ typedef struct bdk_contents_state {
     uint32_t visibility; /* BDK_VISIBILITY_* */
     uint8_t focused;
     double zoom; /* 1.0 is 100 percent */
+    /* Added (T-ABI-03, swift-api.md 6.2). What an address field may show, by Chromium's rules
+       against spoofing: the pending URL of a navigation the application started while it is in
+       progress, otherwise url. Branded for an internal page, like url. */
+    bdk_string_t display_url;
+    /* The URL of the page's favicon, empty when it has none; bdk_contents_favicon gives the
+       image. */
+    bdk_string_t favicon_url;
+    uint8_t fullscreen;         /* the page is in HTML fullscreen */
+    uint8_t picture_in_picture; /* a video of the page is in a picture-in-picture window */
 } bdk_contents_state_t;
 
 BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t, bdk_contents_state_t* inout,
                                            bdk_error_t*);
+
+/* The page's favicon (the one favicon_url names) as PNG bytes, in a buffer the caller releases:
+   empty when the page has none. BDK never fetches it for the application; it is what the page
+   declared and Chromium loaded. */
+BDK_EXPORT bdk_status_t bdk_contents_favicon(bdk_contents_t, bdk_buffer_t* out_png, bdk_error_t*);
 
 /* Serialised navigation state, as a buffer the caller releases. Restoring it replaces the entries.
    A buffer from a newer format fails with contents.stateTooNew. */
@@ -156,7 +176,9 @@ BDK_EXPORT bdk_status_t bdk_contents_set_zoom_scoped(bdk_contents_t, double zoom
 /* Closes the page's picture-in-picture window, if it has one; otherwise does nothing. */
 BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t, bdk_error_t*);
 
-/* Events (section 5.3). The struct and every string in it are valid until the callback returns. */
+/* Events (section 5.3). The struct and every string in it are valid until the callback returns.
+   BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED reports the link under the pointer, for a status bar:
+   url is the link's URL, empty when the pointer left it (detail {}). */
 typedef struct bdk_contents_event {
     size_t struct_size;
     uint32_t kind; /* BDK_CONTENTS_EVENT_* from bdk_ids.h */

@@ -107,7 +107,13 @@
         "FIND_RESULT": 10,
         "TRANSLATION": 11,
         "WEB_APP": 12,
-        "CAPTURE_CHANGED": 13
+        "CAPTURE_CHANGED": 13,
+        "URL_CHANGED": 14,
+        "FAVICON_CHANGED": 15,
+        "AUDIO_CHANGED": 16,
+        "FULLSCREEN_CHANGED": 17,
+        "PICTURE_IN_PICTURE_CHANGED": 18,
+        "HOVERED_LINK_CHANGED": 19
       }
     },
     {

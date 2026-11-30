@@ -141,13 +141,18 @@ struct ContentsState {
     uint32_t visibility = BDK_VISIBILITY_VISIBLE;
     bool focused = false;
     double zoom = 1.0;
+    std::string display_url = "about:blank"; /* the address field's URL; branded like url */
+    std::string favicon_url;                 /* empty: none */
+    bool fullscreen = false;
+    bool picture_in_picture = false;
 };
 
 struct Contents {
     bdk_handle_t handle = 0;
     std::weak_ptr<Runtime> rt;
     std::shared_ptr<Profile> profile;
-    std::string url_buf, title_buf; /* what the last bdk_contents_state lent out */
+    /* what the last bdk_contents_state lent out */
+    std::string url_buf, title_buf, display_url_buf, favicon_url_buf;
     bool closed = false, dead = false;
     std::vector<std::shared_ptr<Sub>> subs;
     bdk_key_reserve_cb key_reserve = nullptr;
@@ -375,6 +380,8 @@ class Backend {
     /* current is -1 when there is no entry. */
     virtual void Entries(const Contents& contents, int* current, std::vector<Entry>* entries) = 0;
     virtual void State(const Contents& contents, ContentsState* state) = 0;
+    /* The favicon State names, as PNG bytes; empty for none. */
+    virtual std::string Favicon(const Contents& contents) = 0;
     virtual std::string SessionState(const Contents& contents) = 0;
     virtual bdk_status_t Restore(const std::shared_ptr<Contents>& contents, bdk_bytes_t state,
                                  bdk_error_t* out_error) = 0;
@@ -497,6 +504,8 @@ bdk_string_t view(const std::string&);
 bool string_ok(bdk_string_t);
 bool valid_json(const std::string&, bool* is_object = nullptr);
 std::string json_escape(const std::string&);
+/* Standard base64, with padding (a `bytes` value in JSON). */
+std::string base64(const std::string&);
 /* What bdk_contents_load accepts as a URL: it has a scheme separator and no whitespace. */
 bool plausible_url(const std::string&);
 

@@ -84,6 +84,18 @@ bdk_status_t bdk_harness_block_popup(bdk_contents_t c, const char* url, uint8_t*
     return bdk_stub_block_popup(c, u, out_blocked);
 }
 
+bdk_status_t bdk_harness_set_page_state(bdk_contents_t c, const char* state_json) {
+    bdk_string_t s = {state_json, strlen(state_json)};
+    return bdk_stub_set_page_state(c, s);
+}
+
+bdk_status_t bdk_harness_set_favicon(bdk_contents_t c, const char* icon_url, const uint8_t* png,
+                                     size_t length) {
+    bdk_string_t u = {icon_url, strlen(icon_url)};
+    bdk_bytes_t b = {png, length};
+    return bdk_stub_set_favicon(c, u, b);
+}
+
 bdk_status_t bdk_harness_simulate_key(bdk_contents_t c, uint8_t* out_reserved) {
     bdk_native_handle_t ev;
     memset(&ev, 0, sizeof ev);

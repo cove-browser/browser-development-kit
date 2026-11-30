@@ -68,6 +68,11 @@ void web_apps_committed(const std::shared_ptr<bdkcore::Contents>& contents, cons
 /* The stub's app identifier for a manifest id. */
 std::string make_web_app_id(const std::string& manifest_id);
 
+/* Favicons: stores the icon of a page URL in a profile's favicon store, which favicons.get reads.
+ */
+void favicons_store(const std::string& profile_id, const std::string& page_url,
+                    const std::string& icon_url, const std::string& png);
+
 /* Makes the request the one bdk_stub_send_ui_update and bdk_stub_last_ui_update address, and
    records the application's updates to it (stub_backend.cc). */
 void track_request(const std::shared_ptr<bdkcore::Request>& request);

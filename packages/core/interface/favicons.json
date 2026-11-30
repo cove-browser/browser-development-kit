@@ -1,0 +1,25 @@
+{
+  "namespace": "favicons",
+  "since": 1,
+  "types": {
+    "Favicon": {
+      "url": "url",
+      "data": "bytes"
+    }
+  },
+  "commands": [
+    {
+      "name": "favicons.get",
+      "capability": "favicons.read",
+      "callers": ["swift", "page", "session"],
+      "profile": "required",
+      "args": {
+        "url": "url",
+        "size": "int?"
+      },
+      "result": {
+        "icon": "Favicon?"
+      }
+    }
+  ]
+}

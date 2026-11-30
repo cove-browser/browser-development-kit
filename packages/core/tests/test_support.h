@@ -30,6 +30,7 @@ extern const t_test_t t_navigation_policy_tests[];
 extern const t_test_t t_profile_version_tests[];
 extern const t_test_t t_robustness_tests[];
 extern const t_test_t t_web_app_tests[];
+extern const t_test_t t_page_state_tests[];
 #ifdef BDK_HARNESS_ENGINE_TESTS
 extern const t_test_t t_engine_tests[];
 extern const t_test_t t_engine_ui_tests[];
@@ -52,6 +53,7 @@ extern const t_test_t t_engine_identity_tests[];
 extern const t_test_t t_engine_arc_tests[];
 extern const t_test_t t_engine_navigation_policy_tests[];
 extern const t_test_t t_engine_profile_version_tests[];
+extern const t_test_t t_engine_page_state_tests[];
 #endif
 #ifdef BDK_HARNESS_OWNS_MAIN
 int bdk_conformance_main(int argc, char** argv);
@@ -117,15 +119,20 @@ int t_next_seq(void);
 void t_error_text(bdk_error_t e, char* domain, size_t dn, char* code, size_t cn);
 int t_error_is(bdk_error_t e, const char* domain, const char* code); /* releases e */
 
-/* Records contents events. */
+/* Records contents events. The page-state kinds (URL_CHANGED, FAVICON_CHANGED, AUDIO_CHANGED,
+   FULLSCREEN_CHANGED, PICTURE_IN_PICTURE_CHANGED, HOVERED_LINK_CHANGED and MEDIA_SESSION_CHANGED)
+   accompany navigations and page controls, so they are left out unless a test asks for them with
+   t_ev_init_all: the other tests count a navigation's own events. */
 #define T_MAX_EVENTS 24
 typedef struct t_events {
     int count, releases;
+    int all; /* record the page-state kinds too */
     uint32_t kind[T_MAX_EVENTS], flags[T_MAX_EVENTS];
     int32_t net_error[T_MAX_EVENTS];
     char url[T_MAX_EVENTS][64], detail[T_MAX_EVENTS][96];
 } t_events_t;
 void t_ev_init(t_events_t*);
+void t_ev_init_all(t_events_t*);
 void t_on_contents_event(void* ctx, const bdk_contents_event_t* ev);
 void t_on_event_release(void* ctx);
 

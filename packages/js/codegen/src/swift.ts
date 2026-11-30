@@ -57,6 +57,8 @@ const LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   // swift-api.md: createFolder("Reading", in: bar.id)
   "bookmarks.createFolder": { title: "_", parentId: "in", index: "at" },
   "bookmarks.move": { parentId: "to", index: "at" },
+  // swift-api.md 11: profile.favicons.get(for: url, size: 32)
+  "favicons.get": { url: "for" },
 };
 
 /** Parameter order where swift-api.md differs from the definition's argument order. Lists every argument. */

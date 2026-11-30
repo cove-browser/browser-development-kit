@@ -18,6 +18,7 @@ packages/js/internal/src/autofill.ts
 packages/js/internal/src/bookmarks.ts
 packages/js/internal/src/downloads.ts
 packages/js/internal/src/extensions.ts
+packages/js/internal/src/favicons.ts
 packages/js/internal/src/history.ts
 packages/js/internal/src/metadata.ts
 packages/js/internal/src/passwords.ts

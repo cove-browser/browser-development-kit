@@ -181,6 +181,26 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     as a Chromium task, and the harness's pump drains an autorelease pool between steps: run as one task,
     nothing the pages freed was released (PartitionAlloc's scheduler-loop quarantine, amendments 2.28).
 
+19. Page state (T-ABI-03's catch-up, swift-api.md 6.2 and 6.4, 2026-11-29). `bdk_contents_state_t` gained
+    `display_url`, `favicon_url`, `fullscreen` and `picture_in_picture` after `zoom`, so a caller built against
+    the older struct reads none of them (`ContentsState` in `core_internal.h`; the core lends the strings until the
+    next state call). Each state change is an event, raised by the backend only when the value differs from what it
+    reported last: `URL_CHANGED` (14) when the pair of url and display URL changes, so an application's navigation
+    reports its pending URL at its start and the url at its commit, and a reload reports nothing; `FAVICON_CHANGED`
+    (15) when the icon's URL changes, a commit included (a new document has none until it declares one);
+    `AUDIO_CHANGED` (16, the `BDK_AUDIO_*` flags) on audibility and muting; `FULLSCREEN_CHANGED` (17);
+    `PICTURE_IN_PICTURE_CHANGED` (18); `HOVERED_LINK_CHANGED` (19, the link in the event's url). The display URL is
+    Chromium's visible URL (`WebContents::GetVisibleURL`, its rules against spoofing); the stub shows the pending
+    URL of a new navigation the application started and not a page's own, a reload's or a history move's.
+    `bdk_contents_favicon` lends the icon as PNG (`Backend::Favicon`), empty for none. `favicons.get`
+    (`interface/favicons.json`) reads the profile's favicon store and never fetches: the engine's is Chromium's
+    favicon database, which the page's favicon driver writes; a private profile answers null. Stub hooks
+    `bdk_stub_set_page_state` (`audible`, `fullscreen`, `pictureInPicture`, `hoveredLink`) and
+    `bdk_stub_set_favicon` act as the page, through `bdk_harness_set_page_state` and `bdk_harness_set_favicon`
+    (`BDK_ERR_INVALID_ARGUMENT` on the engine, whose scenarios use real pages: `tests_engine_page_state.c`).
+    `t_ev_init` leaves these kinds out of what a test records, since they accompany navigations and page
+    controls; `t_ev_init_all` records them (`tests_page_state.c`).
+
 ### The UI request router
 
 `runtime/ui_router.cc` (T-UIR-01) is the one place that decides what happens to a request. The backend raises it with
@@ -411,7 +431,8 @@ Decisions taken where the specification was silent (2026-11-19):
     `setDefault`, `cookies.sites` (empty), `privacy.clear` (clears history; reports progress), `passwords.add`, `list`,
     `forOrigin`, `reveal`, `update`, `remove`, `autofill.addresses.add`, `list`, `remove`, `search.engines`, `addEngine`, `updateEngine`, `removeEngine`, `setDefault`, `classify` (a stand-in for
     Chromium's classifier), `suggestions` (stub history and bookmarks only), `deleteSuggestion`, and
-    `system.defaultBrowser.status`. Everything else answers `broker.notImplemented`. It is the reference for result
+    `system.defaultBrowser.status`, `favicons.get` (what `bdk_stub_set_favicon` stored). Everything else answers
+    `broker.notImplemented`. It is the reference for result
     shapes, not for Chromium's behaviour. `runtime.caller` is answered by the core itself.
 13. The conformance tests that need an internal caller or the stub's services check `bdk_harness_broker_hooks()` and are
     skipped by a runtime that answers 0 (`tests/harness_broker_unsupported.c`, linked by the engine harness). The
@@ -424,8 +445,8 @@ Decisions taken where the specification was silent (2026-11-19):
     have that profile in its scope (`capability.outOfScope`).
 
 Not done here: the host's and pages' event subscriptions are not checked by capability (sessions' are, see
-"Automation"), the `favicons` and `extensions` namespaces (`search` arrived with M4, `translation` with M6), and the TypeScript declarations
-generated from the definitions (T-JS-02).
+"Automation"), and the TypeScript declarations generated from the definitions (T-JS-02). (`search` arrived with M4,
+`translation` with M6, `extensions` with M5, `favicons` with the page state below.)
 
 ## Automation
 

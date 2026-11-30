@@ -833,6 +833,19 @@ public enum BDKExtensionUnloadReason: String, Codable, Sendable, Equatable, Case
     case other
 }
 
+public struct BDKFavicon: Codable, Sendable, Equatable {
+    public var url: URL
+    public var data: Data
+
+    public init(
+        url: URL,
+        data: Data
+    ) {
+        self.url = url
+        self.data = data
+    }
+}
+
 public struct BDKHistoryEntry: Codable, Sendable, Equatable {
     public var url: URL
     public var title: String
@@ -2773,6 +2786,28 @@ public struct BDKExtensions {
     }
 }
 
+/// The `favicons` commands.
+@MainActor
+public struct BDKFavicons {
+    let scope: BDKServiceScope
+
+    /// `favicons.get`. Needs the capability `favicons.read` from a page or a session; a call from Swift is not checked.
+    /// Cancelling the task cancels the call (`broker.cancelled`).
+    public func get(
+        for url: URL,
+        size: Int? = nil
+    ) async throws -> BDKFavicon? {
+        struct Arguments: Encodable {
+            var url: URL
+            var size: Int?
+        }
+        struct Output: Decodable {
+            var icon: BDKFavicon?
+        }
+        return try await scope.call("favicons.get", Arguments(url: url, size: size), as: Output.self).icon
+    }
+}
+
 /// The `history` commands.
 @MainActor
 public struct BDKHistory {
@@ -4033,6 +4068,11 @@ extension BDKProfile {
     /// The `extensions` commands in this profile.
     public var extensions: BDKExtensions {
         BDKExtensions(scope: BDKServiceScope(runtime: runtime, profile: self))
+    }
+
+    /// The `favicons` commands in this profile.
+    public var favicons: BDKFavicons {
+        BDKFavicons(scope: BDKServiceScope(runtime: runtime, profile: self))
     }
 
     /// The `history` commands in this profile.

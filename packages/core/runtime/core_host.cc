@@ -533,11 +533,17 @@ BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t h, bdk_contents_state_
     backend().State(*c, &state);
     c->url_buf = state.url;
     c->title_buf = state.title;
+    c->display_url_buf = state.display_url;
+    c->favicon_url_buf = state.favicon_url;
     bdk_contents_state_t full;
     memset(&full, 0, sizeof full);
     full.struct_size = inout->struct_size < sizeof full ? inout->struct_size : sizeof full;
     full.url = view(c->url_buf);
     full.title = view(c->title_buf);
+    full.display_url = view(c->display_url_buf);
+    full.favicon_url = view(c->favicon_url_buf);
+    full.fullscreen = state.fullscreen ? 1 : 0;
+    full.picture_in_picture = state.picture_in_picture ? 1 : 0;
     full.loading = state.loading ? 1 : 0;
     full.progress = state.progress;
     full.security = state.security;
@@ -552,6 +558,20 @@ BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t h, bdk_contents_state_
     memcpy(reinterpret_cast<char*>(inout) + sizeof(size_t),
            reinterpret_cast<char*>(&full) + sizeof(size_t),
            (declared < sizeof full ? declared : sizeof full) - sizeof(size_t));
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_favicon(bdk_contents_t h, bdk_buffer_t* out,
+                                             bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    *out = make_buffer(backend().Favicon(*c));
     return BDK_OK;
 }
 

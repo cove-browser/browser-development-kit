@@ -338,6 +338,8 @@ Rules:
 
 Events: `topSites.changed`.
 
+`favicons.get` is built (2026-11-29, `interface/favicons.json`): arguments `{url, size?}` (pixels; absent asks for the largest stored), result `{icon: {url, data} | null}` with `data` the PNG bytes in base64 and `url` the icon's own URL. Chromium's favicon database answers it (the icons Chromium's favicon driver stored for the pages a profile showed); a private profile answers null. The stub answers what `bdk_stub_set_favicon` stored for a persistent profile and ignores `size`. `topSites` is not built.
+
 ### 5.15 `contents`: pages (Plan, M7, T-AUT-03; written in M7; passes on the stub, engine build and test pending (T-AUT-06))
 
 For Swift and automation sessions. Never for internal pages. Swift normally uses the typed objects in [swift-api.md](swift-api.md) section 6, which are the same operations.
