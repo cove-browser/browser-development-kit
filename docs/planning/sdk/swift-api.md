@@ -289,6 +289,8 @@ All read-only, all on the main actor, each with a matching event.
 | `zoom` | `ZoomState` | Factor, and whether it is the per-site default |
 | `isFullscreen`, `isInPictureInPicture` | `Bool` | |
 | `opener` | `BDKWebContents?` | |
+
+Built (T-ABI-03 catch-up, 2026-11-29; stub and engine): `displayURL`, `favicon` (the generated `BDKFavicon`, with `url` for the source URL and `image` decoded from its PNG `data`), `isFullscreen` and `isInPictureInPicture`, each on `bdk_contents_state_t` with its event; `profile.favicons.get(for:size:)` (section 11.1). The events carry the new value (`.urlChanged(url:displayURL:)`, `.faviconChanged(URL?)`, `.audioChanged(isAudible:isMuted:)`, `.fullscreenChanged(Bool)`, `.pictureInPictureChanged(Bool)`, `.hoveredLinkChanged(URL?)`), as the built `.titleChanged(String)` does. The rest of the table follows `packages/swift/README.md` ("Not implemented").
 | `window` | `BDKWindow?` | The window its view is in |
 | `extensionTabID` | `Int` | The identifier extensions see. Survives moves between windows. |
 
@@ -709,6 +711,9 @@ let secret = try await profile.passwords.reveal(entries[0].id)   // prompts with
 // Search and address bar (Added, S1) — not built: T-SVC-10, M4
 let kind = try await profile.search.classify("swift.org")          // .url(URL), .search(URL, engine)
 for await batch in profile.search.suggestions(for: "swi", in: page) { … }
+
+// Favicons (S12): the stored icon of a page URL, with no page open; never fetched
+let icon = try await profile.favicons.get(for: url, size: 32)      // BDKFavicon? (url, data, image)
 
 // Default browser
 let isDefault = await runtime.system.defaultBrowser.status()

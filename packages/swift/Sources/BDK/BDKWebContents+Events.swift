@@ -82,6 +82,18 @@ extension BDKWebContents {
         case webAppScope(appID: String, isInScope: Bool)
         /// What the page captures changed (`captureActivity`).
         case captureChanged(CaptureActivity)
+        /// The committed URL or the display URL changed (`url`, `displayURL`).
+        case urlChanged(url: URL?, displayURL: URL?)
+        /// The page's favicon changed: the new icon's URL, nil when it has none (`favicon`).
+        case faviconChanged(URL?)
+        /// The page became audible or silent, or was muted or unmuted (`isAudible`, `isMuted`).
+        case audioChanged(isAudible: Bool, isMuted: Bool)
+        /// The page entered or left HTML fullscreen (`isFullscreen`).
+        case fullscreenChanged(Bool)
+        /// A video of the page entered or left picture-in-picture (`isInPictureInPicture`).
+        case pictureInPictureChanged(Bool)
+        /// The link under the pointer, nil when it left the link: for a status bar.
+        case hoveredLinkChanged(URL?)
         /// A kind this version does not know, from a newer runtime.
         case unknown(kind: UInt32)
     }
@@ -138,12 +150,12 @@ extension BDKWebContents.Event {
         case BDK_CONTENTS_EVENT_VISIBILITY_CHANGED:
             self = .visibilityChanged(detail?.bool("visible") ?? false)
         default:
-            self = Self.laterKind(event.kind, detail)
+            self = Self.laterKind(event.kind, url: swiftString(event.url), detail)
         }
     }
 
     /// The kinds beyond navigation and lifecycle, kept apart so that `init` stays simple.
-    private static func laterKind(_ kind: UInt32, _ detail: BDKJSValue?) -> Self {
+    private static func laterKind(_ kind: UInt32, url: String, _ detail: BDKJSValue?) -> Self {
         switch kind {
         case BDK_CONTENTS_EVENT_FIND_RESULT:
             .findResult(FindSession.Result(detail))
@@ -159,7 +171,34 @@ extension BDKWebContents.Event {
             .captureChanged(
                 BDKWebContents.CaptureActivity(rawValue: UInt32(detail?.number("capture") ?? 0)))
         default:
-            .unknown(kind: kind)
+            pageStateKind(kind, url: url, detail)
+        }
+    }
+
+    /// The page-state kinds of T-ABI-03 (`bdk_contents_state_t`'s later fields).
+    private static func pageStateKind(_ kind: UInt32, url: String, _ detail: BDKJSValue?) -> Self {
+        func link(_ text: String?) -> URL? {
+            guard let text, !text.isEmpty else { return nil }
+            return URL(string: text)
+        }
+        switch kind {
+        case BDK_CONTENTS_EVENT_URL_CHANGED:
+            return .urlChanged(
+                url: link(detail?.string("url")), displayURL: link(detail?.string("displayUrl")))
+        case BDK_CONTENTS_EVENT_FAVICON_CHANGED:
+            return .faviconChanged(link(detail?.string("url")))
+        case BDK_CONTENTS_EVENT_AUDIO_CHANGED:
+            let audio = UInt32(detail?.number("audio") ?? 0)
+            return .audioChanged(
+                isAudible: audio & BDK_AUDIO_AUDIBLE != 0, isMuted: audio & BDK_AUDIO_MUTED != 0)
+        case BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED:
+            return .fullscreenChanged(detail?.bool("fullscreen") ?? false)
+        case BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED:
+            return .pictureInPictureChanged(detail?.bool("pictureInPicture") ?? false)
+        case BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED:
+            return .hoveredLinkChanged(link(url))
+        default:
+            return .unknown(kind: kind)
         }
     }
 }
