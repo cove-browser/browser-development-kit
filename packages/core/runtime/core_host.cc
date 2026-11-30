@@ -580,6 +580,20 @@ BDK_EXPORT bdk_status_t bdk_contents_favicon(bdk_contents_t h, bdk_buffer_t* out
     return BDK_OK;
 }
 
+BDK_EXPORT bdk_status_t bdk_contents_certificate(bdk_contents_t h, bdk_buffer_t* out,
+                                                 bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    *out = make_buffer(backend().Certificate(*c));
+    return BDK_OK;
+}
+
 BDK_EXPORT bdk_status_t bdk_contents_session_state(bdk_contents_t h, bdk_buffer_t* out,
                                                    bdk_error_t* err) {
     bdk_status_t st;

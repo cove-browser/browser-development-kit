@@ -29,10 +29,10 @@ tests in the BDK repository.
  2 files changed, 34 insertions(+)
 
 diff --git a/chrome/app/framework.exports b/chrome/app/framework.exports
-index 377da3188fdbab45b69b1e21177b92c5af22d4c8..c93a9793b14c6fabe0f3a19ee309ba4a35d670f8 100644
+index 6a503b44d8c722f4a368d1dcbe6fd5856d245b42..e7f07860a4aeb8e768ff562f154f764ac14af3da 100644
 --- a/chrome/app/framework.exports
 +++ b/chrome/app/framework.exports
-@@ -145,3 +145,20 @@ _bdk_window_set_request_handler
+@@ -146,3 +146,20 @@ _bdk_window_set_request_handler
  _bdk_window_unregister
  _OBJC_METACLASS_$_BDKApplicationBase
  _OBJC_CLASS_$_BDKApplicationBase
@@ -54,10 +54,10 @@ index 377da3188fdbab45b69b1e21177b92c5af22d4c8..c93a9793b14c6fabe0f3a19ee309ba4a
 +_bdk_testing_tab_info
 +_bdk_testing_withdraw_ui_requests
 diff --git a/chrome/app/framework.order b/chrome/app/framework.order
-index 37e4c718018d083f9ddda81508ebf691f279dddf..a09a15b3627e9c704fbaa75fcc93f076907761b1 100644
+index 602cc323ec8d562e5b5c324ba35fb5038b1d0211..c65d7fc2d9917aaa33e8840b172a594413d39f7c 100644
 --- a/chrome/app/framework.order
 +++ b/chrome/app/framework.order
-@@ -154,6 +154,23 @@ _bdk_window_set_anchor_provider
+@@ -155,6 +155,23 @@ _bdk_window_set_anchor_provider
  _bdk_window_set_request_handler
  _bdk_window_unregister
  

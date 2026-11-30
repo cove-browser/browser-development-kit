@@ -370,6 +370,69 @@ static void test_favicons_get_checks_its_arguments(void) {
           strcmp(cap.code, "invalidArguments") == 0);
 }
 
+/* ---- the certificate ---- */
+
+#define CERT                                                                                       \
+    "{\"id\":\"AB12\",\"subject\":\"example.com\",\"issuer\":\"Example CA\","                      \
+    "\"validFrom\":1700000000000,\"validUntil\":1800000000000,\"serialNumber\":\"01\","            \
+    "\"dnsNames\":[\"example.com\"]}"
+
+static void certificate_of(bdk_contents_t c, char* out, size_t n) {
+    bdk_buffer_t b = 0;
+    bdk_error_t err = 0;
+    REQUIRE(bdk_contents_certificate(c, &b, &err) == BDK_OK);
+    t_buffer_text(b, out, n);
+}
+
+static void test_a_page_with_no_https_document_has_no_certificate(void) {
+    bdk_contents_t c = new_page();
+    char json[512];
+    certificate_of(c, json, sizeof json);
+    CHECK(strcmp(json, "{\"certificate\":null,\"hasException\":false}") == 0);
+    bdk_buffer_t b = 0;
+    bdk_error_t err = 0;
+    CHECK(bdk_contents_certificate(c, NULL, &err) == BDK_ERR_INVALID_ARGUMENT);
+    CHECK(bdk_contents_certificate(0, &b, &err) == BDK_ERR_STALE_HANDLE && b == 0);
+}
+
+static void test_the_certificate_is_the_committed_documents(void) {
+    bdk_contents_t c = new_page();
+    if (bdk_harness_script_certificate(t_runtime, URL_A, CERT) == BDK_ERR_INVALID_ARGUMENT)
+        return;
+    CHECK(bdk_harness_script_certificate(t_runtime, URL_A, "[1]") == BDK_ERR_INVALID_ARGUMENT);
+    load(c, URL_A);
+    char json[1024];
+    certificate_of(c, json, sizeof json);
+    CHECK(strcmp(json, "{\"certificate\":null,\"hasException\":false}") == 0); /* not yet */
+    t_pump();
+    certificate_of(c, json, sizeof json);
+    CHECK(strcmp(json, "{\"certificate\":" CERT ",\"hasException\":false}") == 0);
+    load(c, URL_B); /* no certificate scripted for it */
+    t_pump();
+    certificate_of(c, json, sizeof json);
+    CHECK(strstr(json, "\"certificate\":null") != NULL);
+}
+
+static void test_an_allowed_certificate_error_is_the_hosts_in_its_profile(void) {
+    bdk_contents_t c = new_page();
+    load(c, URL_A);
+    t_pump();
+    if (bdk_harness_allow_certificate_error(c) == BDK_ERR_INVALID_ARGUMENT)
+        return;
+    char json[512];
+    certificate_of(c, json, sizeof json);
+    CHECK(strstr(json, "\"hasException\":true") != NULL);
+    load(c, URL_B); /* the same host */
+    t_pump();
+    certificate_of(c, json, sizeof json);
+    CHECK(strstr(json, "\"hasException\":true") != NULL);
+    bdk_contents_t other = t_new_contents(t_new_profile("Other"));
+    load(other, URL_A);
+    t_pump();
+    certificate_of(other, json, sizeof json);
+    CHECK(strstr(json, "\"hasException\":false") != NULL);
+}
+
 const t_test_t t_page_state_tests[] = {
     {"pagestate.new_page_defaults", test_new_page_shows_about_blank_with_no_favicon},
     {"pagestate.application_navigation_shows_pending_url",
@@ -392,4 +455,9 @@ const t_test_t t_page_state_tests[] = {
      test_favicons_get_answers_the_stored_icon_and_never_fetches},
     {"pagestate.private_profile_keeps_no_favicon", test_a_private_profile_keeps_no_favicon},
     {"pagestate.favicons_get_checks_arguments", test_favicons_get_checks_its_arguments},
+    {"pagestate.no_https_no_certificate", test_a_page_with_no_https_document_has_no_certificate},
+    {"pagestate.certificate_is_committed_documents",
+     test_the_certificate_is_the_committed_documents},
+    {"pagestate.certificate_exception_per_host_and_profile",
+     test_an_allowed_certificate_error_is_the_hosts_in_its_profile},
     {NULL, NULL}};

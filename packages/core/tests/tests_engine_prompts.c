@@ -887,6 +887,16 @@ static void test_engine_a_certificate_error_request_proceeds_only_with_a_gesture
             break;
     }
     CHECK(strcmp(title, "Privacy error") != 0); /* the page loaded */
+    /* Its certificate is the server's, and proceeding made an exception for the host. */
+    bdk_buffer_t details = 0;
+    err = 0;
+    REQUIRE(bdk_contents_certificate(c, &details, &err) == BDK_OK);
+    char certificate[2048];
+    t_buffer_text(details, certificate, sizeof certificate);
+    CHECK(strstr(certificate, "\"subject\":\"bdk.invalid\"") != NULL);
+    CHECK(strstr(certificate, "\"issuer\":\"bdk.invalid\"") != NULL);
+    CHECK(strstr(certificate, "\"validUntil\":") != NULL);
+    CHECK(strstr(certificate, "\"hasException\":true") != NULL);
     bdk_ui_request_release(g_seen.request);
     stop_tls_server();
     close_window();

@@ -96,6 +96,17 @@ bdk_status_t bdk_harness_set_favicon(bdk_contents_t c, const char* icon_url, con
     return bdk_stub_set_favicon(c, u, b);
 }
 
+bdk_status_t bdk_harness_script_certificate(bdk_runtime_t rt, const char* url,
+                                            const char* certificate_json) {
+    bdk_string_t u = {url, strlen(url)};
+    bdk_string_t j = {certificate_json, strlen(certificate_json)};
+    return bdk_stub_script_certificate(rt, u, j);
+}
+
+bdk_status_t bdk_harness_allow_certificate_error(bdk_contents_t c) {
+    return bdk_stub_allow_certificate_error(c);
+}
+
 bdk_status_t bdk_harness_set_media_session(bdk_contents_t c, const char* session_json) {
     bdk_string_t s = {session_json, strlen(session_json)};
     return bdk_stub_set_media_session(c, s);

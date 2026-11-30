@@ -324,6 +324,14 @@ bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char*, const uint8_t*
     return BDK_ERR_INVALID_ARGUMENT;
 }
 
+bdk_status_t bdk_harness_script_certificate(bdk_runtime_t, const char*, const char*) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_allow_certificate_error(bdk_contents_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
 bdk_status_t bdk_harness_set_media_session(bdk_contents_t, const char*) {
     return BDK_ERR_INVALID_ARGUMENT;
 }

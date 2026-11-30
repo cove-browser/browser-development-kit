@@ -112,6 +112,20 @@ typedef struct bdk_contents_state {
 BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t, bdk_contents_state_t* inout,
                                            bdk_error_t*);
 
+/* The certificate of the page's committed document (swift-api.md 6.2, the security state's
+   certificate summary), as JSON in a buffer the caller releases:
+   {"certificate": null (no certificate: not https, an internal page, nothing committed) or
+                   {"id": the SHA-256 fingerprint of the chain, upper-case hex,
+                    "subject", "issuer": display names,
+                    "validFrom", "validUntil": milliseconds since 1970,
+                    "serialNumber": upper-case hex,
+                    "dnsNames": [the subject alternative names that are DNS names]},
+    "hasException": whether the user allowed a certificate error for the page's host in this
+                    profile (proceeding through a certificate interstitial)}.
+   It changes with each committed navigation; security tells the level. */
+BDK_EXPORT bdk_status_t bdk_contents_certificate(bdk_contents_t, bdk_buffer_t* out_json,
+                                                 bdk_error_t*);
+
 /* The page's favicon (the one favicon_url names) as PNG bytes, in a buffer the caller releases:
    empty when the page has none. BDK never fetches it for the application; it is what the page
    declared and Chromium loaded. */

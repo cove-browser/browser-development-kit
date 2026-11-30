@@ -84,6 +84,13 @@ bdk_status_t bdk_harness_set_page_state(bdk_contents_t, const char* state_json);
 bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char* icon_url, const uint8_t* png,
                                      size_t length);
 
+/* Certificates (bdk_contents_certificate). Scripts the certificate of later documents at an https
+   url, and acts as the user allowing a certificate error for the page's host.
+   BDK_ERR_INVALID_ARGUMENT on a runtime without them (the engine's scenarios use real hosts). */
+bdk_status_t bdk_harness_script_certificate(bdk_runtime_t, const char* url,
+                                            const char* certificate_json);
+bdk_status_t bdk_harness_allow_certificate_error(bdk_contents_t);
+
 /* Media session (bdk_contents_media_session). Acts as the page's players and Media Session API
    (session_json as bdk_stub_set_media_session; "null" for none) and their artwork, and reads
    what the application asked of the session ("play,seekTo:42"). BDK_ERR_INVALID_ARGUMENT on a

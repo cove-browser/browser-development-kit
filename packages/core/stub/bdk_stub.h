@@ -112,6 +112,13 @@ BDK_EXPORT bdk_status_t bdk_stub_web_app_prompt(bdk_contents_t, uint8_t user_ges
 BDK_EXPORT bdk_status_t bdk_stub_web_app_set_badge(bdk_contents_t, bdk_string_t badge_json,
                                                    bdk_error_t*);
 
+/* Certificates (bdk_contents_certificate). Scripts the certificate of every later document at
+   url (an https URL; the JSON object of bdk_contents_certificate's "certificate"), and acts as the
+   user allowing a certificate error for the page's host in its profile (hasException). */
+BDK_EXPORT bdk_status_t bdk_stub_script_certificate(bdk_runtime_t, bdk_string_t url,
+                                                    bdk_string_t certificate_json);
+BDK_EXPORT bdk_status_t bdk_stub_allow_certificate_error(bdk_contents_t);
+
 /* Page state (bdk_contents.h). Acts as the page changing what Chromium reports about it:
    state_json is an object with any of "audible", "fullscreen", "pictureInPicture" (booleans) and
    "hoveredLink" (the URL under the pointer, or null when it leaves a link). Each member that

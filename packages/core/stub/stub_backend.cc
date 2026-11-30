@@ -147,6 +147,10 @@ struct StubState {
     /* Server redirects (bdk_stub_script_redirect): a request for the key is redirected to the
        value. */
     std::map<std::string, std::string> redirects;
+    /* Certificates (bdk_stub_script_certificate): the certificate JSON of a URL's document. */
+    std::map<std::string, std::string> certificates;
+    /* Hosts with a certificate exception, as "<profile id> <host>". */
+    std::set<std::string> certificate_exceptions;
     bdk_stub_ui_outcome_t outcome{};
     /* What the stub keeps of application settings, by profile id ("" for the application): its
        stand-in for the disk, so a closed and reopened profile gets its values back. */
@@ -579,6 +583,8 @@ class StubBackend final : public Backend {
                        bdk_error_t*) override {
         S().scripts.clear();
         S().redirects.clear();
+        S().certificates.clear();
+        S().certificate_exceptions.clear();
         S().app_settings.clear();
         S().last_request.reset();
         S().last_update.clear();
@@ -733,6 +739,19 @@ class StubBackend final : public Backend {
 
     std::string Favicon(const Contents& c) override {
         return data_of(c).favicon_png;
+    }
+
+    /* The scripted certificate of the committed URL, for an https document only. */
+    std::string Certificate(const Contents& c) override {
+        const std::string url = committed_url(c);
+        auto it = S().certificates.find(url);
+        const bool https = url.compare(0, 8, "https://") == 0;
+        const std::string exception =
+            (c.profile ? c.profile->id : std::string()) + " " + host_of(c);
+        return std::string("{\"certificate\":") +
+               (https && it != S().certificates.end() ? it->second : "null") +
+               ",\"hasException\":" +
+               (S().certificate_exceptions.count(exception) ? "true" : "false") + "}";
     }
 
     std::string SessionState(const Contents& c) override {
@@ -1548,6 +1567,31 @@ BDK_EXPORT bdk_status_t bdk_stub_last_ui_outcome(bdk_runtime_t h, bdk_stub_ui_ou
     if (!out)
         return BDK_ERR_INVALID_ARGUMENT;
     *out = S().outcome;
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_script_certificate(bdk_runtime_t h, bdk_string_t url,
+                                                    bdk_string_t certificate_json) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    if (!runtime_of(h))
+        return BDK_ERR_STALE_HANDLE;
+    bool object = false;
+    if (!string_ok(url) || url.length == 0 || !string_ok(certificate_json) ||
+        !valid_json(str(certificate_json), &object) || !object)
+        return BDK_ERR_INVALID_ARGUMENT;
+    S().certificates[str(url)] = str(certificate_json);
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_allow_certificate_error(bdk_contents_t h) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    S().certificate_exceptions.insert((c->profile ? c->profile->id : std::string()) + " " +
+                                      StubBackend::host_of(*c));
     return BDK_OK;
 }
 

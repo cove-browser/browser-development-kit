@@ -229,6 +229,14 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     store keeps every member and which no caller can read under a key without `app.`, so the stub and the engine
     seed once each, through the same commands. A private profile is never seeded. `tests_search_config.c`.
 
+22. Certificate details (2026-11-29, swift-api.md 6.2). `bdk_contents_certificate` lends
+    `Backend::Certificate`'s JSON, `{certificate, hasException}`: the committed https document's certificate (the
+    engine's `SSLStatus::certificate`: fingerprint, subject and issuer display names, validity in milliseconds,
+    serial number and DNS names) or null, and whether the profile has a certificate-error exception for the host
+    (`SSLHostStateDelegate::HasAllowException`). The stub reports a certificate scripted for the URL
+    (`bdk_stub_script_certificate`) and exceptions `bdk_stub_allow_certificate_error` made. The engine's
+    interstitial scenario checks both after proceeding (`tests_engine_prompts.c`).
+
 ### The UI request router
 
 `runtime/ui_router.cc` (T-UIR-01) is the one place that decides what happens to a request. The backend raises it with

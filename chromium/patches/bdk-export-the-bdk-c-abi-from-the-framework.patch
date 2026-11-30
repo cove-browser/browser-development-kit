@@ -19,15 +19,15 @@ build.
 
 Used by: the BDK engine (//bdk/engine) and the Swift SDK.
 ---
- chrome/app/framework.exports | 125 +++++++++++++++++++++++++++++++++++
- chrome/app/framework.order   | 125 +++++++++++++++++++++++++++++++++++
- 2 files changed, 250 insertions(+)
+ chrome/app/framework.exports | 126 +++++++++++++++++++++++++++++++++++
+ chrome/app/framework.order   | 126 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 252 insertions(+)
 
 diff --git a/chrome/app/framework.exports b/chrome/app/framework.exports
-index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..377da3188fdbab45b69b1e21177b92c5af22d4c8 100644
+index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..6a503b44d8c722f4a368d1dcbe6fd5856d245b42 100644
 --- a/chrome/app/framework.exports
 +++ b/chrome/app/framework.exports
-@@ -20,3 +20,128 @@ _ChromeAppModeStart_v8
+@@ -20,3 +20,129 @@ _ChromeAppModeStart_v8
  _ChromeMain
  _ChromeWebAppShortcutCopierMain
  _bdk_overlay_marker
@@ -54,6 +54,7 @@ index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..377da3188fdbab45b69b1e21177b92c5
 +_bdk_buffer_bytes
 +_bdk_call_cancel
 +_bdk_contents_can_perform_command
++_bdk_contents_certificate
 +_bdk_contents_close
 +_bdk_contents_create
 +_bdk_contents_destroy
@@ -157,10 +158,10 @@ index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..377da3188fdbab45b69b1e21177b92c5
 +_OBJC_METACLASS_$_BDKApplicationBase
 +_OBJC_CLASS_$_BDKApplicationBase
 diff --git a/chrome/app/framework.order b/chrome/app/framework.order
-index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..37e4c718018d083f9ddda81508ebf691f279dddf 100644
+index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..602cc323ec8d562e5b5c324ba35fb5038b1d0211 100644
 --- a/chrome/app/framework.order
 +++ b/chrome/app/framework.order
-@@ -33,5 +33,130 @@ _ChromeWebAppShortcutCopierMain
+@@ -33,5 +33,131 @@ _ChromeWebAppShortcutCopierMain
  # repository.
  _bdk_overlay_marker
  
@@ -184,6 +185,7 @@ index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..37e4c718018d083f9ddda81508ebf691
 +_bdk_buffer_bytes
 +_bdk_call_cancel
 +_bdk_contents_can_perform_command
++_bdk_contents_certificate
 +_bdk_contents_close
 +_bdk_contents_create
 +_bdk_contents_destroy

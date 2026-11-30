@@ -417,6 +417,8 @@ class Backend {
     virtual void State(const Contents& contents, ContentsState* state) = 0;
     /* The favicon State names, as PNG bytes; empty for none. */
     virtual std::string Favicon(const Contents& contents) = 0;
+    /* The committed document's certificate, as bdk_contents_certificate's JSON object. */
+    virtual std::string Certificate(const Contents& contents) = 0;
     virtual std::string SessionState(const Contents& contents) = 0;
     virtual bdk_status_t Restore(const std::shared_ptr<Contents>& contents, bdk_bytes_t state,
                                  bdk_error_t* out_error) = 0;
