@@ -45,7 +45,6 @@ validator rejects them with the ordinary `config.unknown_key` error.
 
 | Keys | Status |
 |---|---|
-| `[browser] logo` | Added (S13) |
 | `[chromium.features]` | Added (S9) |
 | `[pages] diagnostics` | Added, no S number |
 | `[services.credentials]` | Added (S14) |
@@ -64,7 +63,7 @@ of ui-requests.md section 4 (the special case that reported them as `config.unkn
 (`extensions.bundled_invalid`, `config.path_escape`) and written in the long form with its directory's digest. The
 note `plist.passkeys_phone` is raised only with `phones = true`.
 
-The error codes `browser.logo_invalid`, `settings.key_unknown` and `settings.locked` are unreachable until their keys are
+The error codes `settings.key_unknown` and `settings.locked` are unreachable until their keys are
 accepted. `plist.min_os` and `plist.conflict` need facts the build does not pass yet (the runtime manifest
 and the Xcode project).
 
@@ -75,6 +74,14 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 `web_apps.push_unconfigured` and the warning `services.push_google` (`checkWebAppsAndPush` in `resolve.ts`, which
 `index.ts` exports so that `bdk doctor` can list the same findings). A push provider outside the enum is
 `services.provider_unknown`, as for the other providers.
+
+## Logo (`[browser] logo`)
+
+`[browser] logo` (configuration.md 3.1.1, S13, accepted 2026-11-30) is a `pathString` in the schema. `checks.ts`
+reports a lexical escape as `config.path_escape` and a name that does not end in `.svg` or `.png` as
+`browser.logo_invalid`; the resolver (`resolvedLogo`) reports a missing file, a directory, and a file without the PNG
+signature or an `<svg` element as `browser.logo_invalid`, and a link that leaves the project as `config.path_escape`.
+It writes the normalised project path, or `"app-icon"` without the key. No step packages the file yet.
 
 ## User-agent brand (`[browser.user_agent]`)
 
@@ -104,7 +111,7 @@ profile opens (`packages/core/docs/conventions.md`, decision 21).
 
 `bdk.resolved.json` has the shape of configuration.md section 7. For the sections whose keys are not
 accepted, the resolver writes the documented default, so the file's shape does not change when they are:
-`browser.logo = "app-icon"`, `services.credentials`, `services.leak_check`,
+`services.credentials`, `services.leak_check`,
 `settings_defaults = {}`, `diagnostics`, `chromium_features`. `search` is omitted
 because no default engine exists.
 

@@ -56,6 +56,10 @@
           "pattern": "^[a-z][a-z0-9+.-]*$",
           "description": "The branded internal URL scheme, for example cove for cove://settings. Lower case, matches [a-z][a-z0-9+.-]*, not a reserved scheme. Set it explicitly: a scheme derived from the name changes when the name does."
         },
+        "logo": {
+          "$ref": "#/$defs/pathString",
+          "description": "An SVG or PNG file in the project, shown wherever Chromium's own pages and dialogs show a product logo. Defaults to the application icon."
+        },
         "user_agent": {
           "type": "object",
           "description": "The product's brand in the Sec-CH-UA client hints, beside Chromium. The User-Agent header keeps Chromium's reduced form.",

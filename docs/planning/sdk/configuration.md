@@ -39,11 +39,11 @@ Each table lists the key, its type, its default, its status and what it does.
 |---|---|---|---|---|
 | `name` | string | required | Plan | Display name. Used in default-presenter text and as the fallback for the identifiers below. |
 | `internal_scheme` | string | derived from `name` | Plan | The branded internal URL scheme. Lower case, matches `[a-z][a-z0-9+.-]*`. Set it explicitly: a derived scheme changes when the name does. |
-| `logo` | path | The application icon | Added (S13) | An SVG or PNG shown wherever Chromium's own pages and dialogs show a product logo. See 3.1.1. |
+| `logo` | path | The application icon | Accepted (S13, 2026-11-30); engine part pending | An SVG or PNG shown wherever Chromium's own pages and dialogs show a product logo. See 3.1.1. |
 
 Validation: the scheme must not be empty after derivation, must not be a reserved name (`http`, `https`, `file`, `chrome`, `chrome-untrusted`, `chrome-extension`, `devtools`, `about`, `blob`, `data`, `javascript`, `view-source`, `ws`, `wss`, `ftp`, `mailto`, `tel`, and the rest of the list fixed in T-CFG-01), and must not collide with a URL scheme the application declares in `Info.plist` for another purpose.
 
-#### 3.1.1 Branding beyond the name (Added, S13)
+#### 3.1.1 Branding beyond the name (Accepted, S13, 2026-11-30; the logo's packaging and engine part pending)
 
 `bdk.toml` holds the name, the scheme, the user-agent brand and the storage identifiers. The rest of a browser's visual identity comes from these places:
 
@@ -59,6 +59,14 @@ Validation: the scheme must not be empty after derivation, must not be a reserve
 | Colours and appearance of default presenters | Chromium's, following the system light or dark setting | Not configurable in v1. Theming is Later ([ui-requests.md](ui-requests.md) section 6). A product that needs its own look uses `custom` mode for that surface. |
 
 There is no icon key in `bdk.toml` on purpose: a second place to declare the application icon could only disagree with Xcode.
+
+`[browser] logo` is accepted since 2026-11-30 in the CLI. It is a project path, checked like every path (`config.path_escape`). A name that does not end in `.svg` or `.png`, a file that does not exist or is not a file, a `.png` without the PNG signature and an `.svg` with no `<svg` element are `browser.logo_invalid`. The resolver writes the normalised project path, or `"app-icon"` when the key is absent, as section 7 shows. The helper names and the alerts helper's name are built (`bdk build sign`, 2026-11-30).
+
+Pending, so the logo has no effect at runtime yet:
+
+- Packaging (CLI): no build step copies the logo into the bundle. As with `[devtools] frontend`, a `bdk build` step is to copy it to a fixed place under `Contents/Resources/BDK/`, so the application's signature covers it and the engine finds it there.
+- Engine: substitute the logo at start (the packaged file, or the application icon for `"app-icon"`) for each resource that carries Chromium's product logo, through the resource bundle's delegate in the `//bdk` overlay, or a patch if no overlay hook can install the delegate early enough; rasterise an SVG where Chromium wants a bitmap; and an engine scenario that loads `about` and checks the image served. Which resources carry the logo at the pin is unverified (the table above, and [README.md](README.md) section 8). It changes the overlay, and so the runtime's source key.
+- The icon on alert-style notifications: `bdk build sign` does not copy the application icon into the alerts helper yet.
 
 #### `[browser.user_agent]` (Accepted, S5, 2026-11-30; the engine part pending)
 

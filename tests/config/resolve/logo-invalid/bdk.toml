@@ -1,0 +1,5 @@
+# A file named .png that is not a PNG image.
+[browser]
+name = "Cove"
+internal_scheme = "cove"
+logo = "Resources/logo.png"

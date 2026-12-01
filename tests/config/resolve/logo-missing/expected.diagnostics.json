@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "browser.logo_invalid",
+      "severity": "error",
+      "message": "\"browser.logo\" points at \"Resources/logo.svg\", which does not exist.",
+      "file": "bdk.toml",
+      "line": 4
+    }
+  ]
+}

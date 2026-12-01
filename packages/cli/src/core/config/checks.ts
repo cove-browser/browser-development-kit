@@ -65,6 +65,9 @@ const RESERVED_SCHEMES: ReadonlySet<string> = new Set([
 
 const SCHEME = /^[a-z][a-z0-9+.-]*$/;
 
+/** The file names [browser] logo may have. */
+const LOGO_FILE = /\.(svg|png)$/i;
+
 export function isReservedScheme(scheme: string): boolean {
   return RESERVED_SCHEMES.has(scheme);
 }
@@ -133,6 +136,7 @@ function checkPath(value: unknown, path: KeyPath, reporter: Reporter): void {
 }
 
 function checkPaths(doc: Record<string, unknown>, reporter: Reporter): void {
+  checkPath(table(doc, "browser").logo, ["browser", "logo"], reporter);
   checkPath(table(doc, "pages").directory, ["pages", "directory"], reporter);
   checkPath(table(doc, "automation").directory, ["automation", "directory"], reporter);
   checkPath(table(doc, "devtools").overlay, ["devtools", "overlay"], reporter);
@@ -223,6 +227,20 @@ function checkScheme(doc: Record<string, unknown>, reporter: Reporter): void {
         "Set browser.internal_scheme explicitly.",
       );
     }
+  }
+}
+
+/** [browser] logo (configuration.md 3.1.1): an SVG or PNG file, by its name. The file is checked by the resolver. */
+function checkLogo(doc: Record<string, unknown>, reporter: Reporter): void {
+  const logo = table(doc, "browser").logo;
+  if (typeof logo !== "string" || logo === "" || pathProblem(logo)) return;
+  if (!LOGO_FILE.test(logo)) {
+    reporter.error(
+      "browser.logo_invalid",
+      `"browser.logo" is "${logo}", which is not an SVG or PNG file.`,
+      ["browser", "logo"],
+      "Use an .svg or .png file inside the project, or remove the key to show the application icon.",
+    );
   }
 }
 
@@ -396,6 +414,7 @@ export function checkDocument(doc: Record<string, unknown>, reporter: Reporter):
   checkPaths(doc, reporter);
   checkChromium(doc, reporter);
   checkScheme(doc, reporter);
+  checkLogo(doc, reporter);
   checkUserAgent(doc, reporter);
   checkPages(doc, reporter);
   checkSearch(doc, reporter);

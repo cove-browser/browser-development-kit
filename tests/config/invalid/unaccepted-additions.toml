@@ -1,7 +1,6 @@
 # Keys that configuration.md lists as Added or Conditional are not accepted yet.
 [browser]
 name = "Cove"
-logo = "Resources/logo.svg"
 
 [settings.defaults]
 "security.httpsOnly" = true

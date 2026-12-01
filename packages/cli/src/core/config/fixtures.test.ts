@@ -75,6 +75,7 @@ describe("invalid fixtures", () => {
       "config.source_only",
       "config.denied_switch",
       "browser.scheme_invalid",
+      "browser.logo_invalid",
       "pages.alias_collision",
       "pages.alias_chain",
       "pages.reserved",

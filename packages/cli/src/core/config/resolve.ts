@@ -192,6 +192,51 @@ function bundledExtensions(
   return sortedObject(Object.fromEntries(out));
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/**
+ * [browser] logo (configuration.md 3.1.1): the project path of an SVG or PNG file, or "app-icon"
+ * for the application icon. The document check has seen the name; this checks the file.
+ */
+function resolvedLogo(projectDir: string, logo: unknown, reporter: Reporter): string {
+  if (typeof logo !== "string") return "app-icon";
+  const path = normaliseProjectPath(logo);
+  const file = join(projectDir, path);
+  const key = ["browser", "logo"];
+  const fix =
+    "Point it at an .svg or .png file inside the project, or remove the key to show the application icon.";
+  if (!existsSync(file) || !statSync(file).isFile()) {
+    reporter.error(
+      "browser.logo_invalid",
+      `"browser.logo" points at "${path}", which ${existsSync(file) ? "is not a file" : "does not exist"}.`,
+      key,
+      fix,
+    );
+  } else if (!isInsideProject(projectDir, file)) {
+    reporter.error(
+      "config.path_escape",
+      `"browser.logo" resolves to a place outside the project: "${path}".`,
+      key,
+      "Remove the link, or copy the logo into the project.",
+    );
+  } else {
+    const png = /\.png$/i.test(path);
+    const bytes = readFileSync(file);
+    const image = png
+      ? bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)
+      : /<svg[\s>]/.test(bytes.toString("utf8"));
+    if (!image) {
+      reporter.error(
+        "browser.logo_invalid",
+        `"browser.logo" points at "${path}", which is not ${png ? "a PNG" : "an SVG"} image.`,
+        key,
+        fix,
+      );
+    }
+  }
+  return path;
+}
+
 function sortedObject<T>(value: Record<string, T>): Record<string, T> {
   return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
@@ -360,6 +405,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
   const phones = table(services, "webauthn").phones === true;
   checkBundleFacts(bundleFacts, scheme, input.schemeKey, phones, reporter);
   const bundled = bundledExtensions(projectDir, table(extensions, "bundled"), reporter);
+  const logo = resolvedLogo(projectDir, browser.logo, reporter);
 
   const routeTable = buildRouteTable(
     { projectDir, pages, extensionsEnabled: pick(extensions.enabled, true) },
@@ -396,7 +442,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
     browser: {
       name,
       internal_scheme: scheme,
-      logo: "app-icon",
+      logo,
       user_agent: {
         ...optional(userAgent, "brand"),
         ...(typeof brandVersion === "string" ? { brand_version: brandVersion } : {}),
