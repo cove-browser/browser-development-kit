@@ -593,6 +593,24 @@ since the third (2.28): the growth was the engine harness, not a leak of BDK's o
 | Pointer and keyboard lock (T-UIR-15) | A BDK page is its own `WebContentsDelegate`, so Chromium's exclusive-access manager never saw its locks and the defaults refused them. The page delegate applies Chrome's rules (a gesture for a pointer lock unless the page unlocked it, a cooldown after Escape, keyboard lock only in fullscreen) and raises the `exclusive_access` notice; BDK keeps Escape. |
 | Geolocation after another runtime (T-PRV-04) | Chromium's geolocation provider caches a refusal whenever it is told a system permission other than allowed, an undetermined one included, and keeps it until the last page stops or the status goes from denied to allowed. BDK's permission source reports only changes, and passes through denied when the application's provider takes over. |
 
+### 2.29 Configuration keys for Cove: S2, S5, S13 and `[pages] diagnostics` (2026-11-30)
+
+The product owner accepted four `bdk.toml` keys that [sdk/configuration.md](sdk/configuration.md) marked Added, so
+that Cove can write them. The CLI accepts, checks and resolves each one; where a key needs engine work, only the CLI
+part is built and the rest is recorded as pending in configuration.md. Nothing under `chromium/` or `packages/core/`
+changed, so the runtime's source key did not.
+
+| Key | Status | Has effect at runtime |
+|---|---|---|
+| `[storage] directory`, `keychain_item` (S2, configuration.md 3.2) | Accepted and built. `bdk init` writes both explicitly, so the init row of 2.26 no longer applies to them. | Yes, on the engine, which has read both since T-PKG-02 |
+| `[pages] diagnostics` (configuration.md 3.5) | Accepted and built: `"disabled"` writes each diagnostic route with no other entry as a disabled route | Yes, on both runtimes, through the route table |
+| `[browser.user_agent] brand`, `brand_version` (S5, configuration.md 3.1) | Accepted in the CLI; the engine part is pending | No: `Sec-CH-UA` stays Chromium's list until the engine adds the brand |
+| `[browser] logo` (S13, configuration.md 3.1.1) | Accepted in the CLI; packaging the file and the engine's substitution are pending, as is the alerts-helper icon | No: built-in pages keep Chromium's logo |
+
+Changed: [sdk/configuration.md](sdk/configuration.md) 3.1, 3.1.1, 3.2, 3.5 and section 9's decisions,
+[sdk/README.md](sdk/README.md) section 6 (S2, S5, S13), [sdk/production-browser.md](sdk/production-browser.md) 2.8 and
+[sdk/cli.md](sdk/cli.md) 4.5.
+
 ## 3. Tasks and workflows
 
 | Task | Change |
