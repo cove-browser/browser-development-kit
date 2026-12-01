@@ -31,11 +31,15 @@ BDK_EXPORT bdk_status_t bdk_window_set_anchor_provider(bdk_window_t, bdk_anchor_
 
 /* A request that targets the window rather than a page, from an extension (windows.update) or a
    page: request_json is {"kind": "setFrame" | "activate" | "minimize" | "zoom" |
-   "enterFullscreen" | "exitFullscreen" | "close", "frame"?: {"x","y","width","height"} (setFrame,
-   screen coordinates), "initiator"?: {"extensionId"}}. BDK_UI_USE_DEFAULT (and no handler) applies
-   it to the native window; BDK_UI_REJECT and BDK_UI_HANDLED leave it to the application, and the
-   extension's call resolves with the window as it then is. Called later, never from inside a BDK
-   call. */
+   "enterFullscreen" | "exitFullscreen" | "close" | "activatePage", "frame"?:
+   {"x","y","width","height"} (setFrame, screen coordinates), "contents"?: a page's handle as a
+   decimal string (activatePage), "initiator"?: {"extensionId"}}. BDK_UI_USE_DEFAULT (and no
+   handler) applies it to the native window; BDK_UI_REJECT and BDK_UI_HANDLED leave it to the
+   application, and the extension's call resolves with the window as it then is. "activatePage" is
+   an extension making one of the window's pages its active tab (tabs.update({active}),
+   tabs.highlight): an application that shows and focuses the page answers BDK_UI_HANDLED; BDK
+   cannot rearrange an application's views, so BDK_UI_USE_DEFAULT (and no handler) makes the page
+   the window shows its active tab again. Called later, never from inside a BDK call. */
 typedef bdk_ui_response_t (*bdk_window_request_cb)(void* context, bdk_window_t window,
                                                    bdk_string_t request_json);
 BDK_EXPORT bdk_status_t bdk_window_set_request_handler(bdk_window_t, bdk_window_request_cb,

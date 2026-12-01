@@ -120,6 +120,7 @@ struct BackendData {
 
 struct Profile {
     std::string id, name;
+    std::string parent; /* a private child (bdk_profile_open_private_child): its parent's id */
     bool ephemeral = false;
     bool open = false;
     bdk_handle_t handle = 0;
@@ -391,8 +392,10 @@ class Backend {
     /* Profiles. The core keeps the list and the names; the backend keeps what is on disk. */
     virtual void ProfilesChanged(Runtime& rt) = 0;
     virtual void OpenProfile(Runtime& rt, const std::shared_ptr<Profile>& profile, Done done) = 0;
+    /* `parent` is the open persistent profile a private child belongs to, or null for a
+       private profile with none. */
     virtual bdk_status_t OpenPrivateProfile(Runtime& rt, const std::shared_ptr<Profile>& profile,
-                                            bdk_error_t* out_error) = 0;
+                                            const Profile* parent, bdk_error_t* out_error) = 0;
     /* After the profile's contents are destroyed. */
     virtual void CloseProfile(Runtime& rt, Profile& profile) = 0;
     virtual void DeleteProfile(Runtime& rt, const Profile& profile, Done done) = 0;

@@ -19,6 +19,11 @@ std::shared_ptr<Contents> contents_of(bdk_contents_t h) {
 }
 
 void close_profile(const std::shared_ptr<Runtime>& rt, const std::shared_ptr<Profile>& p) {
+    /* A private child lives inside its parent: it goes first. */
+    for (auto& child : std::vector<std::shared_ptr<Profile>>(rt->profiles)) {
+        if (child->open && !child->parent.empty() && child->parent == p->id)
+            close_profile(rt, child);
+    }
     for (auto& c : std::vector<std::shared_ptr<Contents>>(rt->contents)) {
         if (c->profile == p)
             destroy_contents(rt, c);
@@ -110,7 +115,8 @@ namespace {
 
 std::string profile_json(const Profile& p) {
     return "{\"id\":\"" + json_escape(p.id) + "\",\"name\":\"" + json_escape(p.name) +
-           "\",\"kind\":\"" + (p.ephemeral ? "ephemeral" : "persistent") + "\",\"parent\":null}";
+           "\",\"kind\":\"" + (p.ephemeral ? "ephemeral" : "persistent") + "\",\"parent\":" +
+           (p.parent.empty() ? std::string("null") : "\"" + json_escape(p.parent) + "\"") + "}";
 }
 
 bool name_taken(const Runtime& rt, const std::string& name, const Profile* except) {
@@ -291,6 +297,30 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t h, bdk_string_t id, bdk_pro
     return call->handle;
 }
 
+namespace {
+
+/* Opens an ephemeral profile, a private child of `parent` when there is one. */
+bdk_status_t open_private(const std::shared_ptr<Runtime>& rt, const Profile* parent,
+                          bdk_profile_t* out, bdk_error_t* err) {
+    auto p = std::make_shared<Profile>();
+    p->id = "ephemeral:" + std::to_string(rt->next_id++);
+    p->name = "Private";
+    p->ephemeral = true;
+    if (parent)
+        p->parent = parent->id;
+    if (bdk_status_t s = backend().OpenPrivateProfile(*rt, p, parent, err))
+        return s;
+    p->open = true;
+    p->handle = table_make(T_PROFILE, p);
+    rt->profiles.push_back(p);
+    *out = p->handle;
+    emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
+                       "{\"id\":\"" + json_escape(p->id) + "\"}");
+    return BDK_OK;
+}
+
+} // namespace
+
 BDK_EXPORT bdk_status_t bdk_profile_open_private(bdk_runtime_t h, bdk_profile_t* out,
                                                  bdk_error_t* err) {
     clear_out(err);
@@ -301,19 +331,24 @@ BDK_EXPORT bdk_status_t bdk_profile_open_private(bdk_runtime_t h, bdk_profile_t*
         return BDK_ERR_STALE_HANDLE;
     if (!out)
         return BDK_ERR_INVALID_ARGUMENT;
-    auto p = std::make_shared<Profile>();
-    p->id = "ephemeral:" + std::to_string(rt->next_id++);
-    p->name = "Private";
-    p->ephemeral = true;
-    if (bdk_status_t s = backend().OpenPrivateProfile(*rt, p, err))
+    return open_private(rt, nullptr, out, err);
+}
+
+BDK_EXPORT bdk_status_t bdk_profile_open_private_child(bdk_profile_t h, bdk_profile_t* out,
+                                                       bdk_error_t* err) {
+    clear_out(err);
+    if (bdk_status_t s = check_thread())
         return s;
-    p->open = true;
-    p->handle = table_make(T_PROFILE, p);
-    rt->profiles.push_back(p);
-    *out = p->handle;
-    emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
-                       "{\"id\":\"" + json_escape(p->id) + "\"}");
-    return BDK_OK;
+    auto parent = get<Profile>(h, T_PROFILE);
+    auto rt = current_runtime();
+    if (!parent || !rt)
+        return BDK_ERR_STALE_HANDLE;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    if (parent->ephemeral)
+        return fail(err, BDK_DOMAIN_PROFILE, "isPrivate",
+                    "a private profile has no private children");
+    return open_private(rt, parent.get(), out, err);
 }
 
 BDK_EXPORT bdk_status_t bdk_profile_close(bdk_profile_t h, bdk_error_t* err) {

@@ -34,6 +34,15 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t, bdk_string_t profile_id,
 BDK_EXPORT bdk_status_t bdk_profile_open_private(bdk_runtime_t, bdk_profile_t* out_profile,
                                                  bdk_error_t*);
 
+/* Opens an ephemeral profile that is a private child of an open persistent profile. It starts
+   with no cookies or site data and keeps none, as bdk_profile_open_private's does, and it runs
+   the parent's extensions that are allowed in private (extensions.setAllowedInPrivate), which a
+   profile with no parent cannot. Its info reads "parent": the parent's identifier. Closing the
+   parent closes its private children first. Fails with profile.isPrivate for an ephemeral
+   parent. Released by bdk_profile_close. */
+BDK_EXPORT bdk_status_t bdk_profile_open_private_child(bdk_profile_t parent,
+                                                       bdk_profile_t* out_profile, bdk_error_t*);
+
 /* Closes the profile and its contents, and releases the handle. */
 BDK_EXPORT bdk_status_t bdk_profile_close(bdk_profile_t, bdk_error_t*);
 

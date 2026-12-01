@@ -55,6 +55,9 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
    after the result callback succeeds) because the result callback carries only JSON. `bdk_profile_close` releases
    it. One open handle per profile (`profile.inUse`).
 5. Ephemeral profiles: `bdk_profile_open_private`, id `ephemeral:N`, never listed, gone after close.
+   `bdk_profile_open_private_child` opens one as a private child of an open persistent profile: its info's `parent`
+   is that profile's id (null otherwise), the backend is told the parent (`OpenPrivateProfile`), and closing the
+   parent closes its children first. An ephemeral parent is refused (`profile.isPrivate`).
 6. `bdk_contents_state_t` strings are borrowed until the next `bdk_contents_state` call on that contents. Its
    `audio` and `capture` are flag words (`BDK_AUDIO_*`); no capture flags are defined.
 7. Callback types c-abi.md names without a signature: `bdk_runtime_event_cb`, `bdk_event_cb`, `bdk_key_reserve_cb`,
@@ -318,8 +321,9 @@ where it was silent (2026-11-20):
    `EngineFacts`, permissions for APIs BDK lacks, surfaces the configuration disables, `update_url` against
    `update_urls`). A blocking finding refuses the install or update unless `install_policy = "allow_all"`, which
    shows the findings in the prompt instead (`install_refused`). Since T-EXT-14 (2026-11-25) it also reads
-   `developer_mode` (`"off"` refuses unpacked directories in `source_refusal`; `"user"` behaves as `"on"` until the
-   setting `extensions.developerMode` exists), `[extensions.install] blocklist` (`blocklisted`: refused from every
+   `developer_mode` (`"off"` refuses unpacked directories in `source_refusal`; with `"user"` the engine follows the
+   profile's setting `extensions.developerMode`, which starts on, and refuses a write to it under `"on"` or `"off"`
+   with `extension.developerModeFixed`), `[extensions.install] blocklist` (`blocklisted`: refused from every
    source with `extension.blocklisted`, which `allow_all` does not override) and `[extensions.bundled]` (each
    `{path, required}`, with `path` relative to the bundle's `Contents/Resources`, `bundled_directory`). The stub loads
    bundled extensions, with no prompt, the first time a persistent profile's extensions are asked for, refuses to

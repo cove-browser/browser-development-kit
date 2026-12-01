@@ -633,7 +633,7 @@ class StubBackend final : public Backend {
         post([done] { done("", ""); });
     }
 
-    bdk_status_t OpenPrivateProfile(Runtime&, const std::shared_ptr<Profile>&,
+    bdk_status_t OpenPrivateProfile(Runtime&, const std::shared_ptr<Profile>&, const Profile*,
                                     bdk_error_t*) override {
         return BDK_OK;
     }
