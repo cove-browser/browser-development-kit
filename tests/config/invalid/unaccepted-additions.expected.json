@@ -20,13 +20,6 @@
       "message": "Unknown key \"services.credentials\".",
       "file": "bdk.toml",
       "line": 11
-    },
-    {
-      "code": "config.unknown_key",
-      "severity": "error",
-      "message": "Unknown key \"pages.diagnostics\".",
-      "file": "bdk.toml",
-      "line": 15
     }
   ]
 }

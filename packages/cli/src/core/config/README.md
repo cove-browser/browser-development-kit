@@ -46,7 +46,6 @@ validator rejects them with the ordinary `config.unknown_key` error.
 | Keys | Status |
 |---|---|
 | `[chromium.features]` | Added (S9) |
-| `[pages] diagnostics` | Added, no S number |
 | `[services.credentials]` | Added (S14) |
 | `[services.leak_check]` | Added (S16) |
 | `[services.components]` | Conditional (D5) |
@@ -74,6 +73,13 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 `web_apps.push_unconfigured` and the warning `services.push_google` (`checkWebAppsAndPush` in `resolve.ts`, which
 `index.ts` exports so that `bdk doctor` can list the same findings). A push provider outside the enum is
 `services.provider_unknown`, as for the other providers.
+
+## Diagnostic pages (`[pages] diagnostics`)
+
+`[pages] diagnostics` (configuration.md 3.5, accepted 2026-11-30) is `"chromium"` (the default) or `"disabled"`. With
+`"disabled"`, `buildRouteTable` in `pages.ts` writes `{"mode": "disabled"}` for each route in `DIAGNOSTIC_ROUTES` that
+has no entry from `[pages.overrides]` or a page directory. Nothing else is written: the runtime core blocks a
+disabled route on both runtimes.
 
 ## Logo (`[browser] logo`)
 

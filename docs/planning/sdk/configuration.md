@@ -171,7 +171,9 @@ The list is maintained with the Google-removal audit list (T-PRV-07) and checked
 |---|---|---|---|---|
 | `auto_discover` | boolean | `true` | Plan | Treat each directory under `directory` that has an `index.html` as a page. |
 | `directory` | string | `"Pages"` | Plan | Where bundled pages live. |
-| `diagnostics` | `"chromium"` or `"disabled"` | `"chromium"` | Added | One switch for the diagnostic built-ins in section 4.2, so a product can turn them all off without listing each. An entry under `[pages.overrides]` still wins for a single route. |
+| `diagnostics` | `"chromium"` or `"disabled"` | `"chromium"` | Accepted (2026-11-30) | One switch for the diagnostic built-ins in section 4.2, so a product can turn them all off without listing each. An entry under `[pages.overrides]` still wins for a single route. |
+
+`diagnostics` is accepted since 2026-11-30. Decided where this section was silent: the switch governs the built-in pages only, so a page directory with a diagnostic route's name wins as an override does, and the resolved file has no `pages` key. With `"disabled"`, the resolver writes `{"mode": "disabled"}` in `routes` for each diagnostic route that has no other entry, as it does for `extensions` when extensions are off. The runtime core already blocks a disabled route by its branded URL and by its `chrome://` URL, on the stub and on the engine, so the switch takes effect with no engine change. The routes are the diagnostic routes BDK lists at the pin (`DIAGNOSTIC_ROUTES` in `packages/cli/src/core/config/routes.ts`, the same as `kBuiltins` in `packages/core/runtime/routes.cc`); a Chromium host that is not a route is never served to a BDK page with either value.
 
 #### `[pages.overrides]`
 
@@ -733,7 +735,7 @@ Dated 2026-11-18. The documents were silent on these points; the schema and reso
 - Collisions between aliases and pages cover discovered pages, overrides and the standard and diagnostic routes. An alias of an alias, including itself or a cycle, is `pages.alias_chain` on each alias that points at an alias.
 - A capability grant for an alias, a built-in route, a `native` or `disabled` route, or a route that does not exist is `pages.capability_target`. A capability on a `contents.`, `automation.` or `devtools.` prefix, or one the services.md table marks as not granted to pages (`cookies.values`), is `pages.capability_denied`.
 - `app.<segments>` capabilities are accepted by shape; whether the application declares them is not checked by the CLI step.
-- A route table lists discovered pages and `[pages.overrides]` entries only, as in section 7. With `[extensions] enabled = false` and no entry for `extensions`, the route is written as `disabled`.
+- A route table lists discovered pages and `[pages.overrides]` entries only, as in section 7. With `[extensions] enabled = false` and no entry for `extensions`, the route is written as `disabled`, and so is each diagnostic route with no entry when `[pages] diagnostics = "disabled"` (2026-11-30).
 - Digests are SHA-256 of the files in the source directory (path, size and content in sorted path order) and of the script file. `config_digest` is the SHA-256 of the resolved file without that key.
 - `bdk_version` comes from the caller; `Info.plist` checks run only for the facts passed in. A scheme declared in `CFBundleURLTypes` is `browser.scheme_conflict`; a `NSPrincipalClass` other than `BDKApplication` is a warning because a subclass cannot be recognised from the plist.
 - The deny list in 3.4.1 is implemented as name patterns in `denylist.ts`; it applies to `gn_args` keys and to switch-like values.

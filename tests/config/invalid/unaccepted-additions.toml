@@ -10,6 +10,3 @@ crash_reports = "local"
 
 [services.credentials]
 provider = "app"
-
-[pages]
-diagnostics = "disabled"

@@ -161,6 +161,11 @@
           "default": "Pages",
           "description": "Where bundled pages live."
         },
+        "diagnostics": {
+          "enum": ["chromium", "disabled"],
+          "default": "chromium",
+          "description": "Whether Chromium's diagnostic pages (gpu, net-internals, inspect and the rest of configuration.md 4.2) are served. disabled blocks each one that no [pages.overrides] entry or page directory names."
+        },
         "overrides": {
           "type": "object",
           "description": "One line per logical route: route = mode. chromium serves the built-in page, native delivers the navigation to a Swift handler, disabled blocks it, and a path serves the bundled page at that path.",

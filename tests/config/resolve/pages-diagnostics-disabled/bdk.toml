@@ -1,0 +1,12 @@
+# Every diagnostic built-in is disabled except gpu, which an override keeps, net-internals,
+# which goes to Swift, and inspect, which a page directory replaces.
+[browser]
+name = "Cove"
+internal_scheme = "cove"
+
+[pages]
+diagnostics = "disabled"
+
+[pages.overrides]
+gpu = "chromium"
+net-internals = "native"
