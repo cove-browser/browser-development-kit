@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"storage.directory\" has an invalid value: \"..\". Write one directory name, without slashes, such as \"Cove\".",
+      "file": "bdk.toml",
+      "line": 5
+    }
+  ]
+}

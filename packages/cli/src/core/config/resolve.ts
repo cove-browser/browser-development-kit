@@ -346,6 +346,7 @@ export interface AssembleInput {
 export function assemble(input: AssembleInput): Record<string, unknown> | undefined {
   const { doc, projectDir, schema, bundleFacts, reporter } = input;
   const browser = table(doc, "browser");
+  const storage = table(doc, "storage");
   const pages = table(doc, "pages");
   const ui = table(doc, "ui");
   const extensions = table(doc, "extensions");
@@ -394,7 +395,10 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
       logo: "app-icon",
       user_agent: typeof brandVersion === "string" ? { brand_version: brandVersion } : {},
     },
-    storage: { directory: name, keychain_item: `${name} Safe Storage` },
+    storage: {
+      directory: pick(storage.directory, name),
+      keychain_item: pick(storage.keychain_item, `${name} Safe Storage`),
+    },
     runtime: {
       mode: pick(table(doc, "runtime").mode, "prebuilt"),
       downgrade: pick(table(doc, "runtime").downgrade, "refuse"),

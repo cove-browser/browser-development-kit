@@ -163,6 +163,10 @@ describe("bdk init: a generated application for every combination of choices", (
     const routes = (body.routes ?? {}) as Record<string, { mode: string; capabilities?: string[] }>;
     expect((body.runtime as { mode: string }).mode).toBe(c.runtime);
     expect((body.browser as { internal_scheme: string }).internal_scheme).toBe("covebrowser");
+    expect(body.storage).toEqual({
+      directory: "Cove Browser",
+      keychain_item: "Cove Browser Safe Storage",
+    });
     for (const starter of STARTER_PAGES) {
       if (c.pages === "none") {
         expect(routes[starter]?.mode).not.toBe("bundled");

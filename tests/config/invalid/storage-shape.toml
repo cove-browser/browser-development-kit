@@ -1,0 +1,7 @@
+[browser]
+name = "Cove"
+
+[storage]
+directory = "Cove/Profiles"
+keychain_item = ""
+location = "Cove"

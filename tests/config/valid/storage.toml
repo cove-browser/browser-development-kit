@@ -1,0 +1,6 @@
+[browser]
+name = "Cove Beta"
+
+[storage]
+directory = "Cove"
+keychain_item = "Cove Safe Storage"

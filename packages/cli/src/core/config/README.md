@@ -47,7 +47,6 @@ validator rejects them with the ordinary `config.unknown_key` error.
 |---|---|
 | `[browser] logo` | Added (S13) |
 | `[browser.user_agent]` | Added (S5) |
-| `[storage]` | Added (S2) |
 | `[chromium.features]` | Added (S9) |
 | `[pages] diagnostics` | Added, no S number |
 | `[services.credentials]` | Added (S14) |
@@ -78,6 +77,13 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 `index.ts` exports so that `bdk doctor` can list the same findings). A push provider outside the enum is
 `services.provider_unknown`, as for the other providers.
 
+## Storage identifiers (`[storage]`)
+
+`[storage]` (configuration.md 3.2, S2, accepted 2026-11-30) is in the schema. `directory` is one name (no `/` or
+`\`, not `.` or `..`) and `keychain_item` is not empty; a value that is not is `config.type`. The resolver always
+writes `storage`, each key defaulting from `[browser] name` (`<name>` and `<name> Safe Storage`). `bdk init` writes
+both explicitly.
+
 ## Search engines (`[search]`)
 
 `[search]` (configuration.md 3.9) is in the schema: `default` and `engines` are required once the table exists, each
@@ -91,7 +97,7 @@ profile opens (`packages/core/docs/conventions.md`, decision 21).
 
 `bdk.resolved.json` has the shape of configuration.md section 7. For the sections whose keys are not
 accepted, the resolver writes the documented default, so the file's shape does not change when they are:
-`browser.logo = "app-icon"`, `storage` from the name, `services.credentials`, `services.leak_check`,
+`browser.logo = "app-icon"`, `services.credentials`, `services.leak_check`,
 `settings_defaults = {}`, `diagnostics`, `chromium_features`. `browser.user_agent`
 holds `brand_version` from `CFBundleShortVersionString` when `bundleFacts` has it. `search` is omitted
 because no default engine exists.

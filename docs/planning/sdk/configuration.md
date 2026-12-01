@@ -69,7 +69,7 @@ There is no icon key in `bdk.toml` on purpose: a second place to declare the app
 
 The `User-Agent` header keeps Chromium's reduced, Chrome-compatible form, because sites depend on it. BDK never adds a "Google Chrome" brand. A per-page override is a Swift call, not configuration.
 
-### 3.2 `[storage]` (Added, S2)
+### 3.2 `[storage]` (Accepted, S2, 2026-11-30)
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -77,6 +77,8 @@ The `User-Agent` header keeps Chromium's reduced, Chrome-compatible form, becaus
 | `keychain_item` | string | `"<name> Safe Storage"` | The Keychain item that holds the key protecting cookies and passwords. |
 
 Set both explicitly before the first public release and never change them. They exist so that renaming the browser does not orphan user data.
+
+Accepted since 2026-11-30. `directory` is one name: no `/` or `\`, and not `.` or `..` (`config.type`); `keychain_item` must not be empty. The resolver writes both, defaulted from `name` as above, and `bdk init` writes them explicitly. Both have effect on the Chromium engine today: it has read them from `bdk.resolved.json` at start since T-PKG-02 (`chromium/bdk/engine/identity.cc`), opening the data directory `~/Library/Application Support/<directory>` unless a launch option names another, and naming the Keychain item that Chromium's OS crypt uses. The stub keeps no data directory and no Keychain item, so it ignores both.
 
 ### 3.3 `[runtime]`
 

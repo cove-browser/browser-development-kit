@@ -8,6 +8,7 @@
   "required": ["browser"],
   "properties": {
     "browser": { "$ref": "#/$defs/browser" },
+    "storage": { "$ref": "#/$defs/storage" },
     "runtime": { "$ref": "#/$defs/runtime" },
     "chromium": { "$ref": "#/$defs/chromium" },
     "pages": { "$ref": "#/$defs/pages" },
@@ -54,6 +55,23 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9+.-]*$",
           "description": "The branded internal URL scheme, for example cove for cove://settings. Lower case, matches [a-z][a-z0-9+.-]*, not a reserved scheme. Set it explicitly: a scheme derived from the name changes when the name does."
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "description": "Identifiers of the browser's data, separate from the display name so that renaming the browser does not orphan its profiles and stored passwords. Set both before the first public release and never change them.",
+      "additionalProperties": false,
+      "properties": {
+        "directory": {
+          "type": "string",
+          "pattern": "^(?!\\.\\.?$)[^/\\\\\\u0000]+$",
+          "description": "The directory under ~/Library/Application Support that holds the profiles and local state: one name, without slashes. Defaults to browser.name."
+        },
+        "keychain_item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The Keychain item that holds the key protecting cookies and passwords. Defaults to \"<browser.name> Safe Storage\"."
         }
       }
     },
