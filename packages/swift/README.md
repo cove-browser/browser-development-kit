@@ -341,8 +341,15 @@ so a test can start a load and act on it (supersede it, stop it) before the stub
 ## Differences from swift-api.md
 
 * Calls that are asynchronous in the ABI are `async` here: `BDKProfiles.list()` is `async throws`, not synchronous.
-* `BDKProfiles.openPrivate()` opens an ephemeral profile of the runtime. The ABI has no parent profile, so there is
-  no `BDKProfile.openPrivate` and no `.private(parent:)` kind (`Kind` is `.persistent` or `.ephemeral`).
+* `BDKProfiles.openPrivate()` opens an ephemeral profile of the runtime with no parent.
+  `BDKProfile.openPrivate()` opens a private child of a persistent profile (`bdk_profile_open_private_child`): its
+  `parent` is that profile's `id`, it runs the parent's extensions that are allowed in private, and closing the
+  parent closes it. There is no `.private(parent:)` kind (`Kind` is `.persistent` or `.ephemeral`).
+* A window's delegate may receive `WindowRequest.Action.activatePage(_:)`: an extension made one of the window's
+  pages its active tab (`tabs.update({active})`, `tabs.highlight`). The application shows and focuses the page and
+  answers `.handled`; with `.useDefault`, or no delegate, the page the window shows is its active tab again.
+* `NewWindowRequest.Disposition.splitView` is Chromium's split-view click (⌘⌥-click on a link): the new page
+  belongs beside its opener. An application without split view treats it as `.foreground`.
 * `BDKProfile.close()` is synchronous and works for any profile; it also closes the pages in it.
 * Navigation calls `goBack`, `reload` and the like are `throws`, because the ABI can reject them.
 * `BDKWebView.contents` is a weak optional rather than `unowned`, so a view that outlives its page cannot crash.
