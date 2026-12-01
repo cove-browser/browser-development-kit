@@ -237,7 +237,7 @@ Everything that would have made Chromium open a window or a tab.
 ```swift
 public final class NewWindowRequest: BDKUIRequest {
     public let kind: Kind                        // .popup, .newPage, .devTools, .pictureInPicture, .extensionWindow, .application, .webApp
-    public let disposition: Disposition          // .foreground, .background, .newWindow, .popup, .privateWindow
+    public let disposition: Disposition          // .foreground, .background, .newWindow, .popup, .privateWindow, .splitView
     public let targetURL: URL?
     public let opener: BDKWebContents?
     public let features: WindowFeatures          // requested size and position, from window.open

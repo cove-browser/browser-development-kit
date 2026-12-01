@@ -1292,6 +1292,47 @@ static void test_engine_profiles_keep_their_data_apart_and_private_ones_record_n
     CHECK(strstr(cap.json, "\"isPrivate\":true") != NULL);
 }
 
+static void test_engine_a_private_child_is_off_the_record_in_its_parent(void) {
+    t_start_frozen();
+    bdk_profile_t parent = t_new_profile("Private parent");
+    bdk_profile_t child = 0;
+    bdk_error_t err = 0;
+    REQUIRE(bdk_profile_open_private_child(parent, &child, &err) == BDK_OK);
+    t_capture_t cap;
+    svc("profiles.current", "{}", child, &cap);
+    CHECK(strstr(cap.json, "\"isPrivate\":true") != NULL);
+    bdk_contents_t in_parent = t_new_contents(parent);
+    bdk_contents_t in_child = t_new_contents(child);
+    REQUIRE(bdk_contents_load(in_parent, S("https://visited.test/in-parent"), &err) == BDK_OK);
+    REQUIRE(bdk_contents_load(in_child, S("https://visited.test/in-child"), &err) == BDK_OK);
+    /* The parent records its own visit; nobody records the child's. */
+    CHECK(history_has(parent, "visited.test/in-parent"));
+    svc("history.search", "{}", parent, &cap);
+    CHECK(strstr(cap.json, "in-child") == NULL);
+    /* Closing the parent closes the child and its pages first. */
+    CHECK(bdk_profile_close(parent, &err) == BDK_OK);
+    CHECK(bdk_contents_destroy(in_child) == BDK_ERR_STALE_HANDLE);
+}
+
+static void test_engine_extension_developer_mode_is_the_persons_setting(void) {
+    /* [extensions] developer_mode is "user" by default: on until the person turns it off. */
+    t_start_frozen();
+    bdk_profile_t p = t_new_profile("Developer mode");
+    t_capture_t cap;
+    svc("settings.get", "{\"key\":\"extensions.developerMode\"}", p, &cap);
+    CHECK(!cap.has_error && strstr(cap.json, "\"value\":true") != NULL);
+    svc("settings.set", "{\"key\":\"extensions.developerMode\",\"value\":false}", p, &cap);
+    CHECK(!cap.has_error);
+    svc("settings.get", "{\"key\":\"extensions.developerMode\"}", p, &cap);
+    CHECK(strstr(cap.json, "\"value\":false") != NULL);
+    svc("settings.set", "{\"key\":\"extensions.developerMode\",\"value\":\"yes\"}", p, &cap);
+    CHECK(cap.has_error);
+    svc("settings.reset", "{\"key\":\"extensions.developerMode\"}", p, &cap);
+    CHECK(!cap.has_error);
+    svc("settings.get", "{\"key\":\"extensions.developerMode\"}", p, &cap);
+    CHECK(strstr(cap.json, "\"value\":true") != NULL);
+}
+
 static void test_engine_settings_and_permissions_round_trip_to_chromium(void) {
     t_start_frozen();
     bdk_profile_t p = t_new_profile("Settings");
@@ -1511,6 +1552,10 @@ const t_test_t t_engine_tests[] = {
      test_engine_a_download_completes_in_a_profile_whose_manager_came_first},
     {"engine_profiles_keep_their_data_apart_and_private_ones_record_no_history",
      test_engine_profiles_keep_their_data_apart_and_private_ones_record_no_history},
+    {"engine_a_private_child_is_off_the_record_in_its_parent",
+     test_engine_a_private_child_is_off_the_record_in_its_parent},
+    {"engine_extension_developer_mode_is_the_persons_setting",
+     test_engine_extension_developer_mode_is_the_persons_setting},
     {"engine_settings_and_permissions_round_trip_to_chromium",
      test_engine_settings_and_permissions_round_trip_to_chromium},
     {"engine_the_default_browser_status_is_answered",

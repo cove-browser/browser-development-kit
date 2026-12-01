@@ -229,7 +229,7 @@ One line per surface: `surface = "default" | "custom" | "disabled"`. Surface nam
 | `enabled` | boolean | `true` | Plan | The extension system as a whole. `false` removes extension APIs, pages and installation. |
 | `install_policy` | `"reject_known_incompatible"` or `"allow_all"` | `"reject_known_incompatible"` | Plan; the second value is proposed | Whether a manifest that requires a disabled or unsupported surface is refused before installation. With `allow_all` it installs, and unsupported calls still fail explicitly. |
 | `allow_in_private` | `"user"` or `"never"` | `"user"` | Plan (spec: incognito compatibility is open) | Whether the user may allow an extension in private profiles. |
-| `developer_mode` | `"user"`, `"on"` or `"off"` | `"user"` | Accepted (S6, 2026-11-25); built in the schema, resolver, core and engine (T-EXT-14, 2026-11-25) | Whether loading unpacked extensions is a user setting, always on, or unavailable. `"off"` refuses an unpacked directory with `extension.sourceNotAllowed` naming this key. `"user"` behaves as `"on"` until the setting `extensions.developerMode` exists (services.md 7; not built). |
+| `developer_mode` | `"user"`, `"on"` or `"off"` | `"user"` | Accepted (S6, 2026-11-25); built in the schema, resolver, core and engine (T-EXT-14, 2026-11-25) | Whether loading unpacked extensions is a user setting, always on, or unavailable. `"off"` refuses an unpacked directory with `extension.sourceNotAllowed` naming this key. With `"user"` it follows the profile's setting `extensions.developerMode` (services.md 6), which starts on. |
 
 #### `[extensions.install]`
 

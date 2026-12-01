@@ -102,12 +102,21 @@ class HostContext : public TabStripModelObserver {
       const TabStripModelChange& change,
       const TabStripSelectionChange& selection) override;
 
+  // Asks the application for a page Chromium activated without BDK, and
+  // makes `shown` the active tab again unless the application shows the page.
+  void RequestActivation(base::WeakPtr<content::WebContents> shown,
+                         base::WeakPtr<content::WebContents> asked);
+
   raw_ptr<Profile> profile_;
   raw_ptr<const bdkcore::Window> window_;
   // True while a page swaps its own WebContents (Replace), so the observer
   // does not take the swap for Chromium's discard.
   bool replacing_ = false;
+  // True while BDK itself changes the active tab (Activate), so the observer
+  // does not take the change for one an extension asked for.
+  bool activating_ = false;
   base::WeakPtr<BrowserWindowInterface> browser_;
+  base::WeakPtrFactory<HostContext> weak_factory_{this};
 };
 
 // The host contexts of the runtime, and the windows the application has

@@ -487,11 +487,24 @@ class EngineBackend final : public bdkcore::Backend {
   bdk_status_t OpenPrivateProfile(
       Runtime& rt,
       const std::shared_ptr<bdkcore::Profile>& profile,
+      const bdkcore::Profile* parent,
       bdk_error_t* out_error) override {
     // Each private profile is its own off-the-record profile: cookies, cache,
     // storage and permissions are kept apart from every other profile, and
-    // nothing is written to disk.
-    Profile* otr = base_profile_->GetOffTheRecordProfile(
+    // nothing is written to disk. A private child is off the record in its
+    // parent's Chromium profile, so the extensions its person allowed in
+    // private there run in it; one with no parent hangs off the first profile
+    // and sees whatever that profile allows.
+    Profile* original = base_profile_;
+    if (parent) {
+      auto* data = static_cast<EngineProfile*>(parent->data.get());
+      original = data ? data->profile.get() : nullptr;
+    }
+    if (!original) {
+      return bdkcore::fail(out_error, BDK_DOMAIN_PROFILE, "openFailed",
+                           "the parent profile is not open");
+    }
+    Profile* otr = original->GetOffTheRecordProfile(
         Profile::OTRProfileID::CreateUnique("BDK::Private"),
         /*create_if_needed=*/true);
     if (!otr) {

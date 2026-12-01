@@ -19,15 +19,15 @@ build.
 
 Used by: the BDK engine (//bdk/engine) and the Swift SDK.
 ---
- chrome/app/framework.exports | 126 +++++++++++++++++++++++++++++++++++
- chrome/app/framework.order   | 126 +++++++++++++++++++++++++++++++++++
- 2 files changed, 252 insertions(+)
+ chrome/app/framework.exports | 127 +++++++++++++++++++++++++++++++++++
+ chrome/app/framework.order   | 127 +++++++++++++++++++++++++++++++++++
+ 2 files changed, 254 insertions(+)
 
 diff --git a/chrome/app/framework.exports b/chrome/app/framework.exports
-index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..6a503b44d8c722f4a368d1dcbe6fd5856d245b42 100644
+index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..1c211449f0d89d81901ff3f222f678e6f2b168c3 100644
 --- a/chrome/app/framework.exports
 +++ b/chrome/app/framework.exports
-@@ -20,3 +20,129 @@ _ChromeAppModeStart_v8
+@@ -20,3 +20,130 @@ _ChromeAppModeStart_v8
  _ChromeMain
  _ChromeWebAppShortcutCopierMain
  _bdk_overlay_marker
@@ -114,6 +114,7 @@ index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..6a503b44d8c722f4a368d1dcbe6fd585
 +_bdk_profile_info
 +_bdk_profile_open
 +_bdk_profile_open_private
++_bdk_profile_open_private_child
 +_bdk_profile_rename
 +_bdk_profiles_list
 +_bdk_provider_is_cancelled
@@ -158,10 +159,10 @@ index 3ad0d19a0c1debfe3cc7180c8d02a2a7930b7dcd..6a503b44d8c722f4a368d1dcbe6fd585
 +_OBJC_METACLASS_$_BDKApplicationBase
 +_OBJC_CLASS_$_BDKApplicationBase
 diff --git a/chrome/app/framework.order b/chrome/app/framework.order
-index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..602cc323ec8d562e5b5c324ba35fb5038b1d0211 100644
+index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..e868c9033d7616c82cf8d3be0cc381d74775d9ba 100644
 --- a/chrome/app/framework.order
 +++ b/chrome/app/framework.order
-@@ -33,5 +33,131 @@ _ChromeWebAppShortcutCopierMain
+@@ -33,5 +33,132 @@ _ChromeWebAppShortcutCopierMain
  # repository.
  _bdk_overlay_marker
  
@@ -245,6 +246,7 @@ index f7ebdaf6e88cba8b8073c5dd0002da7450ffd5d3..602cc323ec8d562e5b5c324ba35fb503
 +_bdk_profile_info
 +_bdk_profile_open
 +_bdk_profile_open_private
++_bdk_profile_open_private_child
 +_bdk_profile_rename
 +_bdk_profiles_list
 +_bdk_provider_is_cancelled

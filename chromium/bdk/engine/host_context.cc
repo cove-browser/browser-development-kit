@@ -150,6 +150,21 @@ void HostContext::OnTabStripModelChanged(
     }
     return;
   }
+  if (change.type() == TabStripModelChange::kSelectionOnly) {
+    // The active tab changed with no tab added, moved or removed, and BDK did
+    // not do it: an extension's tabs.update({active}) or tabs.highlight.
+    // BDK's active page follows the application's views, so the application
+    // is asked. Never from inside the strip's own notification.
+    if (selection.active_tab_changed() && !activating_ && !is_parking() &&
+        selection.old_contents && selection.new_contents) {
+      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE, base::BindOnce(&HostContext::RequestActivation,
+                                    weak_factory_.GetWeakPtr(),
+                                    selection.old_contents->GetWeakPtr(),
+                                    selection.new_contents->GetWeakPtr()));
+    }
+    return;
+  }
   if (change.type() != TabStripModelChange::kInserted) {
     return;
   }
@@ -185,12 +200,38 @@ void HostContext::Destroy(content::WebContents* contents) {
   }
 }
 
+void HostContext::RequestActivation(base::WeakPtr<content::WebContents> shown,
+                                    base::WeakPtr<content::WebContents> asked) {
+  EngineContents* page =
+      asked ? EngineContents::FromWebContents(asked.get()) : nullptr;
+  BdkBrowserWindow* window = browser_window();
+  // The application may have shown the page meanwhile, or closed either.
+  if (!page || !window || !browser_ || !IsActive(asked.get())) {
+    return;
+  }
+  window->RequestPageActivation(
+      page->handle(), base::BindOnce(
+                          [](base::WeakPtr<HostContext> self,
+                             base::WeakPtr<content::WebContents> shown,
+                             base::WeakPtr<content::WebContents> asked) {
+                            // Left to BDK: the window still shows the other
+                            // page, so that page is its active tab again.
+                            if (self && shown && asked && self->browser_ &&
+                                self->IsActive(asked.get()) &&
+                                self->Contains(shown.get())) {
+                              self->Activate(shown.get());
+                            }
+                          },
+                          weak_factory_.GetWeakPtr(), shown, asked));
+}
+
 void HostContext::Activate(content::WebContents* contents) {
   TabStripModel* strip = browser_->GetTabStripModel();
   const int index = strip->GetIndexOfWebContents(contents);
   if (index == TabStripModel::kNoTab) {
     return;
   }
+  base::AutoReset<bool> own(&activating_, true);
   strip->ActivateTabAt(index);
   if (!is_parking()) {
     BrowserActiveStateManager::From(browser_.get())->DidBecomeActive();

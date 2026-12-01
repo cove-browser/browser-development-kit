@@ -146,6 +146,10 @@ std::string Disposition(WindowOpenDisposition disposition) {
       return "popup";
     case WindowOpenDisposition::kOffTheRecord:
       return "privateWindow";
+    case WindowOpenDisposition::kNewSplitView:
+      // Chromium's own gesture for a link beside the page: the new-tab
+      // modifier with Alt (Command-Option-click on macOS).
+      return "splitView";
     default:
       return "foreground";
   }

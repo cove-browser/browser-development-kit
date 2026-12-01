@@ -442,7 +442,7 @@ Planned keys for the `settings.*` commands, `[settings.defaults]` and `@bdk/inte
 | `media.hardwareAcceleration` | boolean | A | Takes effect at next launch |
 | `performance.memorySaver.mode` | `off`, `moderate`, `balanced`, `maximum` | A | Added (S15). Chromium's Memory Saver: discard pages that have been hidden for a while. `off` by default, as in Chromium. Discarding under critical memory pressure happens in every mode. |
 | `performance.memorySaver.exceptions` | array of site patterns | A | Added (S15). Sites whose pages are never discarded automatically |
-| `extensions.developerMode` | boolean | P | When `[extensions] developer_mode = "user"` |
+| `extensions.developerMode` | boolean | P | When `[extensions] developer_mode = "user"`: whether unpacked extensions load. On until the person turns it off; a write under `"on"` or `"off"` is refused (`extension.developerModeFixed`). Written, engine build pending |
 | `devtools.dock` | enum | P | The user's last dock choice |
 | `app.*` | declared in Swift | P or A | Application settings ([swift-api.md](swift-api.md) 12.3). Answered by the core: the default is the declared one, and a key declared with `exposedToPages: false` is refused (`capability.denied`) to every page and session, whatever its capabilities |
 

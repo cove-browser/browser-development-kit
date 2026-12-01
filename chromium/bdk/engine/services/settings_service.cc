@@ -16,10 +16,13 @@
 #include "base/json/json_writer.h"
 #include "base/strings/string_split.h"
 #include "base/strings/string_util.h"
+#include "bdk/core/include/bdk/bdk_ids.h"
+#include "bdk/core/runtime/core_internal.h"
 #include "bdk/engine/services/events.h"
 #include "bdk/engine/services/permissions.h"
 #include "bdk/engine/services/services.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
+#include "chrome/browser/extensions/extension_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "components/content_settings/core/browser/content_settings_info.h"
 #include "components/content_settings/core/browser/content_settings_registry.h"
@@ -147,6 +150,13 @@ const std::vector<Setting>& Catalogue() {
            "boolean",
            Codec::kBool,
            "autofill.credit_card_enabled",
+           {}},
+          // Written through SetDeveloperMode below, which also tells the
+          // renderers and the user script manager.
+          {"extensions.developerMode",
+           "boolean",
+           Codec::kBool,
+           "extensions.ui.developer_mode",
            {}},
       });
   return *catalogue;
@@ -317,6 +327,38 @@ const PrefService::Preference* PrefOf(const std::shared_ptr<ServiceCall>& c,
   return pref;
 }
 
+constexpr std::string_view kDeveloperModeKey = "extensions.developerMode";
+
+// extensions.developerMode is the person's only with [extensions]
+// developer_mode = "user"; "on" and "off" fix it for the product. Writes it
+// through Chromium's own setter, which also tells the renderers and the user
+// script manager. True when the call was answered.
+bool ChangeDeveloperMode(const std::shared_ptr<ServiceCall>& c,
+                         const Setting& s,
+                         const base::Value* value) {
+  if (s.key != kDeveloperModeKey) {
+    return false;
+  }
+  std::shared_ptr<bdkcore::Runtime> runtime = bdkcore::current_runtime();
+  if (runtime && runtime->extensions.developer_mode !=
+                     bdkcore::ExtensionConfig::DeveloperMode::kUser) {
+    c->Reject(BDK_DOMAIN_EXTENSION, "developerModeFixed",
+              "extension developer mode is fixed by the application "
+              "([extensions] developer_mode is not \"user\")");
+    return true;
+  }
+  if (value && !value->is_bool()) {
+    c->InvalidArguments("'" + std::string(s.key) +
+                        "': the value must be true or false");
+    return true;
+  }
+  // A reset is the "user" default: on.
+  extensions::util::SetDeveloperModeForProfile(c->profile(),
+                                               value ? value->GetBool() : true);
+  c->ResolveNull();
+  return true;
+}
+
 bool UnknownKey(const std::shared_ptr<ServiceCall>& c, const std::string& key) {
   c->InvalidArguments("unknown setting '" + key + "'");
   return true;
@@ -452,7 +494,7 @@ void SetImpl(const std::shared_ptr<ServiceCall>& c) {
     UnknownKey(c, key);
     return;
   }
-  if (!PrefOf(c, *s)) {
+  if (!PrefOf(c, *s) || ChangeDeveloperMode(c, *s, value)) {
     return;
   }
   const std::string problem = Write(*s, *value, *c->profile()->GetPrefs());
@@ -480,7 +522,7 @@ void ResetImpl(const std::shared_ptr<ServiceCall>& c) {
     UnknownKey(c, key);
     return;
   }
-  if (!PrefOf(c, *s)) {
+  if (!PrefOf(c, *s) || ChangeDeveloperMode(c, *s, nullptr)) {
     return;
   }
   c->profile()->GetPrefs()->ClearPref(s->pref);

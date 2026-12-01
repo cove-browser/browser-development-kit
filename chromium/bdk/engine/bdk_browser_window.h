@@ -76,6 +76,13 @@ class BdkBrowserWindow : public BrowserWindow {
   // the context's EnterFullscreen and ExitFullscreen).
   void RequestFullscreen(bool fullscreen);
 
+  // Asks the application to show and focus `page`, which Chromium made the
+  // window's active tab without BDK (an extension's tabs.update({active}) or
+  // tabs.highlight): the window request "activatePage". `put_back` runs when
+  // the application leaves the request to BDK or has no handler, since BDK
+  // cannot rearrange an application's views: the page it shows is active again.
+  void RequestPageActivation(bdk_contents_t page, base::OnceClosure put_back);
+
   // Gives the window the extension side panel UI of its Browser (what
   // `SidePanelUI::From()` returns). Once the Browser exists.
   void InstallSidePanelUI();
