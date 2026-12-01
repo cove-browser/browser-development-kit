@@ -407,6 +407,12 @@ class SuggestionsRun : public AutocompleteController::Observer {
       std::string out = "[";
       size_t n = 0;
       for (const AutocompleteMatch& match : controller_->result()) {
+        // A match with nowhere to go (a keyword hint, an answer) is not a
+        // suggestion: every suggestion has a URL (services.md), and one
+        // without would make the whole result unreadable.
+        if (!match.destination_url.is_valid()) {
+          continue;
+        }
         if (n++ == limit_) {
           break;
         }
