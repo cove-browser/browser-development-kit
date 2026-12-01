@@ -1,0 +1,6 @@
+[browser]
+name = "Cove"
+
+[browser.user_agent]
+brand = "Cove"
+brand_version = "1.2.0"

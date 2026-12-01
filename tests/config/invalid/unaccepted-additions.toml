@@ -3,9 +3,6 @@
 name = "Cove"
 logo = "Resources/logo.svg"
 
-[browser.user_agent]
-brand = "Cove"
-
 [settings.defaults]
 "security.httpsOnly" = true
 

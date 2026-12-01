@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"browser.user_agent.brand\" has an invalid value: \"Cove \\\"Beta\\\"\". Write printable ASCII without quotes or backslashes, with no space at either end.",
+      "file": "bdk.toml",
+      "line": 5
+    }
+  ]
+}

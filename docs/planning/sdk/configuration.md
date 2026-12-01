@@ -60,7 +60,7 @@ Validation: the scheme must not be empty after derivation, must not be a reserve
 
 There is no icon key in `bdk.toml` on purpose: a second place to declare the application icon could only disagree with Xcode.
 
-#### `[browser.user_agent]` (Added, S5)
+#### `[browser.user_agent]` (Accepted, S5, 2026-11-30; the engine part pending)
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -68,6 +68,10 @@ There is no icon key in `bdk.toml` on purpose: a second place to declare the app
 | `brand_version` | string | The application's marketing version from `Info.plist` | The version sent with the brand. |
 
 The `User-Agent` header keeps Chromium's reduced, Chrome-compatible form, because sites depend on it. BDK never adds a "Google Chrome" brand. A per-page override is a Swift call, not configuration.
+
+Accepted since 2026-11-30 in the CLI. Decided where this section was silent: `brand` is required once the table exists (`config.required`), as `default` is for `[search]`, because a version with no brand sends nothing. `brand` is printable ASCII without `"` or `\` and with no space at either end, so it is a valid structured-header string; `Chromium`, `Chrome` and `Google Chrome`, in any case, are `config.type`. `brand_version` is one to four dot-separated numbers. The resolver writes `user_agent` as `{brand, brand_version}`, `brand_version` from `Info.plist` when the key is absent and the build passes the bundle's facts, and omits what it does not know.
+
+Pending engine work (no runtime effect yet): the engine does not read `browser.user_agent`, so `Sec-CH-UA` is still Chromium's list. What remains is an override of `GetUserAgentMetadata` in `BdkContentBrowserClient` (`chromium/bdk/engine/content_browser_client.cc`) that adds the brand beside Chromium's entries and the GREASE brand: the major version of `brand_version` in `brand_version_list` (`Sec-CH-UA`) and the whole version in `brand_full_version_list` (`Sec-CH-UA-Full-Version-List`), with the bundle's `CFBundleShortVersionString` when the resolved file has no `brand_version`; and an engine scenario that reads `navigator.userAgentData.brands`. It changes the overlay, and so the runtime's source key.
 
 ### 3.2 `[storage]` (Accepted, S2, 2026-11-30)
 

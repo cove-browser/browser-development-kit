@@ -46,7 +46,6 @@ validator rejects them with the ordinary `config.unknown_key` error.
 | Keys | Status |
 |---|---|
 | `[browser] logo` | Added (S13) |
-| `[browser.user_agent]` | Added (S5) |
 | `[chromium.features]` | Added (S9) |
 | `[pages] diagnostics` | Added, no S number |
 | `[services.credentials]` | Added (S14) |
@@ -77,6 +76,14 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 `index.ts` exports so that `bdk doctor` can list the same findings). A push provider outside the enum is
 `services.provider_unknown`, as for the other providers.
 
+## User-agent brand (`[browser.user_agent]`)
+
+`[browser.user_agent]` (configuration.md 3.1, S5, accepted 2026-11-30) is in the schema: `brand` is required once
+the table exists, printable ASCII without quotes or backslashes, and not `Chromium`, `Chrome` or `Google Chrome`
+(`checkUserAgent` in `checks.ts`, `config.type`); `brand_version` is a dotted version. The resolver always writes
+`browser.user_agent`: `brand` when it is set, and `brand_version` from the key, else from `CFBundleShortVersionString`
+when `bundleFacts` has it. The engine does not read it yet.
+
 ## Storage identifiers (`[storage]`)
 
 `[storage]` (configuration.md 3.2, S2, accepted 2026-11-30) is in the schema. `directory` is one name (no `/` or
@@ -98,8 +105,7 @@ profile opens (`packages/core/docs/conventions.md`, decision 21).
 `bdk.resolved.json` has the shape of configuration.md section 7. For the sections whose keys are not
 accepted, the resolver writes the documented default, so the file's shape does not change when they are:
 `browser.logo = "app-icon"`, `services.credentials`, `services.leak_check`,
-`settings_defaults = {}`, `diagnostics`, `chromium_features`. `browser.user_agent`
-holds `brand_version` from `CFBundleShortVersionString` when `bundleFacts` has it. `search` is omitted
+`settings_defaults = {}`, `diagnostics`, `chromium_features`. `search` is omitted
 because no default engine exists.
 
 Build-time keys (`[pages] directory`, `auto_discover`, `[automation] directory`, `[codegen]`, `[chromium]`) are

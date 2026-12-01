@@ -1,0 +1,25 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.required",
+      "severity": "error",
+      "message": "Missing required key \"browser.user_agent.brand\".",
+      "file": "bdk.toml",
+      "line": 4
+    },
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"browser.user_agent.brand_version\" has an invalid value: \"1.2 beta\". Write a version such as 1.2.0.",
+      "file": "bdk.toml",
+      "line": 5
+    },
+    {
+      "code": "config.unknown_key",
+      "severity": "error",
+      "message": "Unknown key \"browser.user_agent.version\".",
+      "file": "bdk.toml",
+      "line": 6
+    }
+  ]
+}

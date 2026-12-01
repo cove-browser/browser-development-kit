@@ -10,37 +10,30 @@
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"browser.user_agent\".",
+      "message": "Unknown key \"settings\".",
       "file": "bdk.toml",
       "line": 6
     },
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"settings\".",
+      "message": "Unknown key \"diagnostics\".",
       "file": "bdk.toml",
       "line": 9
     },
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"diagnostics\".",
+      "message": "Unknown key \"services.credentials\".",
       "file": "bdk.toml",
       "line": 12
     },
     {
       "code": "config.unknown_key",
       "severity": "error",
-      "message": "Unknown key \"services.credentials\".",
-      "file": "bdk.toml",
-      "line": 15
-    },
-    {
-      "code": "config.unknown_key",
-      "severity": "error",
       "message": "Unknown key \"pages.diagnostics\".",
       "file": "bdk.toml",
-      "line": 19
+      "line": 16
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"browser.user_agent.brand\" cannot be \"Google Chrome\". BDK never sends a Chrome brand, and \"Chromium\" is always in the list.",
+      "file": "bdk.toml",
+      "line": 5
+    }
+  ]
+}

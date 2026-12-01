@@ -222,6 +222,9 @@ function patternHint(path: KeyPath): string {
   const last = path[path.length - 1];
   if (last === "update_interval") return "Write a duration such as 30m, 1h or 1d.";
   if (last === "endpoint") return "Write an http or https URL.";
+  if (dotted(path) === "browser.user_agent.brand")
+    return "Write printable ASCII without quotes or backslashes, with no space at either end.";
+  if (dotted(path) === "browser.user_agent.brand_version") return "Write a version such as 1.2.0.";
   if (dotted(path) === "storage.directory")
     return 'Write one directory name, without slashes, such as "Cove".';
   if (path.includes("bundled_languages")) return "Write a language code such as en or pt-BR.";

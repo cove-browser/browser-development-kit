@@ -55,6 +55,24 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9+.-]*$",
           "description": "The branded internal URL scheme, for example cove for cove://settings. Lower case, matches [a-z][a-z0-9+.-]*, not a reserved scheme. Set it explicitly: a scheme derived from the name changes when the name does."
+        },
+        "user_agent": {
+          "type": "object",
+          "description": "The product's brand in the Sec-CH-UA client hints, beside Chromium. The User-Agent header keeps Chromium's reduced form.",
+          "additionalProperties": false,
+          "required": ["brand"],
+          "properties": {
+            "brand": {
+              "type": "string",
+              "pattern": "^(?! )(?!.* $)[ !#-\\[\\]-~]+$",
+              "description": "The brand added to the Sec-CH-UA brand list beside Chromium: printable ASCII without quotes or backslashes, not Chromium, Chrome or Google Chrome."
+            },
+            "brand_version": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+){0,3}$",
+              "description": "The version sent with the brand, such as 1.2.0. Defaults to the application's CFBundleShortVersionString."
+            }
+          }
         }
       }
     },

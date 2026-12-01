@@ -377,7 +377,11 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
   if (reporter.hasErrors) return undefined;
 
   const surfaceDefault = pick(ui.default_browser_surfaces, true) ? "default" : "custom";
-  const brandVersion = bundleFacts?.infoPlist?.CFBundleShortVersionString;
+  const userAgent = table(browser, "user_agent");
+  const brandVersion = pick(
+    userAgent.brand_version,
+    bundleFacts?.infoPlist?.CFBundleShortVersionString,
+  );
   const translation = table(services, "translation");
   const reputation = table(services, "reputation");
   const geolocation = table(services, "geolocation");
@@ -393,7 +397,10 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
       name,
       internal_scheme: scheme,
       logo: "app-icon",
-      user_agent: typeof brandVersion === "string" ? { brand_version: brandVersion } : {},
+      user_agent: {
+        ...optional(userAgent, "brand"),
+        ...(typeof brandVersion === "string" ? { brand_version: brandVersion } : {}),
+      },
     },
     storage: {
       directory: pick(storage.directory, name),

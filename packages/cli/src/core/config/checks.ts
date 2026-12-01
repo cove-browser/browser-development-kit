@@ -226,6 +226,22 @@ function checkScheme(doc: Record<string, unknown>, reporter: Reporter): void {
   }
 }
 
+/** Brands the user-agent brand may not be: BDK never claims Chrome, and Chromium is always listed. */
+const RESERVED_BRANDS: ReadonlySet<string> = new Set(["chromium", "chrome", "google chrome"]);
+
+/** [browser.user_agent] (configuration.md 3.1): the brand is the product's own. */
+function checkUserAgent(doc: Record<string, unknown>, reporter: Reporter): void {
+  const brand = table(table(doc, "browser"), "user_agent").brand;
+  if (typeof brand === "string" && RESERVED_BRANDS.has(brand.toLowerCase())) {
+    reporter.error(
+      "config.type",
+      `"browser.user_agent.brand" cannot be "${brand}". BDK never sends a Chrome brand, and "Chromium" is always in the list.`,
+      ["browser", "user_agent", "brand"],
+      'Use the product name, such as "Cove", or remove [browser.user_agent].',
+    );
+  }
+}
+
 /** Reports a route name that is malformed or reserved. Returns whether it is usable. */
 export function checkRouteName(
   name: string,
@@ -380,6 +396,7 @@ export function checkDocument(doc: Record<string, unknown>, reporter: Reporter):
   checkPaths(doc, reporter);
   checkChromium(doc, reporter);
   checkScheme(doc, reporter);
+  checkUserAgent(doc, reporter);
   checkPages(doc, reporter);
   checkSearch(doc, reporter);
 }
