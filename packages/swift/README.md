@@ -96,6 +96,8 @@ decodes it) or nil; BDK never fetches one for the application. `isFullscreen` is
 `isInPictureInPicture` a video of the page in a picture-in-picture window. Each has its event, with the new value:
 `.urlChanged(url:displayURL:)`, `.faviconChanged(URL?)`, `.audioChanged(isAudible:isMuted:)`, `.fullscreenChanged`,
 `.pictureInPictureChanged` and `.hoveredLinkChanged(URL?)` (for a status bar; nil when the pointer leaves the link).
+`page.themeColor` and `page.backgroundColor` (`BDKColor?`) are the page's `<meta name="theme-color">` and the color its
+document paints, for chrome that takes on the page's color; `.colorsChanged(theme:background:)` reports both.
 `profile.favicons.get(for:size:)` is the generated wrapper of `favicons.get`: the icon the profile stores for a page
 URL with no page open (a history row, a favourite), nil when it stores none; it reads and never fetches, and a
 private profile stores none. `size` is in pixels; nil asks for the largest stored.

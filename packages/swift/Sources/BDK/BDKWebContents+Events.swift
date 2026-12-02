@@ -97,6 +97,8 @@ extension BDKWebContents {
         /// The page's media session changed, its artwork arrived, or it ended (nil):
         /// `media.session`, `media.artworkImage`.
         case mediaSessionChanged(BDKMediaSession?)
+        /// The page's theme or background color changed (`themeColor`, `backgroundColor`).
+        case colorsChanged(theme: BDKColor?, background: BDKColor?)
         /// A kind this version does not know, from a newer runtime.
         case unknown(kind: UInt32)
     }
@@ -202,6 +204,10 @@ extension BDKWebContents.Event {
             return .hoveredLinkChanged(link(url))
         case BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED:
             return .mediaSessionChanged(BDKMediaSession(json: detail?.jsonString ?? "null"))
+        case BDK_CONTENTS_EVENT_COLORS_CHANGED:
+            return .colorsChanged(
+                theme: detail?.string("themeColor").flatMap(BDKColor.init(hex:)),
+                background: detail?.string("backgroundColor").flatMap(BDKColor.init(hex:)))
         default:
             return .unknown(kind: kind)
         }

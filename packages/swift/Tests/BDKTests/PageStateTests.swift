@@ -73,6 +73,41 @@ extension BDKStubTests {
             }
         }
 
+        @Test func thePageColorsAreStateWithTheirEvent() async throws {
+            try await withProfile { runtime, profile in
+                let page = try profile.webContents.create()
+                #expect(page.themeColor == nil && page.backgroundColor == nil)
+                let events = EventReader(page.events)
+                let theme = BDKColor(hex: "#336699")
+                let background = BDKColor(red: 1, green: 1, blue: 1, alpha: 0.5)
+                try runtime.stub.setColors(of: page, theme: theme, background: nil)
+                #expect(page.themeColor == theme && page.backgroundColor == nil)
+                #expect(page.themeColor?.hex == "#336699ff")
+                try runtime.stub.setColors(of: page, theme: nil, background: background)
+                #expect(page.themeColor == nil)
+                #expect(page.backgroundColor?.hex == "#ffffff80")
+                let isColors: (BDKWebContents.Event) -> Bool = {
+                    if case .colorsChanged = $0 { true } else { false }
+                }
+                #expect(
+                    try await events.next(where: isColors)
+                        == .colorsChanged(theme: theme, background: nil))
+                let cleared = try await events.next(where: isColors)
+                guard case .colorsChanged(nil, let reported?) = cleared else {
+                    Issue.record("expected a cleared theme, got \(String(describing: cleared))")
+                    return
+                }
+                #expect(reported.hex == "#ffffff80")
+            }
+        }
+
+        @Test func aColorReadsAndWritesItsHex() {
+            #expect(BDKColor(hex: "#336699")?.hex == "#336699ff")
+            #expect(BDKColor(hex: "#33669980")?.alpha == Double(0x80) / 255)
+            #expect(BDKColor(hex: "336699") == nil && BDKColor(hex: "#3366") == nil)
+            #expect(BDKColor(hex: "#zz6699") == nil)
+        }
+
         @Test func theHoveredLinkComesAndGoes() async throws {
             try await withProfile { runtime, profile in
                 let page = try profile.webContents.create()

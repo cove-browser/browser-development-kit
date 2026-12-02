@@ -205,6 +205,11 @@ public final class BDKWebContents: Identifiable {
         public var isFullscreen = false
         /// A video of the page is in a picture-in-picture window.
         public var isInPictureInPicture = false
+        /// The color the page's `<meta name="theme-color">` declares for the color scheme it
+        /// renders in, nil when it declares none.
+        public var themeColor: BDKColor?
+        /// The color the page's document paints behind its content, nil when it has none.
+        public var backgroundColor: BDKColor?
     }
 
     /// Reads the page's state from the engine.
@@ -229,6 +234,8 @@ public final class BDKWebContents: Identifiable {
         state.faviconURL = URL(string: swiftString(abi.favicon_url))
         state.isFullscreen = abi.fullscreen != 0
         state.isInPictureInPicture = abi.picture_in_picture != 0
+        state.themeColor = BDKColor(argb: abi.theme_color)
+        state.backgroundColor = BDKColor(argb: abi.background_color)
         lastState = state
         return state
     }

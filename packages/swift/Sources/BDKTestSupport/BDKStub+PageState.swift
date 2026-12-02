@@ -19,6 +19,19 @@ extension BDKStub {
         try setPageState(of: page, json: BDKJSValue.object(members).jsonString)
     }
 
+    /// Acts as the page declaring a theme color and painting a background (nil: none), which
+    /// `page.themeColor` and `page.backgroundColor` then report, with one `.colorsChanged`.
+    public func setColors(
+        of page: BDKWebContents, theme: BDKColor?, background: BDKColor?
+    ) throws {
+        func value(_ color: BDKColor?) -> BDKJSValue { color.map { .string($0.hex) } ?? .null }
+        try setPageState(
+            of: page,
+            json: BDKJSValue.object([
+                "themeColor": value(theme), "backgroundColor": value(background),
+            ]).jsonString)
+    }
+
     /// Acts as the pointer moving over a link of the page (nil: leaving it): `.hoveredLinkChanged`.
     public func hoverLink(_ url: URL?, on page: BDKWebContents) throws {
         let link: BDKJSValue = url.map { .string($0.absoluteString) } ?? .null

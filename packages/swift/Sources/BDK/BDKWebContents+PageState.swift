@@ -7,6 +7,10 @@ extension BDKWebContents {
     public var displayURL: URL? { current.displayURL }
     public var isFullscreen: Bool { current.isFullscreen }
     public var isInPictureInPicture: Bool { current.isInPictureInPicture }
+    /// The page's theme color (`State.themeColor`): for chrome that takes on the page's color,
+    /// with `backgroundColor` where the page declares none. `.colorsChanged` reports both.
+    public var themeColor: BDKColor? { current.themeColor }
+    public var backgroundColor: BDKColor? { current.backgroundColor }
 
     /// The page's favicon: the icon it declared, as Chromium loaded it (BDK never fetches one for
     /// the application). Nil when it has none, or once the page is gone.
