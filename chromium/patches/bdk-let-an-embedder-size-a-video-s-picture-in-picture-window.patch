@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: BDK Patches <patches@bdk.invalid>
+Date: Tue, 1 Dec 2026 17:13:33 -0800
+Subject: [PATCH] bdk: let an embedder size a video's picture-in-picture window
+
+A video's picture-in-picture window first opens at a fifth of the work
+area's width and height. An application embedding Chromium may want it
+smaller or larger to suit its own windows, and has no way to say so: the
+share is a literal in VideoOverlayWindowViews::CalculateAndUpdateWindowBounds.
+
+Add embedder_picture_in_picture_size.h, a small inline header with the
+share an embedder sets once before any window opens (no new target, as
+embedder_serial_bluetooth.h), and use it for the window's first size. The
+video's aspect ratio and the window's minimum and maximum sizes still
+apply, and a window the person has resized keeps its size. With the share
+left at its default of 0.2 nothing changes. Only the one .cc and the new
+header are touched.
+
+Used by: the BDK engine (//bdk/engine/engine_backend.cc), from [ui]
+picture_in_picture_size.
+---
+ .../embedder_picture_in_picture_size.h        | 31 +++++++++++++++++++
+ .../overlay/video_overlay_window_views.cc     |  5 ++-
+ 2 files changed, 35 insertions(+), 1 deletion(-)
+
+diff --git a/chrome/browser/ui/views/overlay/embedder_picture_in_picture_size.h b/chrome/browser/ui/views/overlay/embedder_picture_in_picture_size.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..c36bc0cfe9b0aa4fbf2323b5866ba7df02e0172a
+--- /dev/null
++++ b/chrome/browser/ui/views/overlay/embedder_picture_in_picture_size.h
+@@ -0,0 +1,31 @@
++// Copyright 2026 The Chromium Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++#ifndef CHROME_BROWSER_UI_VIEWS_OVERLAY_EMBEDDER_PICTURE_IN_PICTURE_SIZE_H_
++#define CHROME_BROWSER_UI_VIEWS_OVERLAY_EMBEDDER_PICTURE_IN_PICTURE_SIZE_H_
++
++// A hook for Chromium embedders that open a video's picture-in-picture window
++// at a size of their own. The window first opens at this share of the work
++// area's width and height (Chrome's own is a fifth), then fits the video's
++// aspect ratio within the window's minimum and maximum sizes as before. Only
++// embedders set it, once, before any window opens.
++namespace embedder_picture_in_picture_size {
++
++inline double& InitialShareValue() {
++  static double share = 0.2;
++  return share;
++}
++
++inline void SetInitialShare(double share) {
++  InitialShareValue() = share;
++}
++
++// The share of the work area a video's picture-in-picture window opens at.
++inline double InitialShare() {
++  return InitialShareValue();
++}
++
++}  // namespace embedder_picture_in_picture_size
++
++#endif  // CHROME_BROWSER_UI_VIEWS_OVERLAY_EMBEDDER_PICTURE_IN_PICTURE_SIZE_H_
+diff --git a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
+index a20b96209b1a4b764141ebe910119047a3954cda..aebf1ae81f6d66ebd568528c7667eef1534aab98 100644
+--- a/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
++++ b/chrome/browser/ui/views/overlay/video_overlay_window_views.cc
+@@ -31,6 +31,7 @@
+ #include "chrome/browser/ui/views/overlay/back_to_tab_label_button.h"
+ #include "chrome/browser/ui/views/overlay/close_image_button.h"
+ #include "chrome/browser/ui/views/overlay/constants.h"
++#include "chrome/browser/ui/views/overlay/embedder_picture_in_picture_size.h"
+ #include "chrome/browser/ui/views/overlay/hang_up_button.h"
+ #include "chrome/browser/ui/views/overlay/minimize_button.h"
+ #include "chrome/browser/ui/views/overlay/overlay_controls_fade_animation.h"
+@@ -469,7 +470,9 @@ gfx::Rect VideoOverlayWindowViews::CalculateAndUpdateWindowBounds() {
+ 
+   gfx::Size window_size = bounds.size();
+   if (!has_been_shown_) {
+-    window_size = gfx::Size(work_area.width() / 5, work_area.height() / 5);
++    const double share = embedder_picture_in_picture_size::InitialShare();
++    window_size = gfx::Size(static_cast<int>(work_area.width() * share),
++                            static_cast<int>(work_area.height() * share));
+   }
+ 
+   // Even though we define the minimum and maximum sizes for our views::Widget,

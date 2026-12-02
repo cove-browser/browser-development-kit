@@ -11,6 +11,8 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/time/time.h"
 #include "bdk/engine/engine_contents.h"
+#include "bdk/engine/json_util.h"
+#include "chrome/browser/ui/views/overlay/embedder_picture_in_picture_size.h"
 #include "content/public/browser/media_session.h"
 #include "content/public/browser/web_contents.h"
 #include "services/media_session/public/mojom/constants.mojom.h"
@@ -47,6 +49,17 @@ constexpr int kArtworkMinimumPx = 114;
 constexpr int kArtworkDesiredPx = 512;
 
 }  // namespace
+
+void SetPictureInPictureRuntimeInfo(const std::string& resolved_json) {
+  std::optional<base::DictValue> resolved = ParseJsonDict(resolved_json);
+  if (!resolved) {
+    return;
+  }
+  if (std::optional<double> share =
+          resolved->FindDoubleByDottedPath("ui.picture_in_picture_size")) {
+    embedder_picture_in_picture_size::SetInitialShare(*share);
+  }
+}
 
 PageMediaSession::PageMediaSession(EngineContents& page) : page_(page) {}
 

@@ -34,6 +34,12 @@ namespace bdk {
 
 class EngineContents;
 
+// Reads "ui.picture_in_picture_size" from the resolved configuration and sets
+// the share of the screen a video's picture-in-picture window first opens at
+// (patch bdk-let-an-embedder-size-a-video-s-picture-in-picture-window). Called
+// when the runtime starts, before any window opens.
+void SetPictureInPictureRuntimeInfo(const std::string& resolved_json);
+
 // A page's media session (bdk_contents_media_session, swift-api.md 6.7):
 // Chromium's MediaSession of the page's WebContents, observed as Chrome's
 // global media controls observe it. It keeps what the session last reported,

@@ -298,6 +298,7 @@ class EngineBackend final : public bdkcore::Backend {
     }
     SetRuntimeInfo(resolved);
     SetPageProtocolRuntimeInfo(resolved);
+    SetPictureInPictureRuntimeInfo(resolved);
     ConfigureDevTools(resolved,
                       base::FilePath(bdkcore::str(config.bundle_path)));
     // Each runtime reads scripts from its own application's bundle.
