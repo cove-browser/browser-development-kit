@@ -1536,6 +1536,29 @@ void EngineContents::MediaStoppedPlaying(const MediaPlayerInfo& info,
   media_session_->NotePlayer(id, false);
 }
 
+void EngineContents::DidChangeThemeColor() {
+  NoteColors();
+}
+
+void EngineContents::OnBackgroundColorChanged() {
+  NoteColors();
+}
+
+void EngineContents::NoteColors() {
+  const uint32_t theme = PageColor(web_contents_->GetThemeColor());
+  const uint32_t background = PageColor(web_contents_->GetBackgroundColor());
+  if (theme == reported_theme_color_ &&
+      background == reported_background_color_) {
+    return;
+  }
+  reported_theme_color_ = theme;
+  reported_background_color_ = background;
+  Emit(BDK_CONTENTS_EVENT_COLORS_CHANGED, "",
+       "{\"themeColor\":" + bdkcore::color_json(theme) +
+           ",\"backgroundColor\":" + bdkcore::color_json(background) + "}",
+       0, 0);
+}
+
 void EngineContents::MediaPictureInPictureChanged(bool is_picture_in_picture) {
   Emit(BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED, "",
        ToJson(base::DictValue().Set("pictureInPicture", is_picture_in_picture)),

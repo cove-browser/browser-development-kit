@@ -748,6 +748,8 @@ class EngineBackend final : public bdkcore::Backend {
     state->favicon_url = favicon.is_valid() ? favicon.spec() : std::string();
     state->fullscreen = page.fullscreen();
     state->picture_in_picture = contents->HasPictureInPictureVideo();
+    state->theme_color = PageColor(contents->GetThemeColor());
+    state->background_color = PageColor(contents->GetBackgroundColor());
   }
 
   std::string Favicon(const Contents& c) override {
