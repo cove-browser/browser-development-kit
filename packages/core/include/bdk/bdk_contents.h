@@ -84,8 +84,10 @@ BDK_EXPORT bdk_status_t bdk_navigation_policy_decide(bdk_context_t decision, uin
    Each field has an event that reports its changes: URL_CHANGED (url and display_url, detail
    {"url","displayUrl"}), TITLE_CHANGED, AUDIO_CHANGED (detail {"audio"}), CAPTURE_CHANGED,
    VISIBILITY_CHANGED, FOCUS_CHANGED, FAVICON_CHANGED (detail {"url"}: favicon_url),
-   FULLSCREEN_CHANGED (detail {"fullscreen"}) and PICTURE_IN_PICTURE_CHANGED (detail
-   {"pictureInPicture"}); loading and progress follow the navigation events. */
+   FULLSCREEN_CHANGED (detail {"fullscreen"}), PICTURE_IN_PICTURE_CHANGED (detail
+   {"pictureInPicture"}) and COLORS_CHANGED (theme_color and background_color, detail
+   {"themeColor","backgroundColor"}: each "#rrggbbaa", or null for none); loading and progress
+   follow the navigation events. */
 typedef struct bdk_contents_state {
     size_t struct_size;
     bdk_string_t url;
@@ -107,6 +109,11 @@ typedef struct bdk_contents_state {
     bdk_string_t favicon_url;
     uint8_t fullscreen;         /* the page is in HTML fullscreen */
     uint8_t picture_in_picture; /* a video of the page is in a picture-in-picture window */
+    /* The page's colors, as 0xAARRGGBB, for chrome that takes on the page's color; 0 when it has
+       none. theme_color is the one its <meta name="theme-color"> declares (for the color scheme
+       it renders in), background_color the one its document paints behind its content. */
+    uint32_t theme_color;
+    uint32_t background_color;
 } bdk_contents_state_t;
 
 BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t, bdk_contents_state_t* inout,

@@ -160,8 +160,7 @@ void t_ev_init_all(t_events_t* e) {
     e->all = 1;
 }
 static int is_page_state_kind(uint32_t kind) {
-    return kind >= BDK_CONTENTS_EVENT_URL_CHANGED &&
-           kind <= BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED;
+    return kind >= BDK_CONTENTS_EVENT_URL_CHANGED && kind <= BDK_CONTENTS_EVENT_COLORS_CHANGED;
 }
 void t_on_contents_event(void* ctx, const bdk_contents_event_t* ev) {
     t_events_t* e = (t_events_t*)ctx;

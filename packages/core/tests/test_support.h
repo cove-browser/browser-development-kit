@@ -122,9 +122,9 @@ void t_error_text(bdk_error_t e, char* domain, size_t dn, char* code, size_t cn)
 int t_error_is(bdk_error_t e, const char* domain, const char* code); /* releases e */
 
 /* Records contents events. The page-state kinds (URL_CHANGED, FAVICON_CHANGED, AUDIO_CHANGED,
-   FULLSCREEN_CHANGED, PICTURE_IN_PICTURE_CHANGED, HOVERED_LINK_CHANGED and MEDIA_SESSION_CHANGED)
-   accompany navigations and page controls, so they are left out unless a test asks for them with
-   t_ev_init_all: the other tests count a navigation's own events. */
+   FULLSCREEN_CHANGED, PICTURE_IN_PICTURE_CHANGED, HOVERED_LINK_CHANGED, MEDIA_SESSION_CHANGED and
+   COLORS_CHANGED) accompany navigations and page controls, so they are left out unless a test asks
+   for them with t_ev_init_all: the other tests count a navigation's own events. */
 #define T_MAX_EVENTS 24
 typedef struct t_events {
     int count, releases;

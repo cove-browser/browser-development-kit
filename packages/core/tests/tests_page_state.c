@@ -1,9 +1,9 @@
 /* Page state of swift-api.md 6.2 that bdk_contents_state carries since T-ABI-03's catch-up: the
- * display URL, the favicon, audio, fullscreen and picture-in-picture, each with its event, the
- * hovered link, and favicons.get. The rules every runtime follows (the display URL of an
- * application's navigation, the struct size, the argument checks) run everywhere; what needs a page
- * to act (bdk_harness_set_page_state, bdk_harness_set_favicon) is skipped by a runtime without the
- * hooks, and the engine runs it on real pages (tests_engine_page_state.c). */
+ * display URL, the favicon, audio, fullscreen, picture-in-picture and the page's colors, each with
+ * its event, the hovered link, and favicons.get. The rules every runtime follows (the display URL
+ * of an application's navigation, the struct size, the argument checks) run everywhere; what needs
+ * a page to act (bdk_harness_set_page_state, bdk_harness_set_favicon) is skipped by a runtime
+ * without the hooks, and the engine runs it on real pages (tests_engine_page_state.c). */
 #include <stddef.h>
 #include <stdlib.h>
 
@@ -77,6 +77,13 @@ static void test_new_page_shows_about_blank_with_no_favicon(void) {
     CHECK(st.favicon_url.length == 0);
     CHECK(st.fullscreen == 0 && st.picture_in_picture == 0);
     CHECK((st.audio & BDK_AUDIO_AUDIBLE) == 0);
+}
+
+static void test_a_new_page_has_no_theme_color(void) {
+    bdk_contents_t c = new_page();
+    bdk_contents_state_t st;
+    state_of(c, &st);
+    CHECK(st.theme_color == 0);
 }
 
 static void test_an_application_navigation_shows_its_url_before_it_commits(void) {
@@ -201,6 +208,34 @@ static void test_page_state_changes_report_their_events(void) {
     CHECK(st.fullscreen == 0);
 }
 
+static void test_the_page_colors_are_state_with_one_event(void) {
+    bdk_contents_t c = new_page();
+    if (!has_page_hooks(c))
+        return;
+    t_events_t ev;
+    watch_all(c, &ev);
+    REQUIRE(bdk_harness_set_page_state(
+                c, "{\"themeColor\":\"#336699\",\"backgroundColor\":\"#ffffff80\"}") == BDK_OK);
+    REQUIRE(bdk_harness_set_page_state(c, "{\"themeColor\":\"#336699\"}") == BDK_OK); /* same */
+    bdk_contents_state_t st;
+    state_of(c, &st);
+    CHECK(st.theme_color == 0xFF336699U);
+    CHECK(st.background_color == 0x80FFFFFFU);
+    REQUIRE(bdk_harness_set_page_state(c, "{\"themeColor\":null}") == BDK_OK);
+    state_of(c, &st);
+    CHECK(st.theme_color == 0 && st.background_color == 0x80FFFFFFU);
+    t_pump();
+    CHECK(count_kind(&ev, BDK_CONTENTS_EVENT_COLORS_CHANGED) == 2);
+    int set = find_kind(&ev, BDK_CONTENTS_EVENT_COLORS_CHANGED, 0);
+    REQUIRE(set >= 0);
+    CHECK(strcmp(ev.detail[set],
+                 "{\"themeColor\":\"#336699ff\",\"backgroundColor\":\"#ffffff80\"}") == 0);
+    int cleared = find_kind(&ev, BDK_CONTENTS_EVENT_COLORS_CHANGED, set + 1);
+    REQUIRE(cleared > set);
+    CHECK(strcmp(ev.detail[cleared], "{\"themeColor\":null,\"backgroundColor\":\"#ffffff80\"}") ==
+          0);
+}
+
 static void test_the_hovered_link_is_an_event(void) {
     bdk_contents_t c = new_page();
     if (!has_page_hooks(c))
@@ -225,6 +260,9 @@ static void test_the_page_hook_refuses_what_it_does_not_know(void) {
     CHECK(bdk_harness_set_page_state(c, "{\"audible\":1}") == BDK_ERR_INVALID_ARGUMENT);
     CHECK(bdk_harness_set_page_state(c, "{\"volume\":true}") == BDK_ERR_INVALID_ARGUMENT);
     CHECK(bdk_harness_set_page_state(c, "[true]") == BDK_ERR_INVALID_ARGUMENT);
+    CHECK(bdk_harness_set_page_state(c, "{\"themeColor\":\"#3366\"}") == BDK_ERR_INVALID_ARGUMENT);
+    CHECK(bdk_harness_set_page_state(c, "{\"themeColor\":\"red\"}") == BDK_ERR_INVALID_ARGUMENT);
+    CHECK(bdk_harness_set_page_state(c, "{\"backgroundColor\":1}") == BDK_ERR_INVALID_ARGUMENT);
     CHECK(bdk_harness_set_page_state(c, "{\"audible\":true,\"x\":1}") == BDK_ERR_INVALID_ARGUMENT);
     bdk_contents_state_t st;
     state_of(c, &st);
@@ -435,6 +473,7 @@ static void test_an_allowed_certificate_error_is_the_hosts_in_its_profile(void) 
 
 const t_test_t t_page_state_tests[] = {
     {"pagestate.new_page_defaults", test_new_page_shows_about_blank_with_no_favicon},
+    {"pagestate.new_page_no_theme_color", test_a_new_page_has_no_theme_color},
     {"pagestate.application_navigation_shows_pending_url",
      test_an_application_navigation_shows_its_url_before_it_commits},
     {"pagestate.stopped_navigation_shows_committed_url",
@@ -444,6 +483,7 @@ const t_test_t t_page_state_tests[] = {
      test_a_caller_built_before_the_new_fields_reads_none_of_them},
     {"pagestate.muting_reports_audio", test_muting_reports_an_audio_change},
     {"pagestate.changes_report_events", test_page_state_changes_report_their_events},
+    {"pagestate.colors_state_and_event", test_the_page_colors_are_state_with_one_event},
     {"pagestate.hovered_link_event", test_the_hovered_link_is_an_event},
     {"pagestate.page_hook_refuses_unknown", test_the_page_hook_refuses_what_it_does_not_know},
     {"pagestate.default_recorder_counts_navigation_events",

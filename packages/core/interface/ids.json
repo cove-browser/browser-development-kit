@@ -313,7 +313,8 @@
       { "name": "FULLSCREEN_CHANGED", "id": 17 },
       { "name": "PICTURE_IN_PICTURE_CHANGED", "id": 18 },
       { "name": "HOVERED_LINK_CHANGED", "id": 19 },
-      { "name": "MEDIA_SESSION_CHANGED", "id": 20 }
+      { "name": "MEDIA_SESSION_CHANGED", "id": 20 },
+      { "name": "COLORS_CHANGED", "id": 21 }
     ],
     "eventFlags": [
       { "name": "MAIN_FRAME", "id": 1 },

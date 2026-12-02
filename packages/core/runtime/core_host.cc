@@ -592,6 +592,8 @@ BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t h, bdk_contents_state_
     full.favicon_url = view(c->favicon_url_buf);
     full.fullscreen = state.fullscreen ? 1 : 0;
     full.picture_in_picture = state.picture_in_picture ? 1 : 0;
+    full.theme_color = state.theme_color;
+    full.background_color = state.background_color;
     full.loading = state.loading ? 1 : 0;
     full.progress = state.progress;
     full.security = state.security;

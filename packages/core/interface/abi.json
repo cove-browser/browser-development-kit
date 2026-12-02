@@ -114,7 +114,8 @@
         "FULLSCREEN_CHANGED": 17,
         "PICTURE_IN_PICTURE_CHANGED": 18,
         "HOVERED_LINK_CHANGED": 19,
-        "MEDIA_SESSION_CHANGED": 20
+        "MEDIA_SESSION_CHANGED": 20,
+        "COLORS_CHANGED": 21
       }
     },
     {

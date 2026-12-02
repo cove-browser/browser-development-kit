@@ -201,6 +201,11 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     `bdk_stub_set_page_state` (`audible`, `fullscreen`, `pictureInPicture`, `hoveredLink`) and
     `bdk_stub_set_favicon` act as the page, through `bdk_harness_set_page_state` and `bdk_harness_set_favicon`
     (`BDK_ERR_INVALID_ARGUMENT` on the engine, whose scenarios use real pages: `tests_engine_page_state.c`).
+    The page's colors (2026-12-01) follow `picture_in_picture`: `theme_color` and `background_color`, `0xAARRGGBB`
+    with 0 for none, and one `COLORS_CHANGED` (21) for the pair, whose detail writes each as `"#rrggbbaa"` or null
+    (`color_json`). The engine reads `WebContents::GetThemeColor` and `GetBackgroundColor` and reports on
+    `DidChangeThemeColor` and `OnBackgroundColorChanged`; the stub's are a test's (`themeColor`, `backgroundColor`
+    of `bdk_stub_set_page_state`).
     `t_ev_init` leaves these kinds out of what a test records, since they accompany navigations and page
     controls; `t_ev_init_all` records them (`tests_page_state.c`).
 

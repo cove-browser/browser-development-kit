@@ -3,7 +3,8 @@
    reads and never fetches), HTML fullscreen and the link under the pointer report their events,
    and a page playing audio with Media Session metadata has a media session the application reads
    and controls; a playing video enters picture-in-picture through it (fixtures/media/clip.webm,
-   six seconds of VP8 and Opus).
+   six seconds of VP8 and Opus). A page's theme color and document background reach the state
+   and COLORS_CHANGED.
    The pages come from the loopback server, because the browser fetches the icon and the engine's
    interceptor serves navigations only. The rules every runtime follows are tests_page_state.c,
    which runs here too. Built only into the engine conformance app (BDK_HARNESS_ENGINE_TESTS). */
@@ -63,6 +64,11 @@ static const char kVideoPage[] =
     "<html><head><title>video</title></head><body>"
     "<video id=\"v\" src=\"/clip.webm\" loop width=\"96\" height=\"64\"></video></body></html>";
 
+/* Declares a theme color and paints its document dark. */
+static const char kColorsPage[] =
+    "<html><head><title>colors</title><meta name=\"theme-color\" content=\"#336699\"></head>"
+    "<body style=\"background:#202020\">colors</body></html>";
+
 static unsigned char g_clip[65536];
 
 /* The video fixture, read from beside this file; its length, 0 when it cannot be read. */
@@ -91,8 +97,9 @@ static int start_server(void) {
         {"/tone.wav", "audio/wav", g_tone, make_tone(), NULL},
         {"/video.html", "text/html", kVideoPage, sizeof kVideoPage - 1, NULL},
         {"/clip.webm", "video/webm", g_clip, read_clip(), NULL},
+        {"/colors.html", "text/html", kColorsPage, sizeof kColorsPage - 1, NULL},
     };
-    return t_http_start(routes, 6);
+    return t_http_start(routes, 7);
 }
 
 static bdk_profile_t g_profile;
@@ -414,6 +421,24 @@ static void test_engine_a_playing_video_enters_picture_in_picture(void) {
     finish(c);
 }
 
+/* The page's <meta name=theme-color> and its body's background reach the state, with
+   COLORS_CHANGED reporting them. */
+static void test_engine_a_page_reports_its_colors(void) {
+    if (!start_server()) {
+        printf("    skipped: no loopback socket\n");
+        return;
+    }
+    bdk_contents_t c = start_at("/colors.html");
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_COLORS_CHANGED, "\"themeColor\":\"#336699ff\"") >= 0);
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_COLORS_CHANGED, "\"backgroundColor\":\"#202020ff\"") >=
+          0);
+    bdk_contents_state_t st;
+    state_of(c, &st);
+    CHECK(st.theme_color == 0xFF336699U);
+    CHECK(st.background_color == 0xFF202020U);
+    finish(c);
+}
+
 const t_test_t t_engine_page_state_tests[] = {
     {"engine.pagestate.favicon_state_event_and_database",
      test_engine_a_page_favicon_reaches_state_event_and_database},
@@ -423,4 +448,5 @@ const t_test_t t_engine_page_state_tests[] = {
      test_engine_a_playing_page_has_a_session_the_application_controls},
     {"engine.pagestate.video_enters_picture_in_picture",
      test_engine_a_playing_video_enters_picture_in_picture},
+    {"engine.pagestate.page_colors", test_engine_a_page_reports_its_colors},
     {NULL, NULL}};

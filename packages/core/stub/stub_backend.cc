@@ -1,6 +1,7 @@
 /* Stub runtime: the in-memory backend of the runtime core, its task queue and its test hooks.
    Nothing renders; navigation is a scripted state machine. */
 #include <algorithm>
+#include <cctype>
 #include <climits>
 #include <cstdint>
 #include <cstdio>
@@ -62,6 +63,7 @@ struct StubContents : BackendData {
     uint32_t next_popup_id = 1;
     /* Page state a test sets (bdk_stub_set_page_state, bdk_stub_set_favicon). */
     bool audible = false, fullscreen = false, picture_in_picture = false;
+    uint32_t theme_color = 0, background_color = 0; /* 0xAARRGGBB; 0: none */
     std::string favicon_url, favicon_png;
     /* The pending URL an application-started navigation shows in the address field while it is in
        progress (Chromium's visible entry), and the url and display URL last reported by
@@ -719,6 +721,8 @@ class StubBackend final : public Backend {
         st->favicon_url = d.favicon_url;
         st->fullscreen = d.fullscreen;
         st->picture_in_picture = d.picture_in_picture;
+        st->theme_color = d.theme_color;
+        st->background_color = d.background_color;
         bool has = d.current >= 0;
         st->url = shown(c, has ? d.entries[static_cast<size_t>(d.current)].url : "about:blank");
         st->title = has ? d.entries[static_cast<size_t>(d.current)].title : "";
@@ -1595,6 +1599,22 @@ BDK_EXPORT bdk_status_t bdk_stub_allow_certificate_error(bdk_contents_t h) {
     return BDK_OK;
 }
 
+/* A page color of bdk_stub_set_page_state: "#rrggbb" or "#rrggbbaa" as 0xAARRGGBB, or null for
+   none (0). */
+static bool parse_color(const JsonValue& v, uint32_t* argb) {
+    if (v.type == JsonValue::Type::kNull) {
+        *argb = 0;
+        return true;
+    }
+    const std::string& s = v.text;
+    if (v.type != JsonValue::Type::kString || (s.size() != 7 && s.size() != 9) || s[0] != '#' ||
+        !std::all_of(s.begin() + 1, s.end(), [](char ch) { return isxdigit(ch) != 0; }))
+        return false;
+    const uint32_t value = static_cast<uint32_t>(std::stoul(s.substr(1), nullptr, 16));
+    *argb = s.size() == 7 ? (0xFF000000U | value) : ((value >> 8U) | (value << 24U));
+    return true;
+}
+
 BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t h, bdk_string_t state_json) {
     if (bdk_status_t s = check_thread())
         return s;
@@ -1606,9 +1626,15 @@ BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t h, bdk_string_t s
     if (!string_ok(state_json) || !valid_json(str(state_json), &object) || !object ||
         !json_parse(str(state_json), &state))
         return BDK_ERR_INVALID_ARGUMENT;
+    uint32_t colors[2] = {0, 0}; /* themeColor, backgroundColor */
     for (const JsonMember& m : state.members) {
         const JsonValue::Type type = m.second.type;
         const bool is_bool = type == JsonValue::Type::kBool;
+        const bool is_color = m.first == "themeColor" || m.first == "backgroundColor";
+        if (is_color && !parse_color(m.second, &colors[m.first == "themeColor" ? 0 : 1]))
+            return BDK_ERR_INVALID_ARGUMENT;
+        if (is_color)
+            continue;
         if ((m.first == "audible" || m.first == "fullscreen" || m.first == "pictureInPicture")
                 ? !is_bool
                 : m.first != "hoveredLink" ||
@@ -1634,6 +1660,16 @@ BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t h, bdk_string_t s
     if (const JsonValue* v = state.find("hoveredLink")) {
         const std::string link = v->type == JsonValue::Type::kString ? v->text : std::string();
         emit_contents_event(c, BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED, link, "{}", 0, 0);
+    }
+    const uint32_t theme = state.find("themeColor") ? colors[0] : d.theme_color;
+    const uint32_t background = state.find("backgroundColor") ? colors[1] : d.background_color;
+    if (theme != d.theme_color || background != d.background_color) {
+        d.theme_color = theme;
+        d.background_color = background;
+        emit_contents_event(c, BDK_CONTENTS_EVENT_COLORS_CHANGED, "",
+                            "{\"themeColor\":" + color_json(theme) +
+                                ",\"backgroundColor\":" + color_json(background) + "}",
+                            0, 0);
     }
     return BDK_OK;
 }

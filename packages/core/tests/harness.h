@@ -77,9 +77,9 @@ bdk_status_t bdk_harness_block_popup(bdk_contents_t, const char* url, uint8_t* o
 
 /* Page state (bdk_contents.h). Acts as the page changing what Chromium reports about it
    (state_json as bdk_stub_set_page_state: "audible", "fullscreen", "pictureInPicture",
-   "hoveredLink"), and as its favicon loading (icon_url and PNG bytes; "" clears it). A runtime that
-   cannot act so answers BDK_ERR_INVALID_ARGUMENT, and the tests that need it are skipped; the
-   engine's own scenarios use real pages. */
+   "hoveredLink", "themeColor", "backgroundColor"), and as its favicon loading (icon_url and PNG
+   bytes; "" clears it). A runtime that cannot act so answers BDK_ERR_INVALID_ARGUMENT, and the
+   tests that need it are skipped; the engine's own scenarios use real pages. */
 bdk_status_t bdk_harness_set_page_state(bdk_contents_t, const char* state_json);
 bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char* icon_url, const uint8_t* png,
                                      size_t length);

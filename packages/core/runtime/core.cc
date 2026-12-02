@@ -159,6 +159,14 @@ std::string base64(const std::string& in) {
     return out;
 }
 
+std::string color_json(uint32_t argb) {
+    if (argb == 0)
+        return "null";
+    char hex[12];
+    snprintf(hex, sizeof hex, "\"#%06x%02x\"", argb & 0xFFFFFFU, argb >> 24U);
+    return hex;
+}
+
 std::string json_escape(const std::string& in) {
     std::string out;
     for (unsigned char c : in) {

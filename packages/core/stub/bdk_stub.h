@@ -120,11 +120,12 @@ BDK_EXPORT bdk_status_t bdk_stub_script_certificate(bdk_runtime_t, bdk_string_t 
 BDK_EXPORT bdk_status_t bdk_stub_allow_certificate_error(bdk_contents_t);
 
 /* Page state (bdk_contents.h). Acts as the page changing what Chromium reports about it:
-   state_json is an object with any of "audible", "fullscreen", "pictureInPicture" (booleans) and
-   "hoveredLink" (the URL under the pointer, or null when it leaves a link). Each member that
-   changes the page's state emits its event (AUDIO_CHANGED, FULLSCREEN_CHANGED,
-   PICTURE_IN_PICTURE_CHANGED, HOVERED_LINK_CHANGED); an unknown member or a value of the wrong
-   kind is BDK_ERR_INVALID_ARGUMENT and changes nothing. */
+   state_json is an object with any of "audible", "fullscreen", "pictureInPicture" (booleans),
+   "hoveredLink" (the URL under the pointer, or null when it leaves a link), and "themeColor" and
+   "backgroundColor" ("#rrggbb" or "#rrggbbaa", or null for none). Each member that changes the
+   page's state emits its event (AUDIO_CHANGED, FULLSCREEN_CHANGED, PICTURE_IN_PICTURE_CHANGED,
+   HOVERED_LINK_CHANGED, and one COLORS_CHANGED for the two colors); an unknown member or a value
+   of the wrong kind is BDK_ERR_INVALID_ARGUMENT and changes nothing. */
 BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t, bdk_string_t state_json);
 /* Acts as the page's favicon loading: icon_url and its PNG bytes, which bdk_contents_state and
    bdk_contents_favicon then report, with FAVICON_CHANGED. An empty icon_url clears it. In a

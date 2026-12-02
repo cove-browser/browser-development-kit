@@ -146,6 +146,8 @@ struct ContentsState {
     std::string favicon_url;                 /* empty: none */
     bool fullscreen = false;
     bool picture_in_picture = false;
+    uint32_t theme_color = 0; /* 0xAARRGGBB; 0: none */
+    uint32_t background_color = 0;
 };
 
 /* A page's media session, filled by the backend (bdk_contents_media_session). */
@@ -554,6 +556,8 @@ bdk_string_t view(const std::string&);
 bool string_ok(bdk_string_t);
 bool valid_json(const std::string&, bool* is_object = nullptr);
 std::string json_escape(const std::string&);
+/* A color of bdk_contents_state_t (0xAARRGGBB) as JSON: "#rrggbbaa", or null for 0. */
+std::string color_json(uint32_t argb);
 /* Standard base64, with padding (a `bytes` value in JSON). */
 std::string base64(const std::string&);
 /* What bdk_contents_load accepts as a URL: it has a scheme separator and no whitespace. */
