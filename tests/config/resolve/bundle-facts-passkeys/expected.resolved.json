@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "bdk_version": "0.0.0",
-  "config_digest": "sha256:1cf2ce810e3ce6cd593eb48bc4993c7d586ec673424ef7ee0b8202cbb1159036",
+  "config_digest": "sha256:5411642d68b1fb3309d5a848f4f0b3aba26961671a408801f447a8f1ea86416f",
   "browser": {
     "name": "Cove",
     "internal_scheme": "cove",
@@ -48,6 +48,9 @@
     "identity": "default",
     "payments": "default",
     "web_app_installs": "default"
+  },
+  "ui": {
+    "picture_in_picture_size": 0.2
   },
   "extensions": {
     "enabled": true,

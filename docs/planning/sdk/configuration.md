@@ -211,6 +211,9 @@ Precedence between sources is in `architecture.md` 8.2: Swift registration, then
 | Key | Type | Default | Status | Meaning |
 |---|---|---|---|---|
 | `default_browser_surfaces` | boolean | `true` | Plan | The mode for every surface not listed under `[ui.surfaces]`: `true` means `default`, `false` means `custom`. |
+| `picture_in_picture_size` | number, 0.1 to 0.8 | `0.2` | Accepted (2026-12-01) | The share of the screen's width and height a video's picture-in-picture window first opens at. The window then fits the video's aspect ratio within Chromium's minimum (284 by 160 points) and maximum (0.8 of the screen) sizes, and a window the person has resized keeps its size. `0.2` is Chrome's own. |
+
+`picture_in_picture_size` is accepted since 2026-12-01. The resolver writes it under `ui` with its default; the engine sets it once at start through the patch `bdk-let-an-embedder-size-a-video-s-picture-in-picture-window`. It sizes Chrome's video window only: a Document Picture-in-Picture window takes the size its page asks for.
 
 #### `[ui.surfaces]`
 
@@ -624,6 +627,7 @@ Written by `bdk build config` into `Contents/Resources`. The Swift SDK loads it 
   },
   "aliases": { "preferences": "settings" },
   "surfaces": { "permissions": "default", "context_menus": "custom", "downloads": "custom", "notifications": "disabled" },
+  "ui": { "picture_in_picture_size": 0.2 },
   "extensions": { "enabled": true, "install_policy": "reject_known_incompatible",
                   "install": { "unpacked": true, "crx": true, "update_urls": "any", "stores": [] },
                   "ui": { "actions": "custom", "popups": "custom", "side_panels": "custom",

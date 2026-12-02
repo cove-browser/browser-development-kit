@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"ui.picture_in_picture_size\" must be between 0.1 and 0.8, found 0.9.",
+      "file": "bdk.toml",
+      "line": 5
+    }
+  ]
+}

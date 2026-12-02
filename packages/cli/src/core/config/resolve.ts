@@ -465,6 +465,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
       table(ui, "surfaces"),
       surfaceDefault,
     ),
+    ui: { picture_in_picture_size: pick(ui.picture_in_picture_size, 0.2) },
     extensions: {
       enabled: pick(extensions.enabled, true),
       install_policy: pick(extensions.install_policy, "reject_known_incompatible"),

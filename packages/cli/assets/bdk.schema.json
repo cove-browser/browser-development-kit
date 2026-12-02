@@ -217,6 +217,13 @@
           "default": true,
           "description": "The mode for every surface not listed under [ui.surfaces]: true means default, false means custom."
         },
+        "picture_in_picture_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8,
+          "default": 0.2,
+          "description": "The share of the screen's width and height a video's picture-in-picture window first opens at, before it fits the video's aspect ratio. Chrome's own is 0.2."
+        },
         "surfaces": {
           "type": "object",
           "description": "One line per surface: surface = default, custom or disabled. Which modes a surface allows is in ui-requests.md section 4.",

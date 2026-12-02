@@ -31,6 +31,7 @@ allow = ["top-sites.read", "favicons.read", "app.tabs.open"]
 
 [ui]
 default_browser_surfaces = true
+picture_in_picture_size = 0.15
 
 [ui.surfaces]
 context_menus = "custom"

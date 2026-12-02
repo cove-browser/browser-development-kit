@@ -81,6 +81,12 @@ The resolver writes `web_apps` and `services.push` with their defaults, and repo
 has no entry from `[pages.overrides]` or a page directory. Nothing else is written: the runtime core blocks a
 disabled route on both runtimes.
 
+## Picture-in-picture size (`[ui] picture_in_picture_size`)
+
+`[ui] picture_in_picture_size` (configuration.md 3.6, accepted 2026-12-01) is a number from 0.1 to 0.8 in the schema,
+so a value outside the range is `config.type`. The resolver writes `"ui": {"picture_in_picture_size": …}` after
+`surfaces`, `0.2` without the key.
+
 ## Logo (`[browser] logo`)
 
 `[browser] logo` (configuration.md 3.1.1, S13, accepted 2026-11-30) is a `pathString` in the schema. `checks.ts`

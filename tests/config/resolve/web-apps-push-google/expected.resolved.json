@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "bdk_version": "0.0.0",
-  "config_digest": "sha256:341957ba4d0f3ed6735b0f90935aebdcaf0588bd72597ecea0d45e8dc39d8e8c",
+  "config_digest": "sha256:c2396e37de3a501a3ca260790c4f99df1563118ca970bfd72c12b5a81eb7ee65",
   "browser": {
     "name": "Harbour",
     "internal_scheme": "harbour",
@@ -48,6 +48,9 @@
     "identity": "default",
     "payments": "default",
     "web_app_installs": "default"
+  },
+  "ui": {
+    "picture_in_picture_size": 0.2
   },
   "extensions": {
     "enabled": true,

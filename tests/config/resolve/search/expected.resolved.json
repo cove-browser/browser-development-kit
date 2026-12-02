@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "bdk_version": "0.0.0",
-  "config_digest": "sha256:a1063928e384693f3855b96eae7898751d60679c262508a8652217eae7cb5ffd",
+  "config_digest": "sha256:b81f6d75416056c2fe483af753ade2763e95aa6c7c8e4f57388dbcb9a1313d73",
   "browser": {
     "name": "Example",
     "internal_scheme": "example",
@@ -48,6 +48,9 @@
     "identity": "default",
     "payments": "default",
     "web_app_installs": "default"
+  },
+  "ui": {
+    "picture_in_picture_size": 0.2
   },
   "extensions": {
     "enabled": true,
