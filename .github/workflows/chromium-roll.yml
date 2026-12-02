@@ -4,6 +4,12 @@ name: chromium-roll
 # series with no build and opens or updates the one roll pull request (repository and tooling plan, section 6.1).
 # The script is tooling/src/roll/roll.ts; see tooling/README.md.
 #
+# Required: github.token can open the roll pull request only when the repository (or organization) enables
+# Settings > Actions > General > Workflow permissions > "Allow GitHub Actions to create and approve pull
+# requests". Without it every run pushes chromium-roll/<version>, files the stale-pin issue if due, and fails
+# with "GitHub Actions is not permitted to create or approve pull requests". The other way is a token that may
+# create pull requests, stored as a repository secret and passed below as GH_TOKEN.
+#
 # Follow-up: pull requests and pushes made with the default GITHUB_TOKEN do not trigger other workflows, so
 # pr.yml and integration.yml will not run on the roll pull request. Until a GitHub App token or a personal
 # access token is stored as a repository secret and used in place of github.token below, close and reopen the
