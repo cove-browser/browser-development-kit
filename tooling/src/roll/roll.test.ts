@@ -11,8 +11,15 @@ import {
   type RollIssue,
   type RollPr,
 } from "./github.js";
-import { bumpedPinText, resolveTag, roll } from "./run.js";
-import { CHROMIUM_DASH_URL, compareVersions, daysBehind, VERSION_HISTORY_URL } from "./version.js";
+import { bumpedPinText, explainPrFailure, resolveTag, roll } from "./run.js";
+import {
+  CHROMIUM_DASH_URL,
+  compareVersions,
+  dashScheduleUrl,
+  daysBehind,
+  parseVersionHistory,
+  VERSION_HISTORY_URL,
+} from "./version.js";
 
 const NOW = new Date("2026-03-01T00:00:00Z");
 const DAY = 86_400_000;
@@ -72,6 +79,8 @@ class FakeClient implements GitHubClient {
 interface Api {
   versionHistory?: unknown | "fail";
   dash?: unknown | "fail";
+  /** Chromium Dash milestone schedules by milestone. */
+  schedules?: Record<number, unknown | "fail">;
 }
 
 function fakeFetch(api: Api) {
@@ -83,18 +92,37 @@ function fakeFetch(api: Api) {
         ? api.versionHistory
         : url === CHROMIUM_DASH_URL
           ? api.dash
-          : undefined;
+          : Object.entries(api.schedules ?? {}).find(
+              ([m]) => url === dashScheduleUrl(Number(m)),
+            )?.[1];
     if (body === undefined || body === "fail") return new Response("nope", { status: 500 });
     return new Response(JSON.stringify(body), { status: 200 });
   };
   return { f, seen };
 }
 
-const history = (...versions: string[]) => ({
-  versions: versions.map((v) => ({
-    name: `chrome/platforms/mac/channels/stable/versions/${v}`,
-    version: v,
-  })),
+const iso = (daysAgo: number, now: Date = NOW) =>
+  new Date(now.getTime() - daysAgo * DAY).toISOString();
+
+/** One VersionHistory release: served from `from` days ago, until `to` days ago if it has ended. */
+const served = (
+  version: string,
+  from: number | null,
+  o: { to?: number; fraction?: number } = {},
+) => ({
+  name: `chrome/platforms/mac/channels/stable/versions/${version}/releases/1`,
+  version,
+  fraction: o.fraction ?? 1,
+  serving: {
+    ...(from === null ? {} : { startTime: iso(from) }),
+    ...(o.to === undefined ? {} : { endTime: iso(o.to) }),
+  },
+});
+const releases = (...rows: ReturnType<typeof served>[]) => ({ releases: rows });
+/** Fully rolled-out releases, all serving now, with no start date. */
+const history = (...versions: string[]) => releases(...versions.map((v) => served(v, null)));
+const schedule = (stableDaysAgo: number) => ({
+  mstones: [{ stable_date: iso(stableDaysAgo).replace(/\.\d+Z$/, "") }],
 });
 const dash = (...rows: Array<[string, number]>) =>
   rows.map(([version, time]) => ({ version, time, milestone: Number(version.split(".")[0]) }));
@@ -201,6 +229,22 @@ describe("versions", () => {
     expect(compareVersions("99.0.1.1", "158.0.0.0")).toBeLessThan(0);
     expect(compareVersions("1.2", "1.2.0")).toBe(0);
   });
+  it("targets the highest release served to every user at the time", () => {
+    const raw = releases(
+      served("3.0.0", 5, { fraction: 0 }),
+      served("2.5.0", 9, { to: 5 }),
+      served("2.0.0", 5),
+      served("1.9.0", 5),
+      served("4.0.0", -1), // scheduled, not started
+    );
+    const out = parseVersionHistory(raw, NOW);
+    expect(out.version).toBe("2.0.0");
+    expect(out.releases.map((r) => r.version)).toEqual(["2.5.0", "2.0.0", "1.9.0", "4.0.0"]);
+    expect(() => parseVersionHistory(releases(served("2.0.0", 9, { to: 1 })), NOW)).toThrow(
+      /no release is rolled out to every user/,
+    );
+    expect(() => parseVersionHistory({ versions: [] }, NOW)).toThrow(/no `releases` array/);
+  });
   it("counts days from the first release newer than the pin", () => {
     const releases = [
       { version: "3.0.0", time: NOW.getTime() - 2 * DAY },
@@ -261,8 +305,8 @@ describe("roll", () => {
     const { up, repo, peeled } = await fixture();
     const client = new FakeClient();
     const out = await run(repo, up, client, {
-      versionHistory: history("3.0.0", "2.0.0"),
-      dash: dash(["3.0.0", NOW.getTime() - 2 * DAY]),
+      versionHistory: releases(served("3.0.0", 2), served("1.0.0", 9, { to: 2 })),
+      dash: "fail",
     });
     expect(out).toMatchObject({
       kind: "rolled",
@@ -489,10 +533,7 @@ describe("roll", () => {
 
   it("opens a stale-pin issue beyond the threshold, and updates it on the next run", async () => {
     const { up, repo } = await fixture();
-    const api = {
-      versionHistory: history("1.0.1"),
-      dash: dash(["1.0.1", NOW.getTime() - 30 * DAY]),
-    };
+    const api = { versionHistory: releases(served("1.0.1", 30)), dash: "fail" };
     const client = new FakeClient();
     const out = await run(repo, up, client, api);
     expect(out).toMatchObject({ issue: "opened", daysBehind: 30 });
@@ -515,7 +556,7 @@ describe("roll", () => {
       repo,
       up,
       client,
-      { versionHistory: history("1.0.1"), dash: dash(["1.0.1", NOW.getTime() - 20 * DAY]) },
+      { versionHistory: releases(served("1.0.1", 20)), dash: "fail" },
       { staleDays: 30 },
     );
     expect(out).toMatchObject({ issue: "none" });
@@ -528,8 +569,140 @@ describe("roll", () => {
     const out = await run(repo, up, client, {
       versionHistory: "fail",
       dash: dash(["1.0.1", NOW.getTime() - DAY], ["1.0.0", NOW.getTime() - 40 * DAY]),
+      schedules: { 1: schedule(50) },
+    });
+    expect(out).toMatchObject({ kind: "rolled", version: "1.0.1", daysBehind: 1 });
+  });
+
+  it("rolls to the release every user is served, never early stable or a staged rollout", async () => {
+    const { up, repo } = await fixture();
+    const client = new FakeClient();
+    const out = await run(repo, up, client, {
+      versionHistory: releases(
+        // Early stable of the next milestone, and a point release still rolling out.
+        served("3.0.0", 40, { fraction: 0.005 }),
+        served("2.0.0", 3, { fraction: 0.25 }),
+        // Rolled out to everyone, then withdrawn: no longer served.
+        served("2.0.0", 15, { to: 12 }),
+        served("1.0.1", 20),
+      ),
+      dash: "fail",
+    });
+    // Days behind run from when 1.0.1 reached every user, not from the early-stable 3.0.0.
+    expect(out).toMatchObject({ kind: "rolled", version: "1.0.1", daysBehind: 20 });
+    expect((client.created[0] as NewPr).title).toBe("fix(chromium): roll to 1.0.1");
+  });
+
+  it("falls back to Chromium Dash when no release is rolled out to every user", async () => {
+    const { up, repo } = await fixture();
+    const client = new FakeClient();
+    const log: string[] = [];
+    const out = await roll({
+      repoRoot: repo,
+      remote: up.dir,
+      client,
+      fetch: fakeFetch({
+        versionHistory: releases(served("3.0.0", 1, { fraction: 0.5 })),
+        dash: dash(["1.0.1", NOW.getTime() - 3 * DAY]),
+        schedules: { 1: schedule(60) },
+      }).f,
+      now: () => NOW,
+      log: (l) => log.push(l),
     });
     expect(out).toMatchObject({ kind: "rolled", version: "1.0.1" });
+    expect(log.join("\n")).toMatch(/no release is rolled out to every user/);
+  });
+
+  it("on Chromium Dash, leaves out a milestone whose stable date has not passed", async () => {
+    const { up, repo } = await fixture();
+    const client = new FakeClient();
+    const out = await run(repo, up, client, {
+      versionHistory: "fail",
+      dash: dash(
+        ["3.0.0", NOW.getTime() - 30 * DAY], // early stable: listed on Dash's stable channel
+        ["1.0.1", NOW.getTime() - 4 * DAY],
+        ["1.0.0", NOW.getTime() - 60 * DAY],
+      ),
+      schedules: { 3: schedule(-7), 1: schedule(70) },
+    });
+    // Days behind ignore the early-stable 3.0.0 as well.
+    expect(out).toMatchObject({ kind: "rolled", version: "1.0.1", daysBehind: 4 });
+  });
+
+  it("on Chromium Dash, leaves out a milestone whose schedule cannot be read", async () => {
+    const { up, repo } = await fixture();
+    const out = await run(repo, up, new FakeClient(), {
+      versionHistory: "fail",
+      dash: dash(["3.0.0", NOW.getTime() - DAY], ["1.0.1", NOW.getTime() - DAY]),
+      schedules: { 3: "fail", 1: schedule(70) },
+    });
+    expect(out).toMatchObject({ kind: "rolled", version: "1.0.1" });
+  });
+
+  it("fails clearly when Chromium Dash has no milestone past its stable date", async () => {
+    const { up, repo } = await fixture();
+    await expect(
+      run(repo, up, new FakeClient(), {
+        versionHistory: "fail",
+        dash: dash(["3.0.0", NOW.getTime() - DAY]),
+        schedules: { 3: schedule(-7) },
+      }),
+    ).rejects.toThrow(/could not detect.*no milestone whose stable date has passed/);
+  });
+
+  const DENIED =
+    "gh pr create --head chromium-roll/1.0.1 failed (exit 1): pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)";
+
+  it("still files the stale-pin issue when the PR cannot be opened, then fails with the fix", async () => {
+    const { up, repo } = await fixture();
+    const client = new FakeClient();
+    client.createPr = async () => {
+      throw new Error(DENIED);
+    };
+    const api = { versionHistory: releases(served("1.0.1", 30)), dash: "fail" };
+    const err = await run(repo, up, client, api).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(err?.message).toMatch(/could not open the roll pull request for chromium-roll\/1\.0\.1/);
+    expect(err?.message).toContain("Allow GitHub Actions to create and approve pull requests");
+    expect(err?.message).toContain("GH_TOKEN");
+    expect(client.pushes).toEqual([{ branch: "chromium-roll/1.0.1", replaceSha: null }]);
+    expect(client.issues).toHaveLength(1);
+    expect(client.issues[0]?.title).toBe("Chromium pin is 30 days behind stable");
+    expect(client.issues[0]?.body).toContain("pushed `chromium-roll/1.0.1` but could not open");
+    // The remedy survives into the issue, not only the run log.
+    expect(client.issues[0]?.body).toContain(
+      "Allow GitHub Actions to create and approve pull requests",
+    );
+    expect(client.issues[0]?.body).toContain("GH\\_TOKEN");
+  });
+
+  it("reports both failures when the issue step fails after the PR step", async () => {
+    const { up, repo } = await fixture();
+    const client = new FakeClient();
+    const br = "chromium-roll/1.0.1";
+    client.heads[br] = await seedBranch(repo, br, { pinTag: "1.0.1" });
+    client.prs = [prFor(br)];
+    client.updatePr = async () => {
+      throw new Error("gh pr edit: boom");
+    };
+    client.createIssue = async () => {
+      throw new Error("gh issue create: also boom");
+    };
+    const api = { versionHistory: releases(served("1.0.1", 30)), dash: "fail" };
+    await expect(run(repo, up, client, api)).rejects.toThrow(
+      /could not update the roll pull request for chromium-roll\/1\.0\.1: gh pr edit: boom\ngh issue create: also boom/,
+    );
+  });
+
+  it("names the permission only when GitHub denies it", () => {
+    expect(explainPrFailure(new Error("network down"), "chromium-roll/2.0.0", true)).toBe(
+      "roll: could not open the roll pull request for chromium-roll/2.0.0: network down",
+    );
+    expect(explainPrFailure(new Error(DENIED), "chromium-roll/2.0.0", true)).toMatch(
+      /not allowed to create pull requests/,
+    );
   });
 
   it("fails clearly when both sources fail", async () => {
