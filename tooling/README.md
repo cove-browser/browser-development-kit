@@ -91,9 +91,17 @@ Tests use fixture repositories and a fake depot_tools (`src/chromium/test-suppor
 `pnpm exec nx run chromium:roll [-- --dry-run]` (or `pnpm exec tsx tooling/src/roll/roll.ts`) is the script behind
 `.github/workflows/chromium-roll.yml` (repository and tooling plan, section 6.1). Steps:
 
-1. Detect: the highest stable Mac version from the VersionHistory API, falling back to Chromium Dash.
-   Versions are compared numerically. If it is not newer than `chromium/pin.json`, it prints "pin is up to
-   date" and exits 0 without touching git or GitHub. Chromium Dash is also read for release dates.
+1. Detect: the Mac stable release that every user is served. The VersionHistory API is asked for stable
+   releases with a rollout `fraction` of 1, and the highest one still serving is the target. Early stable (the
+   next milestone shipped to a fraction of a percent a week or more before its stable date) and staged rollouts
+   of point releases have a fraction below 1, so they are never the target. If VersionHistory fails, or no
+   release is fully rolled out, the bot falls back to Chromium Dash, which lists early-stable builds on the
+   stable channel and gives no fraction: there a milestone counts only once its `stable_date` from
+   `fetch_milestone_schedule` has passed, and the target is the highest release of the newest such milestone.
+   A schedule that cannot be read leaves its milestone out, so the fallback can roll late but never early;
+   within a milestone it may pick a point release that is still rolling out. Versions are compared
+   numerically. If the target is not newer than `chromium/pin.json`, it prints "pin is up to date" and exits
+   0 without touching git or GitHub.
 2. Resolve: `git ls-remote <remote> refs/tags/<v> refs/tags/<v>^{}`, preferring the peeled commit. A tag the
    remote does not have yet is reported and the run ends with exit 0 (the next run retries).
 3. Check: `checkPatchSeries` (the `chromium:patch-check` library) at the new tag.
@@ -108,8 +116,21 @@ Tests use fixture repositories and a fake depot_tools (`src/chromium/test-suppor
    pins the detected version it is not pushed again, so a runtime record a person pushed there survives.
 6. Issue: if the pin has been behind more than `--stale-days` (default 14, or `BDK_ROLL_STALE_DAYS`) an issue
    `Chromium pin is N days behind stable`, labelled `chromium-pin-stale`, is opened or edited (risk R4).
-   "Days behind" is counted from the release date of the oldest stable release newer than the pin, as
-   Chromium Dash reports it; with no date the PR says "unknown" and no issue is raised.
+   "Days behind" uses the same notion of stable as the target: it is counted from when the oldest fully
+   rolled-out release newer than the pin reached every user (VersionHistory's serving start time), or, on the
+   Chromium Dash fallback, from the Dash date of the oldest release newer than the pin and no newer than the
+   target. With no date the PR says "unknown" and no issue is raised.
+7. Failure: if the pull request cannot be opened or updated, the bot still files the stale-pin issue (naming
+   the pushed branch and the error), then exits non-zero with a message that says what to do. The branch is
+   reused by the next run.
+
+Opening the pull request needs a token that may create pull requests. The workflow uses `github.token`, which
+can only do that when the repository (or its organization) enables Settings > Actions > General > Workflow
+permissions > "Allow GitHub Actions to create and approve pull requests". Without it every real run fails at
+step 5 with `GitHub Actions is not permitted to create or approve pull requests`, leaving a pushed
+`chromium-roll/<version>` branch with no PR. The alternative is a GitHub App or fine-grained personal access
+token with pull request write access, stored as a repository secret and passed to the script as `GH_TOKEN`
+in place of `github.token`; that token would also let the roll PR trigger `pr.yml` and `integration.yml`.
 
 Options: `--dry-run` (read-only: detects, resolves and runs the patch check, prints the plan and the PR or issue
 text, creates no branch, pushes nothing, never calls `gh`), `--stale-days N`, `--remote R` (default the GitHub

@@ -205,14 +205,14 @@ A roll bot keeps the pin from going stale. It is a scheduled GitHub Actions work
 
 | Step | Detail |
 |---|---|
-| 1. Detect | Daily, read the current stable version for macOS from Chromium Dash or the VersionHistory API. Stop if it equals the pin. |
+| 1. Detect | Daily, read the current stable version for macOS: the newest release the VersionHistory API reports as rolled out to every user (`fraction` 1), or, as a fallback, the newest Chromium Dash release of a milestone whose stable date has passed. Early stable and staged rollouts are never the target (2026-12-01, after the bot rolled to a 0%-rollout early-stable build). Stop if it is not newer than the pin. |
 | 2. Resolve | Resolve the tag to its commit with `git ls-remote`. |
 | 3. Bump | On a branch `chromium-roll/<version>`, write the new tag and commit to `chromium/pin.json`. |
 | 4. Check patches | Make a blobless, sparse checkout of the new tag limited to the files the series touches, and apply the series with `git am --3way`. No build. |
 | 5. Open or update one pull request | Title `feat(chromium): roll to <version>` for a new milestone and `fix(chromium): roll to <version>` for a point release, so the SemVer bump is clear from the title and release tooling can use it later. The body lists the upstream release notes link, days behind, and each patch that failed with the conflicting file. A failing series opens the pull request as a draft with a `needs-rebase` label. |
 | 6. Build, by hand | CI does not build Chromium. A person checks out the roll branch, builds and packages locally, runs `pnpm test:release`, publishes the runtime with `pnpm chromium:publish` and pushes the updated pin record to the roll branch. The integration workflow then runs against that runtime, and the person merges. |
 
-If a newer stable appears while a roll is open, the bot updates the same pull request. If the pin is more than a set number of days behind stable, it also opens an issue, because that is a security exposure (risk R4).
+If a newer stable appears while a roll is open, the bot updates the same pull request. If the pin is more than a set number of days behind stable, it also opens an issue, because that is a security exposure (risk R4). The issue is filed even when the pull request step fails, and the run then fails. Opening the pull request with the workflow's own token needs the repository setting "Allow GitHub Actions to create and approve pull requests", or a token with that right stored as a secret ([tooling/README.md](../../tooling/README.md)).
 
 Why a script and not Renovate for this: Renovate's custom datasource can notice a new version and rewrite one string, but a roll also needs the commit resolved and the patch series tried, which on hosted Renovate cannot run. Renovate, or Dependabot, is still a reasonable choice for npm packages, pinned action SHAs and SwiftPM dependencies. That is not decided here.
 

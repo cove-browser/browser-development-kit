@@ -114,7 +114,7 @@ export function renderPrBody(b: BodyInput): string {
     "",
     `- Release notes: ${releaseNotesUrl(b.newTag)} (a search of the Chrome Releases blog; not every build has its own post)`,
     `- Source changes: https://chromium.googlesource.com/chromium/src/+log/${b.oldTag}..${b.newTag}?pretty=fuller`,
-    `- Days behind stable: ${b.daysBehind === null ? "unknown (no release date available)" : `${b.daysBehind} (days since the first stable release newer than the pin)`}`,
+    `- Days behind stable: ${b.daysBehind === null ? "unknown (no release date available)" : `${b.daysBehind} (days since the first fully rolled-out stable release newer than the pin)`}`,
     "",
     "## Patch series",
     "",
@@ -160,11 +160,11 @@ function code(s: string): string {
 }
 
 /** Text from tool output for a markdown list item: one line, no markup, no mentions or links. */
-function plain(s: string): string {
+function plain(s: string, max = 300): string {
   return s
     .replace(/[\r\n]+/g, " ")
     .replace(/[`@<>[\]*_]/g, "\\$&")
-    .slice(0, 300);
+    .slice(0, max);
 }
 
 function firstLine(s: string): string {
@@ -182,6 +182,8 @@ export function renderIssue(o: {
   days: number;
   threshold: number;
   prUrl: string | null;
+  /** Why the roll pull request could not be opened, when it could not. */
+  prError?: { branch: string; message: string };
 }): { title: string; body: string } {
   return {
     title: `Chromium pin is ${o.days} days behind stable`,
@@ -190,7 +192,11 @@ export function renderIssue(o: {
       "",
       "Stable releases carry security fixes, so a stale pin is an exposure (risk R4 in `docs/planning/risks.md`).",
       "",
-      o.prUrl ? `Roll pull request: ${o.prUrl}` : "There is no roll pull request yet.",
+      o.prUrl
+        ? `Roll pull request: ${o.prUrl}`
+        : o.prError
+          ? `The bot pushed ${code(o.prError.branch)} but could not open its pull request: ${plain(o.prError.message, 1000)}`
+          : "There is no roll pull request yet.",
       "",
       "_Opened by the Chromium roll bot; it edits this issue while the pin stays behind._",
     ].join("\n"),
@@ -318,7 +324,7 @@ export async function roll(opts: RollOptions): Promise<RollOutcome> {
   const pin = parsePin(pinText);
 
   // 1. Detect.
-  const stable: StableInfo = await detectStable(opts.fetch, log);
+  const stable: StableInfo = await detectStable(opts.fetch, now, log);
   log(`roll: stable is ${stable.version} (from ${stable.source}); pin is ${pin.tag}`);
   if (compareVersions(stable.version, pin.tag) <= 0) {
     log(`roll: pin is up to date (${pin.tag})`);
@@ -435,32 +441,36 @@ export async function roll(opts: RollOptions): Promise<RollOutcome> {
       "Patch series does not apply to the pinned Chromium tag",
     );
   }
-  let prUrl: string;
-  let prCreated = false;
-  if (existing) {
-    await client.updatePr(existing, {
-      title,
-      body,
-      draft,
-      addLabels:
-        !check.ok && !existing.labels.includes(NEEDS_REBASE_LABEL) ? [NEEDS_REBASE_LABEL] : [],
-      removeLabels:
-        check.ok && existing.labels.includes(NEEDS_REBASE_LABEL) ? [NEEDS_REBASE_LABEL] : [],
-    });
-    prUrl = existing.url;
-    log(`roll: updated ${prUrl}`);
-  } else {
-    const pr = await client.createPr({
-      head: branch,
-      base,
-      title,
-      body,
-      draft,
-      labels: draft ? [NEEDS_REBASE_LABEL] : [],
-    });
-    prUrl = pr.url;
-    prCreated = true;
-    log(`roll: opened ${prUrl}`);
+  // A failure here must not stop the stale-pin issue below: the issue is how a stuck roll gets noticed.
+  let pr: { url: string; created: boolean } | Error;
+  try {
+    if (existing) {
+      await client.updatePr(existing, {
+        title,
+        body,
+        draft,
+        addLabels:
+          !check.ok && !existing.labels.includes(NEEDS_REBASE_LABEL) ? [NEEDS_REBASE_LABEL] : [],
+        removeLabels:
+          check.ok && existing.labels.includes(NEEDS_REBASE_LABEL) ? [NEEDS_REBASE_LABEL] : [],
+      });
+      pr = { url: existing.url, created: false };
+      log(`roll: updated ${pr.url}`);
+    } else {
+      const opened = await client.createPr({
+        head: branch,
+        base,
+        title,
+        body,
+        draft,
+        labels: draft ? [NEEDS_REBASE_LABEL] : [],
+      });
+      pr = { url: opened.url, created: true };
+      log(`roll: opened ${pr.url}`);
+    }
+  } catch (e) {
+    pr = new Error(explainPrFailure(e as Error, branch, existing === undefined));
+    log(pr.message);
   }
 
   // Stale pin: a security exposure (risk R4).
@@ -471,20 +481,15 @@ export async function roll(opts: RollOptions): Promise<RollOutcome> {
       stable: version,
       days,
       threshold: staleDays,
-      prUrl,
+      prUrl: pr instanceof Error ? null : pr.url,
+      ...(pr instanceof Error ? { prError: { branch, message: pr.message } } : {}),
     });
-    await client.ensureLabel(
-      STALE_LABEL,
-      "b60205",
-      "The Chromium pin is behind stable beyond the threshold",
-    );
-    const found = await client.findStaleIssue();
-    if (found) {
-      await client.updateIssue(found.number, text);
-      issue = "updated";
-    } else {
-      await client.createIssue({ ...text, labels: [STALE_LABEL] });
-      issue = "opened";
+    try {
+      issue = await fileStaleIssue(client, text);
+    } catch (e) {
+      // Report both failures, not only the last.
+      if (pr instanceof Error) throw new Error(`${pr.message}\n${(e as Error).message}`);
+      throw e;
     }
     log(`roll: stale-pin issue ${issue} (${days} days behind, threshold ${staleDays})`);
   } else {
@@ -492,6 +497,8 @@ export async function roll(opts: RollOptions): Promise<RollOutcome> {
       `roll: ${days === null ? "days behind unknown" : `${days} day(s) behind`}; no stale-pin issue needed`,
     );
   }
+  // The issue is filed; now fail the run so the pull request problem is seen.
+  if (pr instanceof Error) throw pr;
 
   return {
     kind: "rolled",
@@ -500,12 +507,48 @@ export async function roll(opts: RollOptions): Promise<RollOutcome> {
     title,
     draft,
     branch,
-    prUrl,
-    prCreated,
+    prUrl: pr.url,
+    prCreated: pr.created,
     daysBehind: days,
     issue,
     check,
   };
+}
+
+/** Opens the stale-pin issue, or edits the open one. */
+async function fileStaleIssue(
+  client: GitHubClient,
+  text: { title: string; body: string },
+): Promise<"opened" | "updated"> {
+  await client.ensureLabel(
+    STALE_LABEL,
+    "b60205",
+    "The Chromium pin is behind stable beyond the threshold",
+  );
+  const found = await client.findStaleIssue();
+  if (found) {
+    await client.updateIssue(found.number, text);
+    return "updated";
+  }
+  await client.createIssue({ ...text, labels: [STALE_LABEL] });
+  return "opened";
+}
+
+/** The marker GitHub puts in the error when the workflow token may not open pull requests. */
+const ACTIONS_PR_DENIED = /not permitted to create or approve pull requests/i;
+
+/** An error message that says what went wrong with the pull request step and what a person has to do. */
+export function explainPrFailure(e: Error, branch: string, creating: boolean): string {
+  const what = `roll: could not ${creating ? "open" : "update"} the roll pull request for ${branch}`;
+  if (ACTIONS_PR_DENIED.test(e.message)) {
+    return (
+      `${what}: GitHub Actions is not allowed to create pull requests in this repository. ` +
+      `Either enable "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General > ` +
+      `Workflow permissions), or store a token that may create pull requests as a repository secret and pass ` +
+      `it to the workflow as GH_TOKEN. The branch was pushed; the next run reuses it. (${e.message})`
+    );
+  }
+  return `${what}: ${e.message}`;
 }
 
 function safeTag(text: string): string | null {
