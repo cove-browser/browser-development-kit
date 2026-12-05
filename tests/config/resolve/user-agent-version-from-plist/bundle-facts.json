@@ -1,0 +1,6 @@
+{
+  "infoPlist": {
+    "NSPrincipalClass": "BDKApplication",
+    "CFBundleShortVersionString": "1.4.2"
+  }
+}

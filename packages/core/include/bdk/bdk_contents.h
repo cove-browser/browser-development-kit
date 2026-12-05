@@ -78,8 +78,16 @@ BDK_EXPORT bdk_status_t bdk_navigation_policy_decide(bdk_context_t decision, uin
                                                      bdk_string_t redirect_url, bdk_error_t*);
 
 /* Filled by bdk_contents_state. The caller sets struct_size to the size it was built with; the
-   callee writes only those bytes. url and title are borrowed: valid until the next
-   bdk_contents_state call on the same contents or until it is destroyed. */
+   callee writes only those bytes. The strings are borrowed: valid until the next
+   bdk_contents_state call on the same contents or until it is destroyed.
+
+   Each field has an event that reports its changes: URL_CHANGED (url and display_url, detail
+   {"url","displayUrl"}), TITLE_CHANGED, AUDIO_CHANGED (detail {"audio"}), CAPTURE_CHANGED,
+   VISIBILITY_CHANGED, FOCUS_CHANGED, FAVICON_CHANGED (detail {"url"}: favicon_url),
+   FULLSCREEN_CHANGED (detail {"fullscreen"}), PICTURE_IN_PICTURE_CHANGED (detail
+   {"pictureInPicture"}) and COLORS_CHANGED (theme_color and background_color, detail
+   {"themeColor","backgroundColor"}: each "#rrggbbaa", or null for none); loading and progress
+   follow the navigation events. */
 typedef struct bdk_contents_state {
     size_t struct_size;
     bdk_string_t url;
@@ -92,10 +100,43 @@ typedef struct bdk_contents_state {
     uint32_t visibility; /* BDK_VISIBILITY_* */
     uint8_t focused;
     double zoom; /* 1.0 is 100 percent */
+    /* Added (T-ABI-03, swift-api.md 6.2). What an address field may show, by Chromium's rules
+       against spoofing: the pending URL of a navigation the application started while it is in
+       progress, otherwise url. Branded for an internal page, like url. */
+    bdk_string_t display_url;
+    /* The URL of the page's favicon, empty when it has none; bdk_contents_favicon gives the
+       image. */
+    bdk_string_t favicon_url;
+    uint8_t fullscreen;         /* the page is in HTML fullscreen */
+    uint8_t picture_in_picture; /* a video of the page is in a picture-in-picture window */
+    /* The page's colors, as 0xAARRGGBB, for chrome that takes on the page's color; 0 when it has
+       none. theme_color is the one its <meta name="theme-color"> declares (for the color scheme
+       it renders in), background_color the one its document paints behind its content. */
+    uint32_t theme_color;
+    uint32_t background_color;
 } bdk_contents_state_t;
 
 BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t, bdk_contents_state_t* inout,
                                            bdk_error_t*);
+
+/* The certificate of the page's committed document (swift-api.md 6.2, the security state's
+   certificate summary), as JSON in a buffer the caller releases:
+   {"certificate": null (no certificate: not https, an internal page, nothing committed) or
+                   {"id": the SHA-256 fingerprint of the chain, upper-case hex,
+                    "subject", "issuer": display names,
+                    "validFrom", "validUntil": milliseconds since 1970,
+                    "serialNumber": upper-case hex,
+                    "dnsNames": [the subject alternative names that are DNS names]},
+    "hasException": whether the user allowed a certificate error for the page's host in this
+                    profile (proceeding through a certificate interstitial)}.
+   It changes with each committed navigation; security tells the level. */
+BDK_EXPORT bdk_status_t bdk_contents_certificate(bdk_contents_t, bdk_buffer_t* out_json,
+                                                 bdk_error_t*);
+
+/* The page's favicon (the one favicon_url names) as PNG bytes, in a buffer the caller releases:
+   empty when the page has none. BDK never fetches it for the application; it is what the page
+   declared and Chromium loaded. */
+BDK_EXPORT bdk_status_t bdk_contents_favicon(bdk_contents_t, bdk_buffer_t* out_png, bdk_error_t*);
 
 /* Serialised navigation state, as a buffer the caller releases. Restoring it replaces the entries.
    A buffer from a newer format fails with contents.stateTooNew. */
@@ -153,10 +194,46 @@ BDK_EXPORT bdk_status_t bdk_contents_perform_command(bdk_contents_t, uint32_t co
    BDK_ERR_INVALID_ARGUMENT. */
 BDK_EXPORT bdk_status_t bdk_contents_set_zoom_scoped(bdk_contents_t, double zoom, uint32_t scope,
                                                      bdk_error_t*);
+/* Opens the video of the page's media session in a picture-in-picture window, as the session's
+   enterpictureinpicture action does (the page's own handler when it registered one, otherwise the
+   session's one playing video). contents.commandDisabled when the session does not offer it now
+   (no session, no video, or more than one): the session's actions have "enterPictureInPicture".
+   The window opens on a later task; PICTURE_IN_PICTURE_CHANGED reports it. */
+BDK_EXPORT bdk_status_t bdk_contents_enter_picture_in_picture(bdk_contents_t, bdk_error_t*);
 /* Closes the page's picture-in-picture window, if it has one; otherwise does nothing. */
 BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t, bdk_error_t*);
 
-/* Events (section 5.3). The struct and every string in it are valid until the callback returns. */
+/* The page's media session (swift-api.md 6.7): Chromium's session for the page, which follows its
+   players and what the page declared through the Media Session API. JSON in a buffer the caller
+   releases: null while the page has no media session, otherwise
+   {"title","artist","album" (strings, absent when unknown),
+    "artwork":[{"url","type"?,"sizes":[{"width","height"}]}],
+    "playback":"playing"|"paused",
+    "position":{"duration": seconds, or null for live media,"elapsed": seconds,"rate",
+                "updatedAt": milliseconds since 1970 when elapsed was measured} or null,
+    "hasVideo": bool,
+    "actions":["play","pause","stop","previousTrack","nextTrack","seekBackward","seekForward",
+               "seekTo","skipAd","enterPictureInPicture","exitPictureInPicture"]: what the session
+               offers now}.
+   BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED reports each change, with the same JSON as detail. */
+BDK_EXPORT bdk_status_t bdk_contents_media_session(bdk_contents_t, bdk_buffer_t* out_json,
+                                                   bdk_error_t*);
+/* The session's artwork as PNG, which BDK fetched through the page (the application never fetches
+   it); empty while there is none. MEDIA_SESSION_CHANGED follows when it arrives or changes. */
+BDK_EXPORT bdk_status_t bdk_contents_media_artwork(bdk_contents_t, bdk_buffer_t* out_png,
+                                                   bdk_error_t*);
+/* Asks the session for one BDK_MEDIA_ACTION_* (not SEEK_TO, which bdk_contents_media_seek takes).
+   Anything else, or several, is BDK_ERR_INVALID_ARGUMENT; an action the session does not offer
+   now, or a page with no session, is contents.commandDisabled. The page acts on a later task and
+   MEDIA_SESSION_CHANGED reports the outcome. */
+BDK_EXPORT bdk_status_t bdk_contents_media_perform(bdk_contents_t, uint32_t action, bdk_error_t*);
+/* Moves playback to `seconds` from the start (finite, not negative: BDK_ERR_INVALID_ARGUMENT
+   otherwise). contents.commandDisabled unless the session offers SEEK_TO. */
+BDK_EXPORT bdk_status_t bdk_contents_media_seek(bdk_contents_t, double seconds, bdk_error_t*);
+
+/* Events (section 5.3). The struct and every string in it are valid until the callback returns.
+   BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED reports the link under the pointer, for a status bar:
+   url is the link's URL, empty when the pointer left it (detail {}). */
 typedef struct bdk_contents_event {
     size_t struct_size;
     uint32_t kind; /* BDK_CONTENTS_EVENT_* from bdk_ids.h */

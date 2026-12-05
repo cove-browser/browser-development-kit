@@ -15,8 +15,10 @@
 
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
+#include "base/memory/ref_counted_memory.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/values.h"
@@ -30,6 +32,7 @@
 #include "bdk/engine/host_view.h"
 #include "bdk/engine/identity.h"
 #include "bdk/engine/json_util.h"
+#include "bdk/engine/media_session.h"
 #include "bdk/engine/pages/page_routes.h"
 #include "bdk/engine/providers/translation_service.h"
 #include "bdk/engine/services/interstitial_prompts.h"
@@ -46,8 +49,10 @@
 #include "bdk/engine/ui_screen_capture.h"
 #include "bdk/engine/web_apps.h"
 #include "bdk/engine/window_registry.h"
+#include "chrome/browser/favicon/favicon_utils.h"
 #include "chrome/browser/history/history_tab_helper.h"
 #include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
+#include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.h"
@@ -55,6 +60,7 @@
 #include "components/input/native_web_keyboard_event.h"
 #include "content/public/browser/back_forward_cache.h"
 #include "content/public/browser/context_menu_params.h"
+#include "content/public/browser/favicon_status.h"
 #include "content/public/browser/host_zoom_map.h"
 #include "content/public/browser/keyboard_event_processing_result.h"
 #include "content/public/browser/navigation_controller.h"
@@ -140,6 +146,10 @@ std::string Disposition(WindowOpenDisposition disposition) {
       return "popup";
     case WindowOpenDisposition::kOffTheRecord:
       return "privateWindow";
+    case WindowOpenDisposition::kNewSplitView:
+      // Chromium's own gesture for a link beside the page: the new-tab
+      // modifier with Alt (Command-Option-click on macOS).
+      return "splitView";
     default:
       return "foreground";
   }
@@ -278,6 +288,7 @@ EngineContents::EngineContents(
       &EngineContents::OnHostViewWindowChanged, weak_factory_.GetWeakPtr()));
   dialogs_ = std::make_unique<PageDialogs>(*this);
   find_ = std::make_unique<PageFind>(*this);
+  media_session_ = std::make_unique<PageMediaSession>(*this);
   Attach(std::move(web_contents));
 }
 
@@ -287,6 +298,7 @@ EngineContents::~EngineContents() {
   // Dialogs and find UI go while the page is whole.
   find_.reset();
   dialogs_.reset();
+  media_session_.reset();
   // The page's own window goes first; then the inspected page of a front end
   // learns that its DevTools closed. The bindings belong to the front end's
   // WebUI, which goes with the page.
@@ -378,6 +390,11 @@ void EngineContents::TakeContents(content::WebContents* fresh) {
   // Visits are recorded in history, except in a private profile (the helper
   // has no history service there). Creating it again does nothing.
   HistoryTabHelper::CreateForWebContents(web_contents_);
+  // The page's favicon (page.favicon), loaded as Chrome's tabs load theirs and
+  // stored in the profile's favicon database, which favicons.get reads. In a
+  // private profile it is loaded and not stored. Creating it again does
+  // nothing.
+  favicon::CreateContentFaviconDriverForWebContents(web_contents_);
   // The store's install button carries the browser's name.
   InstallStoreRelabeler(web_contents_);
   // A page of a profile that has user scripts gets them now, before its first
@@ -400,6 +417,10 @@ void EngineContents::TakeContents(content::WebContents* fresh) {
   InstallPermissionPrompts(*this, web_contents_);
   InstallPageHealth(*this, web_contents_);
   find_->Attach(web_contents_);
+  media_session_->Attach(web_contents_);
+  // A replacement (restore, discard) keeps the page's audio state; a change
+  // is reported.
+  NoteAudio();
 }
 
 void EngineContents::AdoptDiscardReplacement(content::WebContents* fresh) {
@@ -1265,6 +1286,10 @@ bool EngineContents::CanEnterFullscreenModeForTab(
 }
 
 void EngineContents::SetFullscreen(bool fullscreen) {
+  if (fullscreen != fullscreen_) {
+    Emit(BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED, "",
+         ToJson(base::DictValue().Set("fullscreen", fullscreen)), 0, 0);
+  }
   fullscreen_ = fullscreen;
   web_contents_->GetPrimaryMainFrame()
       ->GetRenderViewHost()
@@ -1387,6 +1412,159 @@ bool EngineContents::IsFullscreenForTabOrPending(
   return fullscreen_;
 }
 
+void EngineContents::NavigationStateChanged(
+    content::WebContents* source,
+    content::InvalidateTypes changed_flags) {
+  // Checked on a later task: a commit notifies before DidFinishNavigation, and
+  // URL_CHANGED follows the commit's own event.
+  if (changed_flags &
+      (content::INVALIDATE_TYPE_URL | content::INVALIDATE_TYPE_TAB)) {
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(
+                       [](base::WeakPtr<EngineContents> self) {
+                         if (self) {
+                           self->NoteUrl();
+                           self->NoteFavicon();
+                         }
+                       },
+                       weak_factory_.GetWeakPtr()));
+  }
+}
+
+content::PictureInPictureResult EngineContents::EnterPictureInPicture(
+    content::WebContents* web_contents) {
+  return PictureInPictureWindowManager::GetInstance()
+      ->EnterVideoPictureInPicture(web_contents);
+}
+
+void EngineContents::ExitPictureInPicture() {
+  PictureInPictureWindowManager::GetInstance()->ExitPictureInPicture();
+}
+
+void EngineContents::UpdateTargetURL(content::WebContents* source,
+                                     const GURL& url) {
+  const std::string link = url.is_valid() ? DisplayUrl(url) : std::string();
+  if (link == hovered_link_) {
+    return;
+  }
+  hovered_link_ = link;
+  Emit(BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED, link, "{}", 0, 0);
+}
+
+void EngineContents::NoteUrl() {
+  const GURL committed = web_contents_->GetLastCommittedURL();
+  const GURL visible = web_contents_->GetVisibleURL();
+  const std::string url =
+      committed.is_valid() ? DisplayUrl(committed) : "about:blank";
+  // Chromium's visible URL follows its rules against spoofing: a pending URL
+  // only for a navigation the browser started.
+  const std::string display = visible.is_valid() ? DisplayUrl(visible) : url;
+  if (url == reported_url_ && display == reported_display_url_) {
+    return;
+  }
+  reported_url_ = url;
+  reported_display_url_ = display;
+  Emit(BDK_CONTENTS_EVENT_URL_CHANGED, url,
+       ToJson(base::DictValue().Set("url", url).Set("displayUrl", display)), 0,
+       0);
+}
+
+GURL EngineContents::FaviconUrl() {
+  content::NavigationEntry* entry =
+      web_contents_->GetController().GetLastCommittedEntry();
+  if (!entry || entry->IsInitialEntry() || !entry->GetFavicon().valid ||
+      entry->GetFavicon().image.IsEmpty()) {
+    return GURL();
+  }
+  return entry->GetFavicon().url;
+}
+
+std::string EngineContents::FaviconPng() {
+  if (!FaviconUrl().is_valid()) {
+    return std::string();
+  }
+  scoped_refptr<base::RefCountedMemory> png = web_contents_->GetController()
+                                                  .GetLastCommittedEntry()
+                                                  ->GetFavicon()
+                                                  .image.As1xPNGBytes();
+  return png ? std::string(
+                   base::as_string_view(base::span<const uint8_t>(*png)))
+             : std::string();
+}
+
+void EngineContents::NoteFavicon() {
+  const GURL icon = FaviconUrl();
+  const std::string url = icon.is_valid() ? icon.spec() : std::string();
+  if (url == reported_favicon_url_) {
+    return;
+  }
+  reported_favicon_url_ = url;
+  Emit(BDK_CONTENTS_EVENT_FAVICON_CHANGED,
+       web_contents_->GetLastCommittedURL().spec(),
+       ToJson(base::DictValue().Set("url", url)), 0, 0);
+}
+
+void EngineContents::NoteAudio() {
+  const uint32_t audio =
+      (web_contents_->IsCurrentlyAudible() ? BDK_AUDIO_AUDIBLE : 0u) |
+      (web_contents_->IsAudioMuted() ? BDK_AUDIO_MUTED : 0u);
+  if (audio == reported_audio_) {
+    return;
+  }
+  reported_audio_ = audio;
+  Emit(BDK_CONTENTS_EVENT_AUDIO_CHANGED, "",
+       ToJson(base::DictValue().Set("audio", static_cast<int>(audio))), 0, 0);
+}
+
+void EngineContents::OnAudioStateChanged(bool audible) {
+  NoteAudio();
+}
+
+void EngineContents::DidUpdateAudioMutingState(bool muted) {
+  NoteAudio();
+  media_session_->NoteMuted();
+}
+
+void EngineContents::MediaStartedPlaying(const MediaPlayerInfo& info,
+                                         const content::MediaPlayerId& id) {
+  media_session_->NotePlayer(id, true);
+}
+
+void EngineContents::MediaStoppedPlaying(const MediaPlayerInfo& info,
+                                         const content::MediaPlayerId& id,
+                                         MediaStoppedReason reason) {
+  media_session_->NotePlayer(id, false);
+}
+
+void EngineContents::DidChangeThemeColor() {
+  NoteColors();
+}
+
+void EngineContents::OnBackgroundColorChanged() {
+  NoteColors();
+}
+
+void EngineContents::NoteColors() {
+  const uint32_t theme = PageColor(web_contents_->GetThemeColor());
+  const uint32_t background = PageColor(web_contents_->GetBackgroundColor());
+  if (theme == reported_theme_color_ &&
+      background == reported_background_color_) {
+    return;
+  }
+  reported_theme_color_ = theme;
+  reported_background_color_ = background;
+  Emit(BDK_CONTENTS_EVENT_COLORS_CHANGED, "",
+       "{\"themeColor\":" + bdkcore::color_json(theme) +
+           ",\"backgroundColor\":" + bdkcore::color_json(background) + "}",
+       0, 0);
+}
+
+void EngineContents::MediaPictureInPictureChanged(bool is_picture_in_picture) {
+  Emit(BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED, "",
+       ToJson(base::DictValue().Set("pictureInPicture", is_picture_in_picture)),
+       0, 0);
+}
+
 content::JavaScriptDialogManager* EngineContents::GetJavaScriptDialogManager(
     content::WebContents* source) {
   return dialogs_.get();
@@ -1480,6 +1658,7 @@ void EngineContents::DidStartNavigation(content::NavigationHandle* handle) {
   }
   Emit(BDK_CONTENTS_EVENT_NAVIGATION_STARTED, handle->GetURL().spec(), "{}", 0,
        flags);
+  NoteUrl();
 }
 
 void EngineContents::DidFinishNavigation(content::NavigationHandle* handle) {
@@ -1511,6 +1690,8 @@ void EngineContents::DidFinishNavigation(content::NavigationHandle* handle) {
     }
     KeepOutOfBackForwardCacheForPolicy(handle);
     Emit(BDK_CONTENTS_EVENT_NAVIGATION_COMMITTED, url, "{}", 0, flags);
+    NoteUrl();
+    NoteFavicon();
     NoteAppScope(handle->GetURL());
     return;
   }
@@ -1522,6 +1703,7 @@ void EngineContents::DidFinishNavigation(content::NavigationHandle* handle) {
     policy_ended_ = 0;
     Emit(BDK_CONTENTS_EVENT_NAVIGATION_FAILED, url,
          std::exchange(policy_detail_, std::string()), net_error, flags);
+    NoteUrl();
     return;
   }
   const bool native = handle->GetNavigationId() == handled_natively_;
@@ -1537,6 +1719,7 @@ void EngineContents::DidFinishNavigation(content::NavigationHandle* handle) {
                   .Set("code", code)
                   .Set("description", net::ErrorToShortString(net_error))),
        net_error, flags);
+  NoteUrl();
 }
 
 void EngineContents::DidStopLoading() {

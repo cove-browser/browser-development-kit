@@ -172,6 +172,39 @@ static void test_two_ephemeral_profiles_are_independent(void) {
     CHECK(bdk_profile_close(b, &err) == BDK_OK);
 }
 
+static void test_a_private_child_names_its_parent_and_closes_with_it(void) {
+    t_start_frozen();
+    bdk_profile_t parent = t_new_profile("Parent");
+    bdk_error_t err = 0;
+    bdk_buffer_t info = 0;
+    char text[256], parent_id[64], child_parent[64];
+    REQUIRE(bdk_profile_info(parent, &info, &err) == BDK_OK);
+    t_buffer_text(info, text, sizeof text);
+    bdk_release(info);
+    REQUIRE(t_json_string(text, "id", parent_id, sizeof parent_id));
+
+    bdk_profile_t child = 0;
+    REQUIRE(bdk_profile_open_private_child(parent, &child, &err) == BDK_OK);
+    REQUIRE(child != 0);
+    REQUIRE(bdk_profile_info(child, &info, &err) == BDK_OK);
+    t_buffer_text(info, text, sizeof text);
+    bdk_release(info);
+    CHECK(strstr(text, "\"kind\":\"ephemeral\"") != NULL);
+    REQUIRE(t_json_string(text, "parent", child_parent, sizeof child_parent));
+    CHECK(strcmp(child_parent, parent_id) == 0);
+
+    /* A private profile has no private children. */
+    bdk_profile_t grandchild = 0;
+    CHECK(bdk_profile_open_private_child(child, &grandchild, &err) == BDK_ERR_FAILED);
+    CHECK(t_error_is(err, "profile", "isPrivate"));
+
+    /* Closing the parent closes the child, and with it the child's contents. */
+    bdk_contents_t c = t_new_contents(child);
+    CHECK(bdk_profile_close(parent, &err) == BDK_OK);
+    CHECK(bdk_contents_destroy(c) == BDK_ERR_STALE_HANDLE);
+    CHECK(bdk_profile_close(child, &err) == BDK_ERR_STALE_HANDLE);
+}
+
 static void test_closing_a_profile_destroys_its_contents(void) {
     t_start_frozen();
     bdk_profile_t p = t_new_profile("Owner");
@@ -264,6 +297,8 @@ const t_test_t t_profile_tests[] = {
     {"profiles.rename", test_rename},
     {"profiles.ephemeral_leaves_no_trace", test_ephemeral_profile_leaves_no_trace},
     {"profiles.ephemeral_profiles_are_independent", test_two_ephemeral_profiles_are_independent},
+    {"profiles.a_private_child_names_its_parent_and_closes_with_it",
+     test_a_private_child_names_its_parent_and_closes_with_it},
     {"profiles.closing_destroys_its_contents", test_closing_a_profile_destroys_its_contents},
     {"profiles.contents_needs_a_live_profile", test_contents_needs_a_live_profile},
     {"windows.registration", test_window_registration},

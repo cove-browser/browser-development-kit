@@ -245,6 +245,14 @@ void PageProtocol::SetUpSession(const std::string& session_id,
   auto_attach.Set("autoAttach", true);
   auto_attach.Set("waitForDebuggerOnStart", false);
   auto_attach.Set("flatten", true);
+  // Out-of-process iframes only: the default filter also attaches the page's
+  // workers, service workers included, which are of no use here and cost the
+  // page.
+  base::DictValue frames_only;
+  frames_only.Set("type", content::DevToolsAgentHost::kTypeFrame);
+  base::ListValue filter;
+  filter.Append(std::move(frames_only));
+  auto_attach.Set("filter", std::move(filter));
   Send(session_id, "Target.setAutoAttach", std::move(auto_attach),
        base::BindOnce(&CountDown, barrier));
   // Network idle and user scripts' CSS follow the page's load, in every
@@ -395,11 +403,24 @@ void PageProtocol::HandleEvent(const std::string& session_id,
     const std::string* type = info->FindString("type");
     const std::string* target = info->FindString("targetId");
     if (!type || *type != content::DevToolsAgentHost::kTypeFrame || !target) {
-      // Workers and the like are of no use here, and cost the page.
+      // The filter of SetUpSession lets only frames through. Anything else
+      // is detached later: Chromium reports the attachment from inside
+      // TargetHandler::AutoAttach, which goes on to use the session, so
+      // detaching it from here would leave AutoAttach writing through a null
+      // session.
       base::DictValue detach;
       detach.Set("sessionId", *child);
-      Send(session_id, "Target.detachFromTarget", std::move(detach),
-           ProtocolCallback());
+      base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE,
+          base::BindOnce(
+              [](base::WeakPtr<PageProtocol> self, std::string session_id,
+                 base::DictValue detach) {
+                if (self) {
+                  self->Send(session_id, "Target.detachFromTarget",
+                             std::move(detach), ProtocolCallback());
+                }
+              },
+              weak_factory_.GetWeakPtr(), session_id, std::move(detach)));
       return;
     }
     session_by_target_[*target] = *child;

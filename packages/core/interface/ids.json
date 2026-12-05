@@ -164,7 +164,8 @@
     { "name": "webApps.installability", "id": 162 },
     { "name": "webApps.install", "id": 163 },
     { "name": "webApps.uninstall", "id": 164 },
-    { "name": "webApps.launch", "id": 165 }
+    { "name": "webApps.launch", "id": 165 },
+    { "name": "favicons.get", "id": 166 }
   ],
   "events": [
     { "name": "autofill.changed", "id": 1 },
@@ -218,7 +219,8 @@
     { "name": "webApps.installed", "id": 49 },
     { "name": "webApps.updated", "id": 50 },
     { "name": "webApps.uninstalled", "id": 51 },
-    { "name": "webApps.badgeChanged", "id": 52 }
+    { "name": "webApps.badgeChanged", "id": 52 },
+    { "name": "extensions.siteAccessChanged", "id": 53 }
   ],
   "constants": {
     "domains": [
@@ -304,7 +306,15 @@
       { "name": "FIND_RESULT", "id": 10 },
       { "name": "TRANSLATION", "id": 11 },
       { "name": "WEB_APP", "id": 12 },
-      { "name": "CAPTURE_CHANGED", "id": 13 }
+      { "name": "CAPTURE_CHANGED", "id": 13 },
+      { "name": "URL_CHANGED", "id": 14 },
+      { "name": "FAVICON_CHANGED", "id": 15 },
+      { "name": "AUDIO_CHANGED", "id": 16 },
+      { "name": "FULLSCREEN_CHANGED", "id": 17 },
+      { "name": "PICTURE_IN_PICTURE_CHANGED", "id": 18 },
+      { "name": "HOVERED_LINK_CHANGED", "id": 19 },
+      { "name": "MEDIA_SESSION_CHANGED", "id": 20 },
+      { "name": "COLORS_CHANGED", "id": 21 }
     ],
     "eventFlags": [
       { "name": "MAIN_FRAME", "id": 1 },
@@ -415,6 +425,19 @@
       { "name": "ALLOW", "id": 1 },
       { "name": "CANCEL", "id": 2 },
       { "name": "REDIRECT", "id": 3 }
+    ],
+    "mediaActions": [
+      { "name": "PLAY", "id": 1 },
+      { "name": "PAUSE", "id": 2 },
+      { "name": "STOP", "id": 4 },
+      { "name": "PREVIOUS_TRACK", "id": 8 },
+      { "name": "NEXT_TRACK", "id": 16 },
+      { "name": "SEEK_BACKWARD", "id": 32 },
+      { "name": "SEEK_FORWARD", "id": 64 },
+      { "name": "SEEK_TO", "id": 128 },
+      { "name": "SKIP_AD", "id": 256 },
+      { "name": "ENTER_PICTURE_IN_PICTURE", "id": 512 },
+      { "name": "EXIT_PICTURE_IN_PICTURE", "id": 1024 }
     ]
   }
 }

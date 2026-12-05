@@ -15,6 +15,7 @@ interface Call {
 /** A runner that records calls, answers plutil's id lookup, and fails what `fail` says. */
 function fakeRunner(options: {
   appId?: string;
+  appInfo?: Record<string, string>;
   entitlements?: Record<string, unknown>;
   fail?: (call: Call) => ToolError | undefined;
   team?: string;
@@ -27,7 +28,13 @@ function fakeRunner(options: {
     const failure = options.fail?.(call);
     if (failure !== undefined) throw failure;
     if (command === "plutil" && args[0] === "-extract") {
-      return { stdout: `${options.appId ?? "com.acme.App"}\n`, stderr: "" };
+      const info: Record<string, string> = {
+        CFBundleIdentifier: options.appId ?? "com.acme.App",
+        ...options.appInfo,
+      };
+      const value = info[args[1] ?? ""];
+      if (value === undefined) throw new ToolError("plutil", args, "No value at that key path", 1);
+      return { stdout: `${value}\n`, stderr: "" };
     }
     if (command === "plutil" && args[0] === "-convert") {
       return { stdout: JSON.stringify(options.entitlements ?? {}), stderr: "" };
@@ -106,6 +113,17 @@ describe("discoverLayout", () => {
     );
   });
 
+  it("names the application by its display name, else its bundle name, else its file name", async () => {
+    const { appPath } = await fakeApp();
+    const named = async (appInfo: Record<string, string>) =>
+      (await discoverLayout(appPath, fakeRunner({ appInfo }).runner)).appName;
+    expect(await named({ CFBundleDisplayName: "Acme Browser", CFBundleName: "Acme" })).toBe(
+      "Acme Browser",
+    );
+    expect(await named({ CFBundleName: "Acme" })).toBe("Acme");
+    expect(await named({})).toBe("Demo");
+  });
+
   it("fails with sign.bundle_id_missing when plutil finds no identifier", async () => {
     const { appPath } = await fakeApp();
     const runner = fakeRunner({ appId: "" }).runner;
@@ -151,10 +169,11 @@ describe("signBundle", () => {
 
     const kinds = calls.map((c) => `${c.command}:${c.args[0]}`);
     const firstSign = kinds.indexOf("codesign:--sign");
-    // plutil -extract (app id), 9 rewrites, then signatures, then verify.
+    // plutil -extract (app id, display name, name), 9 identifier rewrites, two names for each of the 8
+    // helpers and the 2 alerts helpers' display names, then signatures, then verify.
     expect(kinds.slice(0, firstSign)).toEqual([
-      "plutil:-extract",
-      ...Array(9).fill("plutil:-replace"),
+      ...Array(3).fill("plutil:-extract"),
+      ...Array(9 + 16 + 2).fill("plutil:-replace"),
     ]);
     expect(kinds.slice(firstSign, -1).every((k) => k === "codesign:--sign")).toBe(true);
     expect(kinds.at(-1)).toBe("codesign:--verify");
@@ -165,10 +184,9 @@ describe("signBundle", () => {
     expect(signedNames.slice(-2)).toEqual(["Fake Framework.framework", "Demo.app"]);
     expect(outcome.signed).toHaveLength(2 + 3 + 8 + 2);
 
-    const replace = calls.filter((c) => c.args[0] === "-replace");
-    expect(
-      replace.every((c) => c.args.slice(0, 3).join(" ") === "-replace CFBundleIdentifier -string"),
-    ).toBe(true);
+    const replace = calls.filter(
+      (c) => c.args.slice(0, 3).join(" ") === "-replace CFBundleIdentifier -string",
+    );
     expect(replace.map((c) => c.args[3]).sort()).toEqual([
       "com.acme.App.framework",
       "com.acme.App.framework.AlertNotificationService",
@@ -186,6 +204,47 @@ describe("signBundle", () => {
     for (const text of entitlementFiles.values()) {
       expect(text).toContain("com.apple.security.cs.allow-jit");
     }
+  });
+
+  it("names the helpers after the application, and its notifications", async () => {
+    const { appPath, versionDir } = await fakeApp();
+    const { runner, calls } = fakeRunner({ appInfo: { CFBundleName: "Acme" } });
+    await signBundle({ appPath, identity: "-" }, runner);
+
+    const renderer = join(
+      versionDir,
+      "Helpers",
+      "Fake Helper (Renderer).app",
+      "Contents",
+      "Info.plist",
+    );
+    const names = calls.filter(
+      (c) => c.args.at(-1) === renderer && c.args[1] !== "CFBundleIdentifier",
+    );
+    expect(names.map((c) => c.args)).toEqual([
+      ["-replace", "CFBundleName", "-string", "Acme Helper (Renderer)", renderer],
+      ["-replace", "CFBundleDisplayName", "-string", "Acme Helper (Renderer)", renderer],
+    ]);
+
+    // The alerts helper's localized display name is what Notification Center shows. The fake runtime has
+    // no InfoPlist.strings, so one is written before plutil sets the name in it.
+    const strings = join(
+      versionDir,
+      "Helpers",
+      "Fake Helper (Alerts).app",
+      "Contents",
+      "Resources",
+      "base.lproj",
+      "InfoPlist.strings",
+    );
+    expect(calls.find((c) => c.args.at(-1) === strings)?.args).toEqual([
+      "-replace",
+      "CFBundleDisplayName",
+      "-string",
+      "Acme",
+      strings,
+    ]);
+    expect(await readFile(strings, "utf8")).toContain("<dict>");
   });
 
   it("copies the runtime's third-party notices into the application before signing", async () => {

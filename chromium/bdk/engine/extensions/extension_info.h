@@ -79,6 +79,12 @@ void LoadIconDataUrl(Profile* profile,
                      const extensions::Extension& extension,
                      base::OnceCallback<void(std::string)> callback);
 
+// The payload of extensions.siteAccessChanged: the extension's id, its access
+// to sites as ExtensionInfo.siteAccess names it, and the patterns of
+// `onSpecificSites` (empty otherwise).
+std::string SiteAccessJson(Profile* profile,
+                           const extensions::Extension& extension);
+
 // The ExtensionInfo of an extension Chromium holds (enabled, disabled or
 // blocklisted). `errors` adds its error list (extensions.get).
 std::string ExtensionInfoJson(Profile* profile,

@@ -192,6 +192,51 @@ function bundledExtensions(
   return sortedObject(Object.fromEntries(out));
 }
 
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/**
+ * [browser] logo (configuration.md 3.1.1): the project path of an SVG or PNG file, or "app-icon"
+ * for the application icon. The document check has seen the name; this checks the file.
+ */
+function resolvedLogo(projectDir: string, logo: unknown, reporter: Reporter): string {
+  if (typeof logo !== "string") return "app-icon";
+  const path = normaliseProjectPath(logo);
+  const file = join(projectDir, path);
+  const key = ["browser", "logo"];
+  const fix =
+    "Point it at an .svg or .png file inside the project, or remove the key to show the application icon.";
+  if (!existsSync(file) || !statSync(file).isFile()) {
+    reporter.error(
+      "browser.logo_invalid",
+      `"browser.logo" points at "${path}", which ${existsSync(file) ? "is not a file" : "does not exist"}.`,
+      key,
+      fix,
+    );
+  } else if (!isInsideProject(projectDir, file)) {
+    reporter.error(
+      "config.path_escape",
+      `"browser.logo" resolves to a place outside the project: "${path}".`,
+      key,
+      "Remove the link, or copy the logo into the project.",
+    );
+  } else {
+    const png = /\.png$/i.test(path);
+    const bytes = readFileSync(file);
+    const image = png
+      ? bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)
+      : /<svg[\s>]/.test(bytes.toString("utf8"));
+    if (!image) {
+      reporter.error(
+        "browser.logo_invalid",
+        `"browser.logo" points at "${path}", which is not ${png ? "a PNG" : "an SVG"} image.`,
+        key,
+        fix,
+      );
+    }
+  }
+  return path;
+}
+
 function sortedObject<T>(value: Record<string, T>): Record<string, T> {
   return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
 }
@@ -309,6 +354,29 @@ export function checkWebAppsAndPush(
   }
 }
 
+/**
+ * [search] as the runtime reads it (configuration.md 3.9 and 9), only when the table exists: with
+ * none, no engine is added. Engines are sorted by identifier; a missing keyword is the identifier.
+ */
+function resolvedSearch(search: Record<string, unknown>): Record<string, unknown> {
+  if (Object.keys(search).length === 0) return {};
+  const engines: Record<string, unknown> = {};
+  const given = isRecord(search.engines) ? search.engines : {};
+  for (const id of Object.keys(given).sort()) {
+    const e = isRecord(given[id]) ? given[id] : {};
+    engines[id] = {
+      name: e.name,
+      keyword: pick(e.keyword, id),
+      search_url: e.search_url,
+      ...optional(e, "suggest_url"),
+      ...optional(e, "favicon_url"),
+    };
+  }
+  return {
+    search: { default: search.default, suggestions: pick(search.suggestions, false), engines },
+  };
+}
+
 export interface AssembleInput {
   doc: Doc;
   projectDir: string;
@@ -323,6 +391,7 @@ export interface AssembleInput {
 export function assemble(input: AssembleInput): Record<string, unknown> | undefined {
   const { doc, projectDir, schema, bundleFacts, reporter } = input;
   const browser = table(doc, "browser");
+  const storage = table(doc, "storage");
   const pages = table(doc, "pages");
   const ui = table(doc, "ui");
   const extensions = table(doc, "extensions");
@@ -336,6 +405,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
   const phones = table(services, "webauthn").phones === true;
   checkBundleFacts(bundleFacts, scheme, input.schemeKey, phones, reporter);
   const bundled = bundledExtensions(projectDir, table(extensions, "bundled"), reporter);
+  const logo = resolvedLogo(projectDir, browser.logo, reporter);
 
   const routeTable = buildRouteTable(
     { projectDir, pages, extensionsEnabled: pick(extensions.enabled, true) },
@@ -353,7 +423,11 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
   if (reporter.hasErrors) return undefined;
 
   const surfaceDefault = pick(ui.default_browser_surfaces, true) ? "default" : "custom";
-  const brandVersion = bundleFacts?.infoPlist?.CFBundleShortVersionString;
+  const userAgent = table(browser, "user_agent");
+  const brandVersion = pick(
+    userAgent.brand_version,
+    bundleFacts?.infoPlist?.CFBundleShortVersionString,
+  );
   const translation = table(services, "translation");
   const reputation = table(services, "reputation");
   const geolocation = table(services, "geolocation");
@@ -368,10 +442,16 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
     browser: {
       name,
       internal_scheme: scheme,
-      logo: "app-icon",
-      user_agent: typeof brandVersion === "string" ? { brand_version: brandVersion } : {},
+      logo,
+      user_agent: {
+        ...optional(userAgent, "brand"),
+        ...(typeof brandVersion === "string" ? { brand_version: brandVersion } : {}),
+      },
     },
-    storage: { directory: name, keychain_item: `${name} Safe Storage` },
+    storage: {
+      directory: pick(storage.directory, name),
+      keychain_item: pick(storage.keychain_item, `${name} Safe Storage`),
+    },
     runtime: {
       mode: pick(table(doc, "runtime").mode, "prebuilt"),
       downgrade: pick(table(doc, "runtime").downgrade, "refuse"),
@@ -385,6 +465,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
       table(ui, "surfaces"),
       surfaceDefault,
     ),
+    ui: { picture_in_picture_size: pick(ui.picture_in_picture_size, 0.2) },
     extensions: {
       enabled: pick(extensions.enabled, true),
       install_policy: pick(extensions.install_policy, "reject_known_incompatible"),
@@ -427,6 +508,7 @@ export function assemble(input: AssembleInput): Record<string, unknown> | undefi
       leak_check: { provider: "none" },
       push: { provider: pushProvider },
     },
+    ...resolvedSearch(table(doc, "search")),
     settings_defaults: {},
     automation: {
       enabled: automationEnabled,

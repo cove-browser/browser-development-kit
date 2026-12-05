@@ -39,11 +39,11 @@ Each table lists the key, its type, its default, its status and what it does.
 |---|---|---|---|---|
 | `name` | string | required | Plan | Display name. Used in default-presenter text and as the fallback for the identifiers below. |
 | `internal_scheme` | string | derived from `name` | Plan | The branded internal URL scheme. Lower case, matches `[a-z][a-z0-9+.-]*`. Set it explicitly: a derived scheme changes when the name does. |
-| `logo` | path | The application icon | Added (S13) | An SVG or PNG shown wherever Chromium's own pages and dialogs show a product logo. See 3.1.1. |
+| `logo` | path | The application icon | Accepted (S13, 2026-11-30); engine part pending | An SVG or PNG shown wherever Chromium's own pages and dialogs show a product logo. See 3.1.1. |
 
 Validation: the scheme must not be empty after derivation, must not be a reserved name (`http`, `https`, `file`, `chrome`, `chrome-untrusted`, `chrome-extension`, `devtools`, `about`, `blob`, `data`, `javascript`, `view-source`, `ws`, `wss`, `ftp`, `mailto`, `tel`, and the rest of the list fixed in T-CFG-01), and must not collide with a URL scheme the application declares in `Info.plist` for another purpose.
 
-#### 3.1.1 Branding beyond the name (Added, S13)
+#### 3.1.1 Branding beyond the name (Accepted, S13, 2026-11-30; the logo's packaging and engine part pending)
 
 `bdk.toml` holds the name, the scheme, the user-agent brand and the storage identifiers. The rest of a browser's visual identity comes from these places:
 
@@ -52,14 +52,23 @@ Validation: the scheme must not be empty after derivation, must not be a reserve
 | Dock, Finder, the application switcher, macOS permission prompts, the default-browser list, notifications | The application's `AppIcon` and bundle name | The developer, in Xcode. BDK does not read or copy it into `bdk.toml`; Xcode stays authoritative. |
 | Product logo in Chromium's built-in pages (`about`, and the header of `settings`, `history`, `downloads`, `extensions`) and in default dialogs that show one | Compiled into the prebuilt runtime's resources as the Chromium logo | BDK substitutes `[browser] logo` at start, or the application icon when the key is absent. Which resources carry the logo at the pin is unverified. |
 | Product name in Chromium's strings | `[browser] name` | Plan: task T-PKG-02 |
-| Helper process names in Activity Monitor | Neutral names in the prebuilt runtime | `bdk build sign` writes `<name> Helper` display names into the helper bundles before signing. Unverified. |
+| Helper process names in Activity Monitor | "Chromium Helper (…)" in the prebuilt runtime | `bdk build sign` writes `<application name> Helper (…)` into each helper's `CFBundleName` and `CFBundleDisplayName` before signing; the file names stay Chromium's. The application name is its `CFBundleDisplayName`, else `CFBundleName`. |
+| Name on alert-style notifications | The alerts helper posts them under its localized display name, "Chromium" in the prebuilt runtime (`base.lproj/InfoPlist.strings`) | `bdk build sign` writes the application name there before signing, as Chrome's signing does for each channel. |
 | Icon on alert-style notifications | Upstream copies the application icon into the alerts helper at build time; the prebuilt runtime has none | `bdk build sign` copies the application icon into that helper. Unverified. |
 | Favicon of an internal page | The page's own `<link rel="icon">` for a bundled page; Chromium's for a built-in page | The developer, for bundled pages |
 | Colours and appearance of default presenters | Chromium's, following the system light or dark setting | Not configurable in v1. Theming is Later ([ui-requests.md](ui-requests.md) section 6). A product that needs its own look uses `custom` mode for that surface. |
 
 There is no icon key in `bdk.toml` on purpose: a second place to declare the application icon could only disagree with Xcode.
 
-#### `[browser.user_agent]` (Added, S5)
+`[browser] logo` is accepted since 2026-11-30 in the CLI. It is a project path, checked like every path (`config.path_escape`). A name that does not end in `.svg` or `.png`, a file that does not exist or is not a file, a `.png` without the PNG signature and an `.svg` with no `<svg` element are `browser.logo_invalid`. The resolver writes the normalised project path, or `"app-icon"` when the key is absent, as section 7 shows. The helper names and the alerts helper's name are built (`bdk build sign`, 2026-11-30).
+
+Pending, so the logo has no effect at runtime yet:
+
+- Packaging (CLI): no build step copies the logo into the bundle. As with `[devtools] frontend`, a `bdk build` step is to copy it to a fixed place under `Contents/Resources/BDK/`, so the application's signature covers it and the engine finds it there.
+- Engine: substitute the logo at start (the packaged file, or the application icon for `"app-icon"`) for each resource that carries Chromium's product logo, through the resource bundle's delegate in the `//bdk` overlay, or a patch if no overlay hook can install the delegate early enough; rasterise an SVG where Chromium wants a bitmap; and an engine scenario that loads `about` and checks the image served. Which resources carry the logo at the pin is unverified (the table above, and [README.md](README.md) section 8). It changes the overlay, and so the runtime's source key.
+- The icon on alert-style notifications: `bdk build sign` does not copy the application icon into the alerts helper yet.
+
+#### `[browser.user_agent]` (Accepted, S5, 2026-11-30; the engine part pending)
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -68,7 +77,11 @@ There is no icon key in `bdk.toml` on purpose: a second place to declare the app
 
 The `User-Agent` header keeps Chromium's reduced, Chrome-compatible form, because sites depend on it. BDK never adds a "Google Chrome" brand. A per-page override is a Swift call, not configuration.
 
-### 3.2 `[storage]` (Added, S2)
+Accepted since 2026-11-30 in the CLI. Decided where this section was silent: `brand` is required once the table exists (`config.required`), as `default` is for `[search]`, because a version with no brand sends nothing. `brand` is printable ASCII without `"` or `\` and with no space at either end, so it is a valid structured-header string; `Chromium`, `Chrome` and `Google Chrome`, in any case, are `config.type`. `brand_version` is one to four dot-separated numbers. The resolver writes `user_agent` as `{brand, brand_version}`, `brand_version` from `Info.plist` when the key is absent and the build passes the bundle's facts, and omits what it does not know.
+
+Pending engine work (no runtime effect yet): the engine does not read `browser.user_agent`, so `Sec-CH-UA` is still Chromium's list. What remains is an override of `GetUserAgentMetadata` in `BdkContentBrowserClient` (`chromium/bdk/engine/content_browser_client.cc`) that adds the brand beside Chromium's entries and the GREASE brand: the major version of `brand_version` in `brand_version_list` (`Sec-CH-UA`) and the whole version in `brand_full_version_list` (`Sec-CH-UA-Full-Version-List`), with the bundle's `CFBundleShortVersionString` when the resolved file has no `brand_version`; and an engine scenario that reads `navigator.userAgentData.brands`. It changes the overlay, and so the runtime's source key.
+
+### 3.2 `[storage]` (Accepted, S2, 2026-11-30)
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
@@ -76,6 +89,8 @@ The `User-Agent` header keeps Chromium's reduced, Chrome-compatible form, becaus
 | `keychain_item` | string | `"<name> Safe Storage"` | The Keychain item that holds the key protecting cookies and passwords. |
 
 Set both explicitly before the first public release and never change them. They exist so that renaming the browser does not orphan user data.
+
+Accepted since 2026-11-30. `directory` is one name: no `/` or `\`, and not `.` or `..` (`config.type`); `keychain_item` must not be empty. The resolver writes both, defaulted from `name` as above, and `bdk init` writes them explicitly. Both have effect on the Chromium engine today: it has read them from `bdk.resolved.json` at start since T-PKG-02 (`chromium/bdk/engine/identity.cc`), opening the data directory `~/Library/Application Support/<directory>` unless a launch option names another, and naming the Keychain item that Chromium's OS crypt uses. The stub keeps no data directory and no Keychain item, so it ignores both.
 
 ### 3.3 `[runtime]`
 
@@ -156,7 +171,9 @@ The list is maintained with the Google-removal audit list (T-PRV-07) and checked
 |---|---|---|---|---|
 | `auto_discover` | boolean | `true` | Plan | Treat each directory under `directory` that has an `index.html` as a page. |
 | `directory` | string | `"Pages"` | Plan | Where bundled pages live. |
-| `diagnostics` | `"chromium"` or `"disabled"` | `"chromium"` | Added | One switch for the diagnostic built-ins in section 4.2, so a product can turn them all off without listing each. An entry under `[pages.overrides]` still wins for a single route. |
+| `diagnostics` | `"chromium"` or `"disabled"` | `"chromium"` | Accepted (2026-11-30) | One switch for the diagnostic built-ins in section 4.2, so a product can turn them all off without listing each. An entry under `[pages.overrides]` still wins for a single route. |
+
+`diagnostics` is accepted since 2026-11-30. Decided where this section was silent: the switch governs the built-in pages only, so a page directory with a diagnostic route's name wins as an override does, and the resolved file has no `pages` key. With `"disabled"`, the resolver writes `{"mode": "disabled"}` in `routes` for each diagnostic route that has no other entry, as it does for `extensions` when extensions are off. The runtime core already blocks a disabled route by its branded URL and by its `chrome://` URL, on the stub and on the engine, so the switch takes effect with no engine change. The routes are the diagnostic routes BDK lists at the pin (`DIAGNOSTIC_ROUTES` in `packages/cli/src/core/config/routes.ts`, the same as `kBuiltins` in `packages/core/runtime/routes.cc`); a Chromium host that is not a route is never served to a BDK page with either value.
 
 #### `[pages.overrides]`
 
@@ -194,6 +211,9 @@ Precedence between sources is in `architecture.md` 8.2: Swift registration, then
 | Key | Type | Default | Status | Meaning |
 |---|---|---|---|---|
 | `default_browser_surfaces` | boolean | `true` | Plan | The mode for every surface not listed under `[ui.surfaces]`: `true` means `default`, `false` means `custom`. |
+| `picture_in_picture_size` | number, 0.1 to 0.8 | `0.2` | Accepted (2026-12-01) | The share of the screen's width and height a video's picture-in-picture window first opens at. The window then fits the video's aspect ratio within Chromium's minimum (284 by 160 points) and maximum (0.8 of the screen) sizes, and a window the person has resized keeps its size. `0.2` is Chrome's own. |
+
+`picture_in_picture_size` is accepted since 2026-12-01. The resolver writes it under `ui` with its default; the engine sets it once at start through the patch `bdk-let-an-embedder-size-a-video-s-picture-in-picture-window`. It sizes Chrome's video window only: a Document Picture-in-Picture window takes the size its page asks for.
 
 #### `[ui.surfaces]`
 
@@ -212,7 +232,7 @@ One line per surface: `surface = "default" | "custom" | "disabled"`. Surface nam
 | `enabled` | boolean | `true` | Plan | The extension system as a whole. `false` removes extension APIs, pages and installation. |
 | `install_policy` | `"reject_known_incompatible"` or `"allow_all"` | `"reject_known_incompatible"` | Plan; the second value is proposed | Whether a manifest that requires a disabled or unsupported surface is refused before installation. With `allow_all` it installs, and unsupported calls still fail explicitly. |
 | `allow_in_private` | `"user"` or `"never"` | `"user"` | Plan (spec: incognito compatibility is open) | Whether the user may allow an extension in private profiles. |
-| `developer_mode` | `"user"`, `"on"` or `"off"` | `"user"` | Accepted (S6, 2026-11-25); built in the schema, resolver, core and engine (T-EXT-14, 2026-11-25) | Whether loading unpacked extensions is a user setting, always on, or unavailable. `"off"` refuses an unpacked directory with `extension.sourceNotAllowed` naming this key. `"user"` behaves as `"on"` until the setting `extensions.developerMode` exists (services.md 7; not built). |
+| `developer_mode` | `"user"`, `"on"` or `"off"` | `"user"` | Accepted (S6, 2026-11-25); built in the schema, resolver, core and engine (T-EXT-14, 2026-11-25) | Whether loading unpacked extensions is a user setting, always on, or unavailable. `"off"` refuses an unpacked directory with `extension.sourceNotAllowed` naming this key. With `"user"` it follows the profile's setting `extensions.developerMode` (services.md 6), which starts on. |
 
 #### `[extensions.install]`
 
@@ -355,6 +375,8 @@ favicon_url = "https://duckduckgo.com/favicon.ico"
 ```
 
 No engine is compiled in. With no `[search]` table the classification call still tells a URL from a query, and the application decides what a query does. Users can add, edit and remove engines at runtime; these are the first-run set.
+
+Accepted since 2026-11-29. Each engine needs `name` and `search_url`; `keyword` defaults to the engine's identifier. The resolver writes `search` only when the table exists. The runtime adds the engines, the default and the suggestions setting the first time each persistent profile opens, and never again, so what the user changes stays; a private profile gets none.
 
 ### 3.10 `[settings.defaults]` (Added, S7)
 
@@ -605,6 +627,7 @@ Written by `bdk build config` into `Contents/Resources`. The Swift SDK loads it 
   },
   "aliases": { "preferences": "settings" },
   "surfaces": { "permissions": "default", "context_menus": "custom", "downloads": "custom", "notifications": "disabled" },
+  "ui": { "picture_in_picture_size": 0.2 },
   "extensions": { "enabled": true, "install_policy": "reject_known_incompatible",
                   "install": { "unpacked": true, "crx": true, "update_urls": "any", "stores": [] },
                   "ui": { "actions": "custom", "popups": "custom", "side_panels": "custom",
@@ -691,7 +714,7 @@ Each has a stable code, used by fixtures in `tests/config/`. Messages name the f
 | `extensions.bad_link` | A link inside a bundled extension points nowhere or back to a directory that contains it; one that leaves the extension is `config.path_escape`. Checked before the directory's digest is taken |
 | `services.provider_unknown` | A provider name BDK does not ship |
 | `search.default_missing` | `default` names an engine that is not defined |
-| `search.url_invalid` | A search URL with no `{searchTerms}` |
+| `search.url_invalid` | A search or suggest URL with no `{searchTerms}`, or one that is not http or https (both runtimes refuse it) |
 | `settings.key_unknown` | A default for a setting that does not exist |
 | `settings.locked` | A default that would weaken a security invariant |
 | `plist.principal_class` | `NSPrincipalClass` is not `BDKApplication` or a subclass |
@@ -716,7 +739,7 @@ Dated 2026-11-18. The documents were silent on these points; the schema and reso
 - Collisions between aliases and pages cover discovered pages, overrides and the standard and diagnostic routes. An alias of an alias, including itself or a cycle, is `pages.alias_chain` on each alias that points at an alias.
 - A capability grant for an alias, a built-in route, a `native` or `disabled` route, or a route that does not exist is `pages.capability_target`. A capability on a `contents.`, `automation.` or `devtools.` prefix, or one the services.md table marks as not granted to pages (`cookies.values`), is `pages.capability_denied`.
 - `app.<segments>` capabilities are accepted by shape; whether the application declares them is not checked by the CLI step.
-- A route table lists discovered pages and `[pages.overrides]` entries only, as in section 7. With `[extensions] enabled = false` and no entry for `extensions`, the route is written as `disabled`.
+- A route table lists discovered pages and `[pages.overrides]` entries only, as in section 7. With `[extensions] enabled = false` and no entry for `extensions`, the route is written as `disabled`, and so is each diagnostic route with no entry when `[pages] diagnostics = "disabled"` (2026-11-30).
 - Digests are SHA-256 of the files in the source directory (path, size and content in sorted path order) and of the script file. `config_digest` is the SHA-256 of the resolved file without that key.
 - `bdk_version` comes from the caller; `Info.plist` checks run only for the facts passed in. A scheme declared in `CFBundleURLTypes` is `browser.scheme_conflict`; a `NSPrincipalClass` other than `BDKApplication` is a warning because a subclass cannot be recognised from the plist.
 - The deny list in 3.4.1 is implemented as name patterns in `denylist.ts`; it applies to `gn_args` keys and to switch-like values.

@@ -1,0 +1,17 @@
+[browser]
+name = "Example"
+
+[search]
+default = "duckduckgo"
+suggestions = false
+
+[search.engines.duckduckgo]
+name = "DuckDuckGo"
+keyword = "ddg"
+search_url = "https://duckduckgo.com/?q={searchTerms}"
+suggest_url = "https://duckduckgo.com/ac/?q={searchTerms}&type=list"
+favicon_url = "https://duckduckgo.com/favicon.ico"
+
+[search.engines.kagi]
+name = "Kagi"
+search_url = "https://kagi.com/search?q={searchTerms}"

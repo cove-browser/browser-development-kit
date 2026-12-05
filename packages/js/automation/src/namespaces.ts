@@ -16,6 +16,7 @@ export const NAMESPACES = [
   "passwords",
   "autofill",
   "webApps",
+  "favicons",
 ] as const;
 
 export type NamespaceName = (typeof NAMESPACES)[number];

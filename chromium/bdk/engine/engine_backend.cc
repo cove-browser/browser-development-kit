@@ -48,6 +48,7 @@
 #include "bdk/engine/host_view.h"
 #include "bdk/engine/identity.h"
 #include "bdk/engine/json_util.h"
+#include "bdk/engine/media_session.h"
 #include "bdk/engine/page_protocol.h"
 #include "bdk/engine/pages/bundled_page_ui.h"
 #include "bdk/engine/pages/page_commands.h"
@@ -88,13 +89,17 @@
 #include "chrome/browser/ui/browser.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/version_info/version_info.h"
+#include "content/public/browser/browser_context.h"
 #include "content/public/browser/browser_task_traits.h"
 #include "content/public/browser/browser_thread.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_entry.h"
+#include "content/public/browser/render_frame_host.h"
+#include "content/public/browser/ssl_host_state_delegate.h"
 #include "content/public/browser/ssl_status.h"
 #include "content/public/browser/web_contents.h"
 #include "net/cert/cert_status_flags.h"
+#include "net/cert/x509_certificate.h"
 #include "url/gurl.h"
 
 namespace bdk {
@@ -293,6 +298,7 @@ class EngineBackend final : public bdkcore::Backend {
     }
     SetRuntimeInfo(resolved);
     SetPageProtocolRuntimeInfo(resolved);
+    SetPictureInPictureRuntimeInfo(resolved);
     ConfigureDevTools(resolved,
                       base::FilePath(bdkcore::str(config.bundle_path)));
     // Each runtime reads scripts from its own application's bundle.
@@ -350,6 +356,9 @@ class EngineBackend final : public bdkcore::Backend {
       return;
     }
     chromium_tasks_.store(false);
+    // Nothing of BDK's may still observe Chromium's singletons when they go
+    // at exit.
+    UninstallScreenCaptureUi();
     // Chromium destroys its profiles as it stops.
     loaded_.clear();
     base_profile_ = nullptr;
@@ -479,11 +488,24 @@ class EngineBackend final : public bdkcore::Backend {
   bdk_status_t OpenPrivateProfile(
       Runtime& rt,
       const std::shared_ptr<bdkcore::Profile>& profile,
+      const bdkcore::Profile* parent,
       bdk_error_t* out_error) override {
     // Each private profile is its own off-the-record profile: cookies, cache,
     // storage and permissions are kept apart from every other profile, and
-    // nothing is written to disk.
-    Profile* otr = base_profile_->GetOffTheRecordProfile(
+    // nothing is written to disk. A private child is off the record in its
+    // parent's Chromium profile, so the extensions its person allowed in
+    // private there run in it; one with no parent hangs off the first profile
+    // and sees whatever that profile allows.
+    Profile* original = base_profile_;
+    if (parent) {
+      auto* data = static_cast<EngineProfile*>(parent->data.get());
+      original = data ? data->profile.get() : nullptr;
+    }
+    if (!original) {
+      return bdkcore::fail(out_error, BDK_DOMAIN_PROFILE, "openFailed",
+                           "the parent profile is not open");
+    }
+    Profile* otr = original->GetOffTheRecordProfile(
         Profile::OTRProfileID::CreateUnique("BDK::Private"),
         /*create_if_needed=*/true);
     if (!otr) {
@@ -719,6 +741,64 @@ class EngineBackend final : public bdkcore::Backend {
     // As the focus events report it, so state and events agree.
     state->focused = page.focused();
     state->zoom = page.Zoom();
+    // Chromium's visible URL: the pending URL only for a navigation the
+    // browser (the application) started, by its rules against spoofing.
+    const GURL visible = contents->GetVisibleURL();
+    state->display_url = visible.is_valid() ? DisplayUrl(visible) : state->url;
+    const GURL favicon = page.FaviconUrl();
+    state->favicon_url = favicon.is_valid() ? favicon.spec() : std::string();
+    state->fullscreen = page.fullscreen();
+    state->picture_in_picture = contents->HasPictureInPictureVideo();
+    state->theme_color = PageColor(contents->GetThemeColor());
+    state->background_color = PageColor(contents->GetBackgroundColor());
+  }
+
+  std::string Favicon(const Contents& c) override {
+    return Page(c).FaviconPng();
+  }
+
+  // The committed entry's certificate (an https document only) and whether
+  // the user allowed a certificate error for its host, as Chrome's page info
+  // reads them.
+  std::string Certificate(const Contents& c) override {
+    content::WebContents* contents = Page(c).web_contents();
+    const GURL url = contents->GetLastCommittedURL();
+    content::NavigationEntry* entry =
+        contents->GetController().GetLastCommittedEntry();
+    const scoped_refptr<net::X509Certificate> cert =
+        entry && url.SchemeIs(url::kHttpsScheme) ? entry->GetSSL().certificate
+                                                 : nullptr;
+    base::DictValue out;
+    if (cert) {
+      std::vector<std::string> dns_names, ip_addresses;
+      cert->GetSubjectAltName(&dns_names, &ip_addresses);
+      base::ListValue names;
+      for (std::string& name : dns_names) {
+        names.Append(std::move(name));
+      }
+      out.Set(
+          "certificate",
+          base::DictValue()
+              .Set("id", base::HexEncode(cert->CalculateChainFingerprint256()))
+              .Set("subject", cert->subject().GetDisplayName())
+              .Set("issuer", cert->issuer().GetDisplayName())
+              .Set("validFrom",
+                   cert->valid_start().InMillisecondsFSinceUnixEpoch())
+              .Set("validUntil",
+                   cert->valid_expiry().InMillisecondsFSinceUnixEpoch())
+              .Set("serialNumber", base::HexEncode(cert->serial_number()))
+              .Set("dnsNames", std::move(names)));
+    } else {
+      out.Set("certificate", base::Value());
+    }
+    content::SSLHostStateDelegate* exceptions =
+        contents->GetBrowserContext()->GetSSLHostStateDelegate();
+    out.Set("hasException",
+            exceptions && url.has_host() &&
+                exceptions->HasAllowException(
+                    std::string(url.host()),
+                    contents->GetPrimaryMainFrame()->GetStoragePartition()));
+    return ToJson(out);
   }
 
   std::string SessionState(const Contents& c) override {
@@ -855,6 +935,29 @@ class EngineBackend final : public bdkcore::Backend {
   bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>& c,
                                     bdk_error_t* out_error) override {
     ExitPageFromPictureInPicture(Page(*c));
+    return BDK_OK;
+  }
+
+  bool MediaSession(const Contents& c,
+                    bdkcore::MediaSessionState* state) override {
+    return Page(c).media_session().State(state);
+  }
+
+  std::string MediaArtwork(const Contents& c) override {
+    return Page(c).media_session().artwork_png();
+  }
+
+  bdk_status_t MediaPerform(const std::shared_ptr<Contents>& c,
+                            uint32_t action,
+                            bdk_error_t* out_error) override {
+    Page(*c).media_session().Perform(action);
+    return BDK_OK;
+  }
+
+  bdk_status_t MediaSeek(const std::shared_ptr<Contents>& c,
+                         double seconds,
+                         bdk_error_t* out_error) override {
+    Page(*c).media_session().Seek(seconds);
     return BDK_OK;
   }
 

@@ -12,6 +12,10 @@ public struct WindowRequest: Sendable, Equatable {
         case enterFullscreen
         case exitFullscreen
         case close
+        /// An extension made one of the window's pages its active tab (`tabs.update({active})`,
+        /// `tabs.highlight`). Show and focus the page (it is one of `BDKWindow.pages`) and answer
+        /// `.handled`; with `.useDefault` the page the window shows is its active tab again.
+        case activatePage(BDKWebContents.ID)
     }
 
     public let action: Action
@@ -20,26 +24,38 @@ public struct WindowRequest: Sendable, Equatable {
 
     init?(json: String) {
         guard let fields = BDKJSValue(jsonString: json)?.objectValue,
-            let kind = fields["kind"]?.stringValue
+            let kind = fields["kind"]?.stringValue,
+            let action = Self.action(kind, fields)
         else { return nil }
+        self.action = action
+        extensionID = fields["initiator"]?.objectValue?["extensionId"]?.stringValue
+    }
+
+    /// The action a request's `kind` names, with what it carries; nil for an unknown kind or a
+    /// missing field.
+    private static func action(_ kind: String, _ fields: [String: BDKJSValue]) -> Action? {
         switch kind {
         case "setFrame":
             guard let frame = fields["frame"]?.objectValue else { return nil }
             func number(_ key: String) -> Double { frame[key]?.doubleValue ?? 0 }
-            action = .setFrame(
+            return .setFrame(
                 CGRect(
                     x: number("x"), y: number("y"), width: number("width"),
                     height: number("height")))
-        case "activate": action = .activate
-        case "minimize": action = .minimize
-        case "zoom": action = .zoom
-        case "enterFullscreen": action = .enterFullscreen
-        case "exitFullscreen": action = .exitFullscreen
-        case "close": action = .close
-        default: return nil
+        case "activatePage":
+            guard let handle = fields["contents"]?.stringValue.flatMap(UInt64.init) else {
+                return nil
+            }
+            return .activatePage(BDKWebContents.ID(rawValue: handle))
+        default:
+            return simpleActions[kind]
         }
-        extensionID = fields["initiator"]?.objectValue?["extensionId"]?.stringValue
     }
+
+    private static let simpleActions: [String: Action] = [
+        "activate": .activate, "minimize": .minimize, "zoom": .zoom,
+        "enterFullscreen": .enterFullscreen, "exitFullscreen": .exitFullscreen, "close": .close,
+    ]
 }
 
 /// The application's side of window requests. Return `.useDefault` to let BDK apply the request to

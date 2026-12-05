@@ -75,6 +75,30 @@ bdk_status_t bdk_harness_page_unresponsive(bdk_contents_t);
 bdk_status_t bdk_harness_page_responsive(bdk_contents_t);
 bdk_status_t bdk_harness_block_popup(bdk_contents_t, const char* url, uint8_t* out_blocked);
 
+/* Page state (bdk_contents.h). Acts as the page changing what Chromium reports about it
+   (state_json as bdk_stub_set_page_state: "audible", "fullscreen", "pictureInPicture",
+   "hoveredLink", "themeColor", "backgroundColor"), and as its favicon loading (icon_url and PNG
+   bytes; "" clears it). A runtime that cannot act so answers BDK_ERR_INVALID_ARGUMENT, and the
+   tests that need it are skipped; the engine's own scenarios use real pages. */
+bdk_status_t bdk_harness_set_page_state(bdk_contents_t, const char* state_json);
+bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char* icon_url, const uint8_t* png,
+                                     size_t length);
+
+/* Certificates (bdk_contents_certificate). Scripts the certificate of later documents at an https
+   url, and acts as the user allowing a certificate error for the page's host.
+   BDK_ERR_INVALID_ARGUMENT on a runtime without them (the engine's scenarios use real hosts). */
+bdk_status_t bdk_harness_script_certificate(bdk_runtime_t, const char* url,
+                                            const char* certificate_json);
+bdk_status_t bdk_harness_allow_certificate_error(bdk_contents_t);
+
+/* Media session (bdk_contents_media_session). Acts as the page's players and Media Session API
+   (session_json as bdk_stub_set_media_session; "null" for none) and their artwork, and reads
+   what the application asked of the session ("play,seekTo:42"). BDK_ERR_INVALID_ARGUMENT on a
+   runtime without them, as above. */
+bdk_status_t bdk_harness_set_media_session(bdk_contents_t, const char* session_json);
+bdk_status_t bdk_harness_set_media_artwork(bdk_contents_t, const uint8_t* png, size_t length);
+bdk_status_t bdk_harness_media_requests(bdk_contents_t, char* out, size_t cap);
+
 /* Acts as the native view delivering a key event to the contents' keyboard handler. */
 bdk_status_t bdk_harness_simulate_key(bdk_contents_t, uint8_t* out_reserved);
 

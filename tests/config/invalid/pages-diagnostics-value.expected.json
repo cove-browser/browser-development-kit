@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"pages.diagnostics\" must be one of \"chromium\", \"disabled\", found \"native\".",
+      "file": "bdk.toml",
+      "line": 5
+    }
+  ]
+}

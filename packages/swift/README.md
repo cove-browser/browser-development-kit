@@ -43,7 +43,7 @@ session (a logged-in Mac or the hosted macOS runner).
 | Configuration | `BDKConfiguration` (resolved JSON, bundle URL, `LaunchOptions.userDataDirectory`), `load(from:)` reads `bdk.resolved.json` from a bundle. Route resolution is the CLI's job. | T-SWF-02 |
 | Runtime | `BDKRuntime`: `start`, `shared`, `isRunning`, `info`, `events`, `shutdown()`, `terminate(replyingTo:)`. `start` freezes the registrations. | T-SWF-02 |
 | Profiles | `BDKProfiles` (`list`, `create`, `open(id:)`, `open(_:createIfMissing:)`, `openPrivate`, `delete`, `loaded`), `BDKProfile` (`info`, `rename`, `close`, `webContents`) | T-SWF-02 |
-| Pages | `BDKWebContents`: create, `close()`, `destroy()`, `state()` and state properties, `navigation` (`load`, `reload`, `stop`, `goBack`, `goForward`, `go(toOffset:)`, `go(toIndex:)`, `entries`), `setMuted`, `setZoom`, `zoom` (`factor`, `set(_:scope:)`), `media` (`isMuted`, `exitPictureInPicture()`), `canPerform(_:)` and `perform(_:)` for `PageCommand`, `setUserAgent`, `discard`, `setAutoDiscardable`, `sessionState`, `restore`, `focus`, `events` | T-SWF-02 |
+| Pages | `BDKWebContents`: create, `close()`, `destroy()`, `state()` and state properties (with `displayURL`, `favicon`, `isFullscreen`, `isInPictureInPicture`; see "Page state"), `navigation` (`load`, `reload`, `stop`, `goBack`, `goForward`, `go(toOffset:)`, `go(toIndex:)`, `entries`), `setMuted`, `setZoom`, `zoom` (`factor`, `set(_:scope:)`), `media` (`isMuted`, `enterPictureInPicture()`, `exitPictureInPicture()`, `session`, `artworkImage`, `perform(_:)`, `seek(to:)`), `canPerform(_:)` and `perform(_:)` for `PageCommand`, `setUserAgent`, `discard`, `setAutoDiscardable`, `sessionState`, `restore`, `focus`, `events` | T-SWF-02 |
 | Errors | `BDKError` with `domain`, `code`, `message`, `details`; `stale` for any object used after destruction, profile close or shutdown | T-SWF-02 |
 | Events | `BDKEventSequence`: any number of iterators, each sees every event from when it was created (call `makeAsyncIterator()` before the action, since an iterator created inside a `Task` subscribes when the task first runs) | T-SWF-02 |
 | Calls | Asynchronous ABI calls bridge to `async throws` with a continuation resumed once; cancelling the task calls `bdk_call_cancel` and throws `broker.cancelled` | T-SWF-02 |
@@ -85,6 +85,43 @@ page controls. `page.zoom` is a `ZoomControl`; the factor is `page.zoom.factor`.
 tests do not call them. Native routes and page commands are tested in `PageTests.swift` against the stub's route
 table (the resolved JSON of `packages/core/tests/tests_pages.c`); a native route commits nothing, so those tests
 start the load through the ABI instead of awaiting `navigation.load`.
+
+### Page state (T-ABI-03)
+
+`page.displayURL` is what an address field may show, by Chromium's rules against spoofing: the pending URL of a
+navigation the application started while it is in progress, otherwise `url` (the stub shows the pending URL for a
+new navigation the application starts, not for a page's own, a reload or a history move). `page.favicon` is a
+`BDKFavicon` (the generated type of `interface/favicons.json`: `url`, the icon's own URL, and `data`, PNG bytes; `image`
+decodes it) or nil; BDK never fetches one for the application. `isFullscreen` is HTML fullscreen and
+`isInPictureInPicture` a video of the page in a picture-in-picture window. Each has its event, with the new value:
+`.urlChanged(url:displayURL:)`, `.faviconChanged(URL?)`, `.audioChanged(isAudible:isMuted:)`, `.fullscreenChanged`,
+`.pictureInPictureChanged` and `.hoveredLinkChanged(URL?)` (for a status bar; nil when the pointer leaves the link).
+`page.themeColor` and `page.backgroundColor` (`BDKColor?`) are the page's `<meta name="theme-color">` and the color its
+document paints, for chrome that takes on the page's color; `.colorsChanged(theme:background:)` reports both.
+`profile.favicons.get(for:size:)` is the generated wrapper of `favicons.get`: the icon the profile stores for a page
+URL with no page open (a history row, a favourite), nil when it stores none; it reads and never fetches, and a
+private profile stores none. `size` is in pixels; nil asks for the largest stored.
+
+`page.certificate` (`BDKWebContents.Certificate`) and `page.hasCertificateException` read `bdk_contents_certificate`:
+the committed https document's certificate, nil otherwise, and whether the user allowed a certificate error for the
+host in this profile. The stub's are scripted with `runtime.stub.scriptCertificate(_:for:)` and
+`allowCertificateError(on:)`.
+
+Against the stub, `runtime.stub.setPageState(of:isAudible:isFullscreen:isInPictureInPicture:)`, `hoverLink(_:on:)` and
+`setFavicon(_:png:on:)` act as the page (`BDKStub+PageState.swift`, over `bdk_stub_set_page_state` and
+`bdk_stub_set_favicon`); a favicon set in a persistent profile is also stored for the page's URL, where
+`favicons.get` finds it. A new document has no favicon until it declares one.
+
+### Media session
+
+`page.media.session` is a `BDKMediaSession` (`Sources/BDK/BDKMediaSession.swift`) decoded from
+`bdk_contents_media_session`, nil while the page has none; `page.media.artworkImage` the artwork BDK fetched
+(`bdk_contents_media_artwork`); `perform(_:)` and `seek(to:)` call `bdk_contents_media_perform` and `_seek`.
+`.mediaSessionChanged(BDKMediaSession?)` carries the event's JSON. `enterPictureInPicture()` is
+`bdk_contents_enter_picture_in_picture`, the session's `.enterPictureInPicture` action: `contents.commandDisabled` when
+the session does not offer it; the stub's page then sets `isInPictureInPicture`. Against the stub,
+`runtime.stub.setMediaSession(_:on:)`, `setMediaArtwork(_:on:)` and `mediaRequests(of:)` act as the page and read what
+was asked of it (`BDKStub+Media.swift`).
 
 ### Page automation, sessions and the endpoint (M7)
 
@@ -306,8 +343,15 @@ so a test can start a load and act on it (supersede it, stop it) before the stub
 ## Differences from swift-api.md
 
 * Calls that are asynchronous in the ABI are `async` here: `BDKProfiles.list()` is `async throws`, not synchronous.
-* `BDKProfiles.openPrivate()` opens an ephemeral profile of the runtime. The ABI has no parent profile, so there is
-  no `BDKProfile.openPrivate` and no `.private(parent:)` kind (`Kind` is `.persistent` or `.ephemeral`).
+* `BDKProfiles.openPrivate()` opens an ephemeral profile of the runtime with no parent.
+  `BDKProfile.openPrivate()` opens a private child of a persistent profile (`bdk_profile_open_private_child`): its
+  `parent` is that profile's `id`, it runs the parent's extensions that are allowed in private, and closing the
+  parent closes it. There is no `.private(parent:)` kind (`Kind` is `.persistent` or `.ephemeral`).
+* A window's delegate may receive `WindowRequest.Action.activatePage(_:)`: an extension made one of the window's
+  pages its active tab (`tabs.update({active})`, `tabs.highlight`). The application shows and focuses the page and
+  answers `.handled`; with `.useDefault`, or no delegate, the page the window shows is its active tab again.
+* `NewWindowRequest.Disposition.splitView` is Chromium's split-view click (⌘⌥-click on a link): the new page
+  belongs beside its opener. An application without split view treats it as `.foreground`.
 * `BDKProfile.close()` is synchronous and works for any profile; it also closes the pages in it.
 * Navigation calls `goBack`, `reload` and the like are `throws`, because the ABI can reject them.
 * `BDKWebView.contents` is a weak optional rather than `unowned`, so a view that outlives its page cannot crash.
@@ -325,6 +369,14 @@ so a test can start a load and act on it (supersede it, stop it) before the stub
 * `BDKKeyboardDelegate` is on the page (`keyboardDelegate`), with a forwarding property on the view. An unhandled key
   the delegate declines is offered to the main menu.
 * `BDKJSValue` exists here because error details need it; scripting reuses it (T-AUT-03).
+* Page state (T-ABI-03): the events carry the new value, as `.titleChanged(String)` and `.captureChanged` do, where
+  swift-api.md 6.4 lists bare `urlChanged`, `faviconChanged`, `audioChanged`, `fullscreenChanged` and
+  `pictureInPictureChanged`. `BDKFavicon` is the generated type, so the icon's URL is `url` (swift-api.md's
+  `sourceURL`) and the image is `image`, decoded from `data`.
+* Media session: `BDKMediaSession.Action` adds `.stop`, `.seekBackward`, `.seekForward` and `.skipAd` to the
+  sketch's actions and names its `seek` `.seekTo`, as Chromium's session does; `Position.asOf` is a `Date`;
+  `Artwork.sizes` is `[CGSize]`. The artwork image is `page.media.artworkImage`, not a field of the session, because
+  it arrives after the session describes it.
 * `BDKTestSupport` offers `scriptNavigation` and `simulateKey` rather than `simulateNavigation` and `raise(...)`, and `makeUnresponsive(_:)`, `makeResponsive(_:)` and `blockPopup(on:url:)` for page health.
 
 * UI requests (T-SWF-04): `BDKUIRequest` is a class, not a protocol; `window` is an `NSWindow?` (there is no
@@ -367,13 +419,13 @@ so a test can start a load and act on it (supersede it, stop it) before the stub
 
 | Left out | Why | Task |
 |---|---|---|
-| Wrappers for services with no definition yet (extensions, favicons, top sites) | The wrappers are generated, so each arrives with its definition | T-ABI-03, T-SWF-04, T-SVC-06 |
+| Wrappers for services with no definition yet (top sites) | The wrappers are generated, so each arrives with its definition | T-ABI-03, T-SWF-04, T-SVC-06 |
 | `config.services.<service>.setKey(_:)`, and the credentials and leak-check providers | `bdk_provider_set_key` always fails `config.keyUnused`: no provider in this runtime takes a key that way (the Google key is `google.apiKey`). The credential and leak-check providers (S14, S16) are proposals | — |
 | `BDKProfiles.events` for the `profiles.*` events | `profiles` is a native namespace | T-ABI-03 |
 | Host contexts (`runtime.hostContexts`) | Conditional on decision D1; no ABI | T-ADP-06 |
 | Real popups, side panels, install prompts, anchors and window requests | Only the stub implements them so far: a popup or panel `secureView` and the engine's behaviour arrive with the engine tasks. The stub records outcomes and updates only for requests raised through `bdk_stub_raise_ui_request`, not for the popup an activation raises | T-EXT-02 to T-EXT-06 (engine) |
 | `BDKRuntime.contents` lookup by id, `BDKProfiles.events`, `ProfileDescriptor.lastUsed`, profile rename by id | Not in the ABI (a rename needs an open profile handle) | T-ABI-03 |
-| `displayURL`, favicon, `capture`, `isCrashed`, `isDiscarded`, `isAutoDiscardable` getter, `isFullscreen`, opener, `extensionTabID`, `hoveredLinkChanged`, discard events (renderer loss is `.rendererGone`) | `bdk_contents_state_t` and the event kinds do not carry them | T-ABI-03 |
+| `capture`, `isCrashed`, `isDiscarded`, `isAutoDiscardable` getter, opener, `extensionTabID`, discard events (renderer loss is `.rendererGone`), and the events `titleChanged` has no sibling for (`loadingChanged`, `progressChanged`, `securityChanged`, `zoomChanged`, `activeChanged`) | `bdk_contents_state_t` and the event kinds do not carry them | T-ABI-03 |
 | Navigation `LoadOptions`, `prune`, `deferInitialLoad`, `userAgent` and `isInitiallyMuted` creation options | Not in `bdk_contents_options_t` or `bdk_contents_load` | T-ABI-03 |
 | `RuntimeMode`, `bdkVersion`, `chromiumVersion`, `manifestDigest` in `BDKRuntime.Info` | Only `bdk_runtime_manifest_json` exists and its schema is not fixed | T-CHR-08 |
 | A Swift test target against the real runtime | The runtime needs an app bundle around it; the real runtime is tested from the minimal browser's end-to-end tests and the C engine suite (`nx run core:test-engine`) instead | — |

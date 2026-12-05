@@ -74,6 +74,7 @@
 #include "services/device/public/cpp/device_features.h"
 #include "services/device/public/mojom/geolocation_internals.mojom.h"
 #include "services/network/public/mojom/network_context.mojom.h"
+#include "third_party/blink/public/common/input/web_mouse_event.h"
 #include "ui/base/models/dialog_model.h"
 #include "ui/base/mojom/dialog_button.mojom.h"
 #include "ui/events/keycodes/dom/dom_code.h"
@@ -406,6 +407,29 @@ bool Run(const std::string& name,
     event.dom_key = ui::DomKey::ESCAPE;
     event.dom_code = static_cast<int>(ui::DomCode::ESCAPE);
     view->GetRenderWidgetHost()->ForwardKeyboardEvent(event);
+    return true;
+  }
+  if (name == "input.mouseMove") {
+    // {"contents", "x", "y"}: the pointer moves there, through the page's
+    // render widget host, as the view sends it.
+    EngineContents* page = PageOf(args);
+    const std::optional<double> x = args.FindDouble("x");
+    const std::optional<double> y = args.FindDouble("y");
+    if (!page || !page->web_contents() || !x || !y) {
+      return false;
+    }
+    content::RenderWidgetHostView* view =
+        page->web_contents()->GetRenderWidgetHostView();
+    if (!view) {
+      return false;
+    }
+    const gfx::PointF point(static_cast<float>(*x), static_cast<float>(*y));
+    blink::WebMouseEvent event(
+        blink::WebInputEvent::Type::kMouseMove, point, point,
+        blink::WebPointerProperties::Button::kNoButton,
+        /*click_count=*/0, blink::WebInputEvent::kNoModifiers,
+        base::TimeTicks::Now());
+    view->GetRenderWidgetHost()->ForwardMouseEvent(event);
     return true;
   }
   if (name.starts_with("clientcert.")) {

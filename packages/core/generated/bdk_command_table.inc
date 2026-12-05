@@ -389,66 +389,70 @@ inline constexpr const char* kTypeValues47[] = {
 };
 inline constexpr Field kTypeFields48[] = {
     {"url", {0, Prim::kUrl, false, false}},
+    {"data", {0, Prim::kBytes, false, false}},
+};
+inline constexpr Field kTypeFields49[] = {
+    {"url", {0, Prim::kUrl, false, false}},
     {"title", {0, Prim::kString, false, false}},
     {"lastVisit", {0, Prim::kTimestamp, false, false}},
     {"visitCount", {0, Prim::kInt, false, false}},
     {"typedCount", {0, Prim::kInt, false, false}},
 };
-inline constexpr Field kTypeFields49[] = {
+inline constexpr Field kTypeFields50[] = {
     {"start", {0, Prim::kTimestamp, false, true}},
     {"end", {0, Prim::kTimestamp, false, true}},
 };
-inline constexpr Field kTypeFields50[] = {
+inline constexpr Field kTypeFields51[] = {
     {"time", {0, Prim::kTimestamp, false, false}},
     {"transition", {0, Prim::kString, false, false}},
     {"referrer", {0, Prim::kUrl, false, true}},
 };
-inline constexpr Field kTypeFields51[] = {
+inline constexpr Field kTypeFields52[] = {
     {"id", {0, Prim::kString, false, false}},
     {"origin", {0, Prim::kUrl, false, false}},
     {"username", {0, Prim::kString, false, false}},
     {"created", {0, Prim::kTimestamp, false, false}},
     {"lastUsed", {0, Prim::kTimestamp, false, true}},
 };
-inline constexpr Field kTypeFields52[] = {
+inline constexpr Field kTypeFields53[] = {
     {"id", {0, Prim::kString, false, false}},
     {"origin", {0, Prim::kUrl, false, false}},
     {"username", {0, Prim::kString, false, false}},
     {"flagged", {0, Prim::kTimestamp, false, false}},
     {"dismissed", {0, Prim::kBool, false, false}},
 };
-inline constexpr const char* kTypeValues53[] = {
+inline constexpr const char* kTypeValues54[] = {
     "added",
     "updated",
     "removed",
 };
-inline constexpr const char* kTypeValues54[] = {
+inline constexpr const char* kTypeValues55[] = {
     "allow",
     "block",
     "ask",
 };
-inline constexpr const char* kTypeValues55[] = {
+inline constexpr const char* kTypeValues56[] = {
     "default",
     "user",
     "extension",
     "embargo",
 };
-inline constexpr Field kTypeFields56[] = {
-    {"kind", {0, Prim::kString, false, false}},
-    {"allowed", {54, Prim::kNamed, true, false}},
-    {"default", {54, Prim::kNamed, false, false}},
-};
 inline constexpr Field kTypeFields57[] = {
     {"kind", {0, Prim::kString, false, false}},
-    {"value", {54, Prim::kNamed, false, false}},
-    {"source", {55, Prim::kNamed, false, false}},
+    {"allowed", {55, Prim::kNamed, true, false}},
+    {"default", {55, Prim::kNamed, false, false}},
 };
 inline constexpr Field kTypeFields58[] = {
-    {"origin", {0, Prim::kUrl, false, false}},
-    {"value", {54, Prim::kNamed, false, false}},
-    {"source", {55, Prim::kNamed, false, false}},
+    {"kind", {0, Prim::kString, false, false}},
+    {"value", {55, Prim::kNamed, false, false}},
+    {"source", {56, Prim::kNamed, false, false}},
 };
-inline constexpr const char* kTypeValues59[] = {
+inline constexpr Field kTypeFields59[] = {
+    {"origin", {0, Prim::kUrl, false, false}},
+    {"value", {55, Prim::kNamed, false, false}},
+    {"source", {56, Prim::kNamed, false, false}},
+};
+inline constexpr const char* kTypeValues60[] = {
     "history",
     "cookies",
     "cache",
@@ -458,75 +462,75 @@ inline constexpr const char* kTypeValues59[] = {
     "siteSettings",
     "hostedAppData",
 };
-inline constexpr Field kTypeFields60[] = {
-    {"type", {59, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields61[] = {
+    {"type", {60, Prim::kNamed, false, false}},
     {"items", {0, Prim::kInt, false, false}},
     {"bytes", {0, Prim::kInt, false, true}},
 };
-inline constexpr Field kTypeFields61[] = {
+inline constexpr Field kTypeFields62[] = {
     {"id", {0, Prim::kString, false, false}},
     {"name", {0, Prim::kString, false, false}},
     {"lastUsed", {0, Prim::kTimestamp, false, true}},
     {"isPrivate", {0, Prim::kBool, false, false}},
 };
-inline constexpr Field kTypeFields62[] = {
+inline constexpr Field kTypeFields63[] = {
     {"bdkVersion", {0, Prim::kString, false, false}},
     {"chromiumVersion", {0, Prim::kString, false, false}},
     {"browserName", {0, Prim::kString, false, false}},
     {"internalScheme", {0, Prim::kString, false, false}},
     {"platform", {0, Prim::kString, false, false}},
-    {"webApps", {63, Prim::kNamed, false, false}},
-    {"push", {65, Prim::kNamed, false, false}},
+    {"webApps", {64, Prim::kNamed, false, false}},
+    {"push", {66, Prim::kNamed, false, false}},
 };
-inline constexpr Field kTypeFields63[] = {
+inline constexpr Field kTypeFields64[] = {
     {"enabled", {0, Prim::kBool, false, false}},
 };
-inline constexpr const char* kTypeValues64[] = {
+inline constexpr const char* kTypeValues65[] = {
     "none",
     "google",
 };
-inline constexpr Field kTypeFields65[] = {
-    {"provider", {64, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields66[] = {
+    {"provider", {65, Prim::kNamed, false, false}},
 };
-inline constexpr const char* kTypeValues66[] = {
+inline constexpr const char* kTypeValues67[] = {
     "swift",
     "page",
     "session",
 };
-inline constexpr Field kTypeFields67[] = {
-    {"kind", {66, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields68[] = {
+    {"kind", {67, Prim::kNamed, false, false}},
     {"name", {0, Prim::kString, false, false}},
     {"profile", {0, Prim::kString, false, true}},
     {"capabilities", {0, Prim::kString, true, false}},
     {"internalScheme", {0, Prim::kString, false, true}},
 };
-inline constexpr const char* kTypeValues68[] = {
+inline constexpr const char* kTypeValues69[] = {
     "user",
     "application",
     "page",
     "session",
     "extension",
 };
-inline constexpr const char* kTypeValues69[] = {
+inline constexpr const char* kTypeValues70[] = {
     "documentStart",
     "documentEnd",
     "documentIdle",
 };
-inline constexpr Field kTypeFields70[] = {
+inline constexpr Field kTypeFields71[] = {
     {"id", {0, Prim::kString, false, false}},
     {"matches", {0, Prim::kString, true, false}},
     {"excludes", {0, Prim::kString, true, true}},
-    {"runAt", {69, Prim::kNamed, false, true}},
+    {"runAt", {70, Prim::kNamed, false, true}},
     {"world", {0, Prim::kString, false, true}},
     {"allFrames", {0, Prim::kBool, false, true}},
     {"javascript", {0, Prim::kString, true, true}},
     {"css", {0, Prim::kString, true, true}},
 };
-inline constexpr const char* kTypeValues71[] = {
+inline constexpr const char* kTypeValues72[] = {
     "product",
     "user",
 };
-inline constexpr Field kTypeFields72[] = {
+inline constexpr Field kTypeFields73[] = {
     {"id", {0, Prim::kString, false, false}},
     {"name", {0, Prim::kString, false, false}},
     {"keyword", {0, Prim::kString, false, false}},
@@ -534,127 +538,127 @@ inline constexpr Field kTypeFields72[] = {
     {"suggestUrl", {0, Prim::kString, false, true}},
     {"faviconUrl", {0, Prim::kUrl, false, true}},
     {"isDefault", {0, Prim::kBool, false, false}},
-    {"source", {71, Prim::kNamed, false, false}},
+    {"source", {72, Prim::kNamed, false, false}},
 };
-inline constexpr const char* kTypeValues73[] = {
+inline constexpr const char* kTypeValues74[] = {
     "url",
     "search",
 };
-inline constexpr Field kTypeFields74[] = {
-    {"kind", {73, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields75[] = {
+    {"kind", {74, Prim::kNamed, false, false}},
     {"url", {0, Prim::kUrl, false, true}},
     {"engineId", {0, Prim::kString, false, true}},
 };
-inline constexpr const char* kTypeValues75[] = {
+inline constexpr const char* kTypeValues76[] = {
     "url",
     "history",
     "bookmark",
     "keyword",
     "search",
 };
-inline constexpr Field kTypeFields76[] = {
-    {"type", {75, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields77[] = {
+    {"type", {76, Prim::kNamed, false, false}},
     {"text", {0, Prim::kString, false, false}},
     {"url", {0, Prim::kUrl, false, false}},
     {"relevance", {0, Prim::kInt, false, false}},
     {"inlineCompletion", {0, Prim::kString, false, true}},
 };
-inline constexpr const char* kTypeValues77[] = {
+inline constexpr const char* kTypeValues78[] = {
     "profile",
     "application",
 };
-inline constexpr const char* kTypeValues78[] = {
+inline constexpr const char* kTypeValues79[] = {
     "product",
     "user",
 };
-inline constexpr Field kTypeFields79[] = {
+inline constexpr Field kTypeFields80[] = {
     {"key", {0, Prim::kString, false, false}},
     {"type", {0, Prim::kString, false, false}},
     {"default", {0, Prim::kJson, false, false}},
     {"value", {0, Prim::kJson, false, false}},
     {"allowed", {0, Prim::kJson, false, true}},
-    {"scope", {77, Prim::kNamed, false, false}},
-    {"source", {78, Prim::kNamed, false, false}},
+    {"scope", {78, Prim::kNamed, false, false}},
+    {"source", {79, Prim::kNamed, false, false}},
     {"locked", {0, Prim::kBool, false, false}},
 };
-inline constexpr Field kTypeFields80[] = {
+inline constexpr Field kTypeFields81[] = {
     {"isDefault", {0, Prim::kBool, false, false}},
     {"canBeDefault", {0, Prim::kBool, false, false}},
 };
-inline constexpr const char* kTypeValues81[] = {
+inline constexpr const char* kTypeValues82[] = {
     "onDevice",
     "remote",
 };
-inline constexpr Field kTypeFields82[] = {
+inline constexpr Field kTypeFields83[] = {
     {"id", {0, Prim::kString, false, false}},
     {"name", {0, Prim::kString, false, false}},
-    {"privacy", {81, Prim::kNamed, false, false}},
+    {"privacy", {82, Prim::kNamed, false, false}},
     {"host", {0, Prim::kString, false, true}},
     {"policyUrl", {0, Prim::kUrl, false, true}},
     {"protection", {0, Prim::kString, false, true}},
 };
-inline constexpr Field kTypeFields83[] = {
+inline constexpr Field kTypeFields84[] = {
     {"from", {0, Prim::kString, false, false}},
     {"to", {0, Prim::kString, false, false}},
     {"installed", {0, Prim::kBool, false, false}},
 };
-inline constexpr Field kTypeFields84[] = {
+inline constexpr Field kTypeFields85[] = {
     {"target", {0, Prim::kString, false, false}},
     {"alwaysTranslate", {0, Prim::kString, true, false}},
     {"neverTranslate", {0, Prim::kString, true, false}},
     {"neverSites", {0, Prim::kString, true, false}},
     {"offers", {0, Prim::kBool, false, false}},
 };
-inline constexpr const char* kTypeValues85[] = {
+inline constexpr const char* kTypeValues86[] = {
     "unavailable",
     "available",
     "translating",
     "translated",
     "failed",
 };
-inline constexpr Field kTypeFields86[] = {
+inline constexpr Field kTypeFields87[] = {
     {"domain", {0, Prim::kString, false, false}},
     {"code", {0, Prim::kString, false, false}},
     {"message", {0, Prim::kString, false, false}},
 };
-inline constexpr Field kTypeFields87[] = {
-    {"phase", {85, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields88[] = {
+    {"phase", {86, Prim::kNamed, false, false}},
     {"detected", {0, Prim::kString, false, true}},
     {"from", {0, Prim::kString, false, true}},
     {"to", {0, Prim::kString, false, true}},
     {"progress", {0, Prim::kDouble, false, true}},
-    {"error", {86, Prim::kNamed, false, true}},
+    {"error", {87, Prim::kNamed, false, true}},
 };
-inline constexpr const char* kTypeValues88[] = {
+inline constexpr const char* kTypeValues89[] = {
     "standalone",
     "minimalUi",
 };
-inline constexpr const char* kTypeValues89[] = {
+inline constexpr const char* kTypeValues90[] = {
     "any",
     "monochrome",
     "maskable",
 };
-inline constexpr Field kTypeFields90[] = {
+inline constexpr Field kTypeFields91[] = {
     {"url", {0, Prim::kUrl, false, false}},
     {"width", {0, Prim::kInt, false, true}},
     {"height", {0, Prim::kInt, false, true}},
-    {"purpose", {89, Prim::kNamed, false, false}},
+    {"purpose", {90, Prim::kNamed, false, false}},
     {"data", {0, Prim::kString, false, true}},
 };
-inline constexpr Field kTypeFields91[] = {
+inline constexpr Field kTypeFields92[] = {
     {"name", {0, Prim::kString, false, false}},
     {"url", {0, Prim::kUrl, false, false}},
-    {"icons", {90, Prim::kNamed, true, false}},
+    {"icons", {91, Prim::kNamed, true, false}},
 };
-inline constexpr const char* kTypeValues92[] = {
+inline constexpr const char* kTypeValues93[] = {
     "flag",
     "count",
 };
-inline constexpr Field kTypeFields93[] = {
-    {"kind", {92, Prim::kNamed, false, false}},
+inline constexpr Field kTypeFields94[] = {
+    {"kind", {93, Prim::kNamed, false, false}},
     {"count", {0, Prim::kInt, false, true}},
 };
-inline constexpr Field kTypeFields94[] = {
+inline constexpr Field kTypeFields95[] = {
     {"id", {0, Prim::kString, false, false}},
     {"profile", {0, Prim::kString, false, false}},
     {"name", {0, Prim::kString, false, false}},
@@ -662,22 +666,22 @@ inline constexpr Field kTypeFields94[] = {
     {"startUrl", {0, Prim::kUrl, false, false}},
     {"scope", {0, Prim::kUrl, false, false}},
     {"origin", {0, Prim::kString, false, false}},
-    {"displayMode", {88, Prim::kNamed, false, false}},
+    {"displayMode", {89, Prim::kNamed, false, false}},
     {"themeColor", {0, Prim::kString, false, true}},
     {"backgroundColor", {0, Prim::kString, false, true}},
-    {"icons", {90, Prim::kNamed, true, false}},
-    {"shortcuts", {91, Prim::kNamed, true, false}},
-    {"badge", {93, Prim::kNamed, false, true}},
+    {"icons", {91, Prim::kNamed, true, false}},
+    {"shortcuts", {92, Prim::kNamed, true, false}},
+    {"badge", {94, Prim::kNamed, false, true}},
     {"installedAt", {0, Prim::kTimestamp, false, false}},
     {"hasPendingUpdate", {0, Prim::kBool, false, false}},
 };
-inline constexpr Field kTypeFields95[] = {
+inline constexpr Field kTypeFields96[] = {
     {"isInstallable", {0, Prim::kBool, false, false}},
     {"installedId", {0, Prim::kString, false, true}},
-    {"manifest", {94, Prim::kNamed, false, true}},
+    {"manifest", {95, Prim::kNamed, false, true}},
     {"errors", {0, Prim::kString, true, false}},
 };
-inline constexpr Field kTypeFields96[] = {
+inline constexpr Field kTypeFields97[] = {
     {"contents", {0, Prim::kString, false, false}},
 };
 inline constexpr TypeDef kTypes[] = {
@@ -729,57 +733,58 @@ inline constexpr TypeDef kTypes[] = {
     {"ExtensionCommand", kTypeFields45, 6, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
     {"ExtensionView", nullptr, 0, kTypeValues46, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
     {"ExtensionUnloadReason", nullptr, 0, kTypeValues47, 6, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"HistoryEntry", kTypeFields48, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"TimeRange", kTypeFields49, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"HistoryVisit", kTypeFields50, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PasswordInfo", kTypeFields51, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PasswordIssue", kTypeFields52, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PasswordChange", nullptr, 0, kTypeValues53, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"PermissionValue", nullptr, 0, kTypeValues54, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"PermissionSource", nullptr, 0, kTypeValues55, 4, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"PermissionKindInfo", kTypeFields56, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PermissionSetting", kTypeFields57, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PermissionException", kTypeFields58, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PrivacyDataType", nullptr, 0, kTypeValues59, 8, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"PrivacyEstimate", kTypeFields60, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"ProfileInfo", kTypeFields61, 4, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"RuntimeInfo", kTypeFields62, 7, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"RuntimeWebApps", kTypeFields63, 1, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"PushProvider", nullptr, 0, kTypeValues64, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"RuntimePush", kTypeFields65, 1, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"CallerKind", nullptr, 0, kTypeValues66, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"CallerInfo", kTypeFields67, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"ChangeSource", nullptr, 0, kTypeValues68, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"RunAt", nullptr, 0, kTypeValues69, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"UserScript", kTypeFields70, 8, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"SearchEngineSource", nullptr, 0, kTypeValues71, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"SearchEngine", kTypeFields72, 8, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"InputKind", nullptr, 0, kTypeValues73, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"Classification", kTypeFields74, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"SuggestionType", nullptr, 0, kTypeValues75, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"Suggestion", kTypeFields76, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"SettingScope", nullptr, 0, kTypeValues77, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"SettingSource", nullptr, 0, kTypeValues78, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"SettingInfo", kTypeFields79, 8, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"DefaultBrowserStatus", kTypeFields80, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"ProviderPrivacy", nullptr, 0, kTypeValues81, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"ProviderDescriptor", kTypeFields82, 6, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"LanguagePair", kTypeFields83, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"TranslationPreferences", kTypeFields84, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"TranslationPhase", nullptr, 0, kTypeValues85, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"TranslationError", kTypeFields86, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"TranslationState", kTypeFields87, 6, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"WebAppDisplayMode", nullptr, 0, kTypeValues88, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"WebAppIconPurpose", nullptr, 0, kTypeValues89, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"WebAppIcon", kTypeFields90, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"WebAppShortcut", kTypeFields91, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"WebAppBadgeKind", nullptr, 0, kTypeValues92, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
-    {"WebAppBadge", kTypeFields93, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"WebAppInfo", kTypeFields94, 15, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"WebAppInstallability", kTypeFields95, 4, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
-    {"WebAppLaunch", kTypeFields96, 1, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"Favicon", kTypeFields48, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"HistoryEntry", kTypeFields49, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"TimeRange", kTypeFields50, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"HistoryVisit", kTypeFields51, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PasswordInfo", kTypeFields52, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PasswordIssue", kTypeFields53, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PasswordChange", nullptr, 0, kTypeValues54, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"PermissionValue", nullptr, 0, kTypeValues55, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"PermissionSource", nullptr, 0, kTypeValues56, 4, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"PermissionKindInfo", kTypeFields57, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PermissionSetting", kTypeFields58, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PermissionException", kTypeFields59, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PrivacyDataType", nullptr, 0, kTypeValues60, 8, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"PrivacyEstimate", kTypeFields61, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"ProfileInfo", kTypeFields62, 4, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"RuntimeInfo", kTypeFields63, 7, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"RuntimeWebApps", kTypeFields64, 1, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"PushProvider", nullptr, 0, kTypeValues65, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"RuntimePush", kTypeFields66, 1, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"CallerKind", nullptr, 0, kTypeValues67, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"CallerInfo", kTypeFields68, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"ChangeSource", nullptr, 0, kTypeValues69, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"RunAt", nullptr, 0, kTypeValues70, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"UserScript", kTypeFields71, 8, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"SearchEngineSource", nullptr, 0, kTypeValues72, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"SearchEngine", kTypeFields73, 8, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"InputKind", nullptr, 0, kTypeValues74, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"Classification", kTypeFields75, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"SuggestionType", nullptr, 0, kTypeValues76, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"Suggestion", kTypeFields77, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"SettingScope", nullptr, 0, kTypeValues78, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"SettingSource", nullptr, 0, kTypeValues79, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"SettingInfo", kTypeFields80, 8, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"DefaultBrowserStatus", kTypeFields81, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"ProviderPrivacy", nullptr, 0, kTypeValues82, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"ProviderDescriptor", kTypeFields83, 6, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"LanguagePair", kTypeFields84, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"TranslationPreferences", kTypeFields85, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"TranslationPhase", nullptr, 0, kTypeValues86, 5, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"TranslationError", kTypeFields87, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"TranslationState", kTypeFields88, 6, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"WebAppDisplayMode", nullptr, 0, kTypeValues89, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"WebAppIconPurpose", nullptr, 0, kTypeValues90, 3, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"WebAppIcon", kTypeFields91, 5, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"WebAppShortcut", kTypeFields92, 3, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"WebAppBadgeKind", nullptr, 0, kTypeValues93, 2, {0, Prim::kVoid, false, false}, Kind::kEnum},
+    {"WebAppBadge", kTypeFields94, 2, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"WebAppInfo", kTypeFields95, 15, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"WebAppInstallability", kTypeFields96, 4, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
+    {"WebAppLaunch", kTypeFields97, 1, nullptr, 0, {0, Prim::kVoid, false, false}, Kind::kStruct},
 };
-inline constexpr size_t kTypeCount = 97;
+inline constexpr size_t kTypeCount = 98;
 
 inline constexpr Field kArgs1[] = {
     {"fields", {0, Prim::kNamed, false, false}},
@@ -910,7 +915,7 @@ inline constexpr Field kArgs38[] = {
 };
 inline constexpr Field kArgs40[] = {
     {"text", {0, Prim::kString, false, true}},
-    {"range", {49, Prim::kNamed, false, true}},
+    {"range", {50, Prim::kNamed, false, true}},
     {"limit", {0, Prim::kInt, false, true}},
     {"cursor", {0, Prim::kString, false, true}},
 };
@@ -927,7 +932,7 @@ inline constexpr Field kArgs43[] = {
     {"urls", {0, Prim::kUrl, true, false}},
 };
 inline constexpr Field kArgs44[] = {
-    {"range", {49, Prim::kNamed, false, false}},
+    {"range", {50, Prim::kNamed, false, false}},
 };
 inline constexpr Field kArgs47[] = {
     {"origin", {0, Prim::kUrl, false, false}},
@@ -976,7 +981,7 @@ inline constexpr Field kArgs63[] = {
 inline constexpr Field kArgs64[] = {
     {"origin", {0, Prim::kUrl, false, false}},
     {"kind", {0, Prim::kString, false, false}},
-    {"value", {54, Prim::kNamed, false, false}},
+    {"value", {55, Prim::kNamed, false, false}},
 };
 inline constexpr Field kArgs65[] = {
     {"origin", {0, Prim::kUrl, false, false}},
@@ -987,19 +992,19 @@ inline constexpr Field kArgs66[] = {
 };
 inline constexpr Field kArgs67[] = {
     {"kind", {0, Prim::kString, false, false}},
-    {"value", {54, Prim::kNamed, false, false}},
+    {"value", {55, Prim::kNamed, false, false}},
 };
 inline constexpr Field kArgs69[] = {
     {"host", {0, Prim::kString, false, false}},
 };
 inline constexpr Field kArgs70[] = {
-    {"types", {59, Prim::kNamed, true, false}},
-    {"range", {49, Prim::kNamed, false, true}},
+    {"types", {60, Prim::kNamed, true, false}},
+    {"range", {50, Prim::kNamed, false, true}},
     {"origins", {0, Prim::kUrl, true, true}},
 };
 inline constexpr Field kArgs71[] = {
-    {"types", {59, Prim::kNamed, true, false}},
-    {"range", {49, Prim::kNamed, false, true}},
+    {"types", {60, Prim::kNamed, true, false}},
+    {"range", {50, Prim::kNamed, false, true}},
     {"origins", {0, Prim::kUrl, true, true}},
 };
 inline constexpr Field kArgs74[] = {
@@ -1190,7 +1195,7 @@ inline constexpr Field kArgs134[] = {
     {"session", {0, Prim::kString, false, false}},
 };
 inline constexpr Field kArgs138[] = {
-    {"script", {70, Prim::kNamed, false, false}},
+    {"script", {71, Prim::kNamed, false, false}},
 };
 inline constexpr Field kArgs139[] = {
     {"id", {0, Prim::kString, false, false}},
@@ -1263,6 +1268,10 @@ inline constexpr Field kArgs163[] = {
 inline constexpr Field kArgs164[] = {
     {"id", {0, Prim::kString, false, false}},
     {"shortcutUrl", {0, Prim::kUrl, false, true}},
+};
+inline constexpr Field kArgs165[] = {
+    {"url", {0, Prim::kUrl, false, false}},
+    {"size", {0, Prim::kInt, false, true}},
 };
 
 inline constexpr CommandDef kCommands[] = {
@@ -1431,8 +1440,9 @@ inline constexpr CommandDef kCommands[] = {
     {"webApps.install", "webApps.manage", nullptr, kArgs162, 1, 163u, 7, 2, kGesture, 37},
     {"webApps.uninstall", "webApps.manage", nullptr, kArgs163, 2, 164u, 7, 2, kGesture, 0},
     {"webApps.launch", "webApps.list", nullptr, kArgs164, 2, 165u, 7, 2, 0, 7},
+    {"favicons.get", "favicons.read", nullptr, kArgs165, 2, 166u, 7, 2, 0, 0},
 };
-inline constexpr size_t kCommandCount = 165;
+inline constexpr size_t kCommandCount = 166;
 
 inline constexpr EventDef kEvents[] = {
     {"autofill.changed", "autofill.read", 1u},
@@ -1487,8 +1497,9 @@ inline constexpr EventDef kEvents[] = {
     {"webApps.updated", "webApps.list", 50u},
     {"webApps.uninstalled", "webApps.list", 51u},
     {"webApps.badgeChanged", "webApps.list", 52u},
+    {"extensions.siteAccessChanged", "extensions.list", 53u},
 };
-inline constexpr size_t kEventCount = 52;
+inline constexpr size_t kEventCount = 53;
 
 inline constexpr const char* kNeverForPages[] = {
     "contents.*",

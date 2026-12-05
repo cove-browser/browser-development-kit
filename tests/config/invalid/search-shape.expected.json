@@ -1,0 +1,32 @@
+{
+  "diagnostics": [
+    {
+      "code": "config.required",
+      "severity": "error",
+      "message": "Missing required key \"search.default\".",
+      "file": "bdk.toml",
+      "line": 4
+    },
+    {
+      "code": "config.type",
+      "severity": "error",
+      "message": "\"search.suggestions\" must be a boolean, found string.",
+      "file": "bdk.toml",
+      "line": 5
+    },
+    {
+      "code": "config.required",
+      "severity": "error",
+      "message": "Missing required key \"search.engines.ddg.name\".",
+      "file": "bdk.toml",
+      "line": 7
+    },
+    {
+      "code": "config.unknown_key",
+      "severity": "error",
+      "message": "Unknown key \"search.engines.ddg.homepage\".",
+      "file": "bdk.toml",
+      "line": 9
+    }
+  ]
+}

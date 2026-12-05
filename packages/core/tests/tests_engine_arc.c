@@ -661,6 +661,58 @@ static void test_arc_a_script_drives_pages_in_two_spaces_one_signed_in(void) {
     bdk_harness_engine_window_close(personal_window);
 }
 
+/* Pumps until the page has loaded `url` and stopped loading. */
+static int wait_until_loaded(bdk_contents_t c, const char* url) {
+    for (int i = 0; i < 100; ++i) {
+        bdk_contents_state_t st = state_of(c);
+        if (!st.loading && str_is(st.url, url))
+            return 1;
+        settle();
+    }
+    printf("    the page did not load %s\n", url);
+    return 0;
+}
+
+/* A renderer that crashes in a page of the application's window takes only that page: the page
+   reports RENDERER_GONE, the other page and the process go on, and a reload brings it back.
+   Chrome's sad tab, which the tab features of every Browser's tab attach, used to look for a
+   BrowserView in the window and end the process (CHECK in FindContentsWebView). */
+static void test_arc_a_crashed_page_in_an_application_window_dies_alone(void) {
+    t_start_frozen();
+    bdk_profile_t profile = t_new_profile("Crash");
+    int window = bdk_harness_engine_window_open(t_runtime);
+    REQUIRE(window >= 0);
+    bdk_contents_t crashed = t_new_contents(profile);
+    bdk_contents_t other = t_new_contents(profile);
+    bdk_harness_engine_window_place(window, crashed, 0, 2);
+    bdk_harness_engine_window_place(window, other, 1, 2);
+    load(crashed, PANE_A);
+    load(other, PANE_B);
+    REQUIRE(wait_until_loaded(crashed, PANE_A) && wait_until_loaded(other, PANE_B));
+    REQUIRE(bdk_contents_focus(crashed) == BDK_OK);
+    t_events_t ev;
+    t_ev_init(&ev);
+    REQUIRE(bdk_contents_subscribe(crashed, t_on_contents_event, &ev, t_on_event_release) != 0);
+    load(crashed, "chrome://crash");
+    int gone = -1;
+    for (int i = 0; i < 100 && gone < 0; ++i) {
+        settle();
+        for (int k = 0; k < ev.count; ++k) {
+            if (ev.kind[k] == BDK_CONTENTS_EVENT_RENDERER_GONE)
+                gone = k;
+        }
+    }
+    REQUIRE(gone >= 0);
+    CHECK(strstr(ev.detail[gone], "\"reason\":\"crashed\"") != NULL);
+    load(other, PANE_C);
+    CHECK(wait_until_loaded(other, PANE_C));
+    bdk_error_t err = 0;
+    REQUIRE(bdk_contents_reload(crashed, 0, &err) == BDK_OK);
+    CHECK(wait_until_loaded(crashed, PANE_A));
+    bdk_harness_engine_window_close(window);
+    settle();
+}
+
 const t_test_t t_engine_arc_tests[] = {
     {"engine_arc_every_visible_pane_is_foreground_for_dialogs_permissions_find_and_offers",
      test_arc_every_visible_pane_is_foreground_for_dialogs_permissions_find_and_offers},
@@ -677,5 +729,7 @@ const t_test_t t_engine_arc_tests[] = {
      test_arc_after_a_relaunch_chromium_restores_nothing_and_the_application_does},
     {"engine_arc_a_script_drives_pages_in_two_spaces_one_signed_in",
      test_arc_a_script_drives_pages_in_two_spaces_one_signed_in},
+    {"engine_arc_a_crashed_page_in_an_application_window_dies_alone",
+     test_arc_a_crashed_page_in_an_application_window_dies_alone},
     {NULL, NULL},
 };

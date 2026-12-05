@@ -1,0 +1,8 @@
+# The display name changed; the data directory and the Keychain item did not.
+[browser]
+name = "Cove Beta"
+internal_scheme = "cove"
+
+[storage]
+directory = "Cove"
+keychain_item = "Cove Safe Storage"

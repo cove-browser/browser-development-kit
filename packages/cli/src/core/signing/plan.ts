@@ -20,6 +20,10 @@ export type SignRole = "library" | "executable" | "helper" | "framework" | "app"
 
 export type PlanAction =
   | { kind: "set-identifier"; plist: string; identifier: string }
+  /** `CFBundleName` and `CFBundleDisplayName` in a helper's `Info.plist`. */
+  | { kind: "set-name"; plist: string; name: string }
+  /** `CFBundleDisplayName` in a localized `InfoPlist.strings`, which wins over the `Info.plist`. */
+  | { kind: "set-display-name"; strings: string; name: string }
   | {
       kind: "sign";
       role: SignRole;
@@ -38,6 +42,8 @@ export interface BundleLayout {
   appPath: string;
   /** The application's `CFBundleIdentifier`. */
   appBundleId: string;
+  /** The application's name: `CFBundleDisplayName`, else `CFBundleName`, else the bundle's file name. */
+  appName: string;
   /** The framework bundle directory, for example `…/Frameworks/Chromium Framework.framework`. */
   frameworkPath: string;
   /** `Info.plist` of the framework (`Versions/<v>/Resources/Info.plist`). */
@@ -93,11 +99,25 @@ export function helperIdentifier(kind: HelperKind, appBundleId: string): string 
   }
 }
 
+/**
+ * A helper's name with the application's in place of Chromium's: `Chromium Helper (Renderer)` becomes
+ * `<app name> Helper (Renderer)`. The file names stay Chromium's, which the framework launches helpers by.
+ */
+export function helperName(path: string, appName: string): string {
+  const variant = HELPER_NAME.exec(basename(path, ".app"))?.[1];
+  return variant === undefined ? `${appName} Helper` : `${appName} Helper (${variant})`;
+}
+
 const byName = (a: string, b: string): number => (basename(a) < basename(b) ? -1 : 1);
 
 /**
- * The actions in order: identifier rewrites, then signatures inside-out: libraries, loose executables,
- * helper applications, the framework, the application.
+ * The actions in order: identifier and name rewrites, then signatures inside-out: libraries, loose
+ * executables, helper applications, the framework, the application.
+ *
+ * Names are rewritten because macOS shows them: Activity Monitor names a helper by its bundle name, and
+ * Notification Center names an alert by the alerts helper's localized display name,
+ * which Chromium's build sets to "Chromium" (`chrome/app/helper-alerts-InfoPlist.strings`); Chrome's
+ * own signing rewrites that file for each channel (`modification.py`).
  */
 export function planSigning(input: PlanInput): PlanAction[] {
   const { layout } = input;
@@ -129,6 +149,18 @@ export function planSigning(input: PlanInput): PlanAction[] {
       plist: `${path}/Contents/Info.plist`,
       identifier: helperIdentifier(kind, id),
     });
+    actions.push({
+      kind: "set-name",
+      plist: `${path}/Contents/Info.plist`,
+      name: helperName(path, layout.appName),
+    });
+    if (kind === "alerts") {
+      actions.push({
+        kind: "set-display-name",
+        strings: `${path}/Contents/Resources/base.lproj/InfoPlist.strings`,
+        name: layout.appName,
+      });
+    }
   }
   actions.push({
     kind: "set-identifier",

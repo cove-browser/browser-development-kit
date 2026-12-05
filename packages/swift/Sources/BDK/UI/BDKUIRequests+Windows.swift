@@ -163,6 +163,9 @@ public final class NewWindowRequest: BDKUIRequest {
         case newWindow
         case popup
         case privateWindow
+        /// Beside the page that opened it: Chromium's split-view click, the new-tab modifier with
+        /// Option (⌘⌥-click). An application without split view treats it as `foreground`.
+        case splitView
     }
 
     /// The size and position `window.open` asked for; nil where it asked for none.

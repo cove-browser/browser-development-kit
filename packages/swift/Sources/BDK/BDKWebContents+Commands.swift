@@ -1,3 +1,4 @@
+import AppKit
 import CBDK
 import Foundation
 
@@ -89,10 +90,62 @@ public struct MediaControl {
         nonmutating set { try? contents.setMuted(newValue) }
     }
 
+    /// Opens the video of the page's media session in a picture-in-picture window: the page's own
+    /// handler when it registered one, otherwise its one playing video. Throws
+    /// `contents.commandDisabled` when the session does not offer it now
+    /// (`session.actions` lacks `.enterPictureInPicture`: no session, no video, or several).
+    /// `.pictureInPictureChanged` reports the window.
+    public func enterPictureInPicture() throws {
+        let handle = try contents.liveHandle()
+        try abiCall(.contents) { bdk_contents_enter_picture_in_picture(handle, $0) }
+    }
+
     /// Closes the page's picture-in-picture window, if it has one.
     public func exitPictureInPicture() throws {
         let handle = try contents.liveHandle()
         try abiCall(.contents) { bdk_contents_exit_picture_in_picture(handle, $0) }
+    }
+
+    /// The page's media session: nil while the page has no media, or once it is gone.
+    public var session: BDKMediaSession? {
+        guard let handle = try? contents.liveHandle() else { return nil }
+        var buffer: bdk_buffer_t = 0
+        do {
+            try abiCall(.contents) { bdk_contents_media_session(handle, &buffer, $0) }
+        } catch {
+            return nil
+        }
+        return BDKMediaSession(json: String(decoding: takeBuffer(buffer), as: UTF8.self))
+    }
+
+    /// The session's artwork, which BDK fetched through the page: nil while there is none.
+    /// `.mediaSessionChanged` follows when it arrives.
+    public var artworkImage: NSImage? {
+        guard let handle = try? contents.liveHandle() else { return nil }
+        var buffer: bdk_buffer_t = 0
+        do {
+            try abiCall(.contents) { bdk_contents_media_artwork(handle, &buffer, $0) }
+        } catch {
+            return nil
+        }
+        let data = takeBuffer(buffer)
+        return data.isEmpty ? nil : NSImage(data: data)
+    }
+
+    /// Asks the session for `action`. One it does not offer now (`session.actions`), or a page
+    /// with no session, throws `contents.commandDisabled`; `.seekTo` is `seek(to:)`'s and throws
+    /// `broker.invalidArguments`. The page acts later; `.mediaSessionChanged` reports it.
+    public func perform(_ action: BDKMediaSession.Action) throws {
+        let handle = try contents.liveHandle()
+        try abiCall(.contents) { bdk_contents_media_perform(handle, action.abiValue, $0) }
+    }
+
+    /// Moves playback to `position` from the start. Throws `contents.commandDisabled` unless the
+    /// session offers `.seekTo`, and `broker.invalidArguments` for a negative position.
+    public func seek(to position: Duration) throws {
+        let handle = try contents.liveHandle()
+        let seconds = BDKMediaSession.Position.seconds(position)
+        try abiCall(.contents) { bdk_contents_media_seek(handle, seconds, $0) }
     }
 }
 

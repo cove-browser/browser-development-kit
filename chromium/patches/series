@@ -30,3 +30,5 @@ bdk-let-an-embedder-turn-off-web-app-os-integration.patch
 bdk-let-an-embedder-give-pages-the-production-push-endpoint.patch
 bdk-let-an-embedder-present-the-payment-request-sheet.patch
 bdk-let-an-embedder-name-the-touch-id-keychain-access-group.patch
+bdk-leave-the-sad-tab-out-of-a-browser-whose-window-an-embedder-supplies.patch
+bdk-let-an-embedder-size-a-video-s-picture-in-picture-window.patch

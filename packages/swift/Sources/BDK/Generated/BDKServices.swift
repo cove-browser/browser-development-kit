@@ -833,6 +833,19 @@ public enum BDKExtensionUnloadReason: String, Codable, Sendable, Equatable, Case
     case other
 }
 
+public struct BDKFavicon: Codable, Sendable, Equatable {
+    public var url: URL
+    public var data: Data
+
+    public init(
+        url: URL,
+        data: Data
+    ) {
+        self.url = url
+        self.data = data
+    }
+}
+
 public struct BDKHistoryEntry: Codable, Sendable, Equatable {
     public var url: URL
     public var title: String
@@ -2640,6 +2653,7 @@ public struct BDKExtensions {
         case unloaded(Unloaded)
         case errorAdded(ErrorAdded)
         case actionChanged(ActionChanged)
+        case siteAccessChanged(SiteAccessChanged)
 
         public struct Installed: Codable, Sendable, Equatable {
             public var `extension`: BDKExtensionInfo
@@ -2739,7 +2753,23 @@ public struct BDKExtensions {
             }
         }
 
-        static let names = ["extensions.installed", "extensions.updated", "extensions.uninstalled", "extensions.enabledChanged", "extensions.loaded", "extensions.unloaded", "extensions.errorAdded", "extensions.actionChanged"]
+        public struct SiteAccessChanged: Codable, Sendable, Equatable {
+            public var id: String
+            public var access: BDKExtensionSiteAccess
+            public var patterns: [String]
+
+            public init(
+                id: String,
+                access: BDKExtensionSiteAccess,
+                patterns: [String]
+            ) {
+                self.id = id
+                self.access = access
+                self.patterns = patterns
+            }
+        }
+
+        static let names = ["extensions.installed", "extensions.updated", "extensions.uninstalled", "extensions.enabledChanged", "extensions.loaded", "extensions.unloaded", "extensions.errorAdded", "extensions.actionChanged", "extensions.siteAccessChanged"]
 
         /// Decodes one delivered event; nil for a name this version does not know.
         static func decode(name: String, payload: String) throws -> Event? {
@@ -2760,6 +2790,8 @@ public struct BDKExtensions {
                 return .errorAdded(try BDKServiceCoding.decode(ErrorAdded.self, from: payload))
             case "extensions.actionChanged":
                 return .actionChanged(try BDKServiceCoding.decode(ActionChanged.self, from: payload))
+            case "extensions.siteAccessChanged":
+                return .siteAccessChanged(try BDKServiceCoding.decode(SiteAccessChanged.self, from: payload))
             default:
                 return nil
             }
@@ -2770,6 +2802,28 @@ public struct BDKExtensions {
     /// after it are delivered. The stream ends when it is no longer iterated or the runtime shuts down.
     public var events: AsyncStream<Event> {
         scope.events(Event.names, decode: Event.decode)
+    }
+}
+
+/// The `favicons` commands.
+@MainActor
+public struct BDKFavicons {
+    let scope: BDKServiceScope
+
+    /// `favicons.get`. Needs the capability `favicons.read` from a page or a session; a call from Swift is not checked.
+    /// Cancelling the task cancels the call (`broker.cancelled`).
+    public func get(
+        for url: URL,
+        size: Int? = nil
+    ) async throws -> BDKFavicon? {
+        struct Arguments: Encodable {
+            var url: URL
+            var size: Int?
+        }
+        struct Output: Decodable {
+            var icon: BDKFavicon?
+        }
+        return try await scope.call("favicons.get", Arguments(url: url, size: size), as: Output.self).icon
     }
 }
 
@@ -4033,6 +4087,11 @@ extension BDKProfile {
     /// The `extensions` commands in this profile.
     public var extensions: BDKExtensions {
         BDKExtensions(scope: BDKServiceScope(runtime: runtime, profile: self))
+    }
+
+    /// The `favicons` commands in this profile.
+    public var favicons: BDKFavicons {
+        BDKFavicons(scope: BDKServiceScope(runtime: runtime, profile: self))
     }
 
     /// The `history` commands in this profile.

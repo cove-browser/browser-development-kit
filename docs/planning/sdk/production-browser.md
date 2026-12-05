@@ -139,7 +139,7 @@ With no application UI code beyond a window and an address field, the result mus
 |---|---|---|---|
 | Browser name and internal URLs | `[browser]` | A name and a scheme, fixed before the first release | Built (M4) |
 | Application icon | None. It is the application's own `AppIcon` in Xcode, and macOS uses it for the Dock, Finder, system permission prompts and the default-browser list. | The icon | Application |
-| Logo inside built-in pages and default UI; helper names; notification icon | `[browser] logo`, defaulting to the application icon; helper names and the alerts-helper icon are set by `bdk build sign` ([configuration.md](configuration.md) 3.1.1) | None, or a logo file | Added (S13); unverified |
+| Logo inside built-in pages and default UI; helper names; notification icon | `[browser] logo`, defaulting to the application icon; helper names and the alerts-helper icon are set by `bdk build sign` ([configuration.md](configuration.md) 3.1.1) | None, or a logo file | Accepted (S13): the key and the helper names are built; the logo in built-in pages and the notification icon are pending engine work |
 | New-tab page | BDK's minimal default; or `Pages/NewTab` | Its own page, usually | Built (M4) |
 | Settings | Chromium's page by default; or `Pages/Settings` with `@bdk/internal/settings` | Its own page, if wanted; plus settings for its own features, registered in Swift | Built (M4) |
 | Any other internal page | `Pages/<Name>`; `native` routes | The pages | Built (M4) |

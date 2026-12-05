@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "bdk_version": "0.0.0",
-  "config_digest": "sha256:2f39c41b253176d4c5d60a99348d9dc163feb9ef6c90af31d73edb941945d5dc",
+  "config_digest": "sha256:8f2cda9b90979a17518d4274b4b34430b48521010e4bbadfe40b6cb7dc522bc7",
   "browser": {
     "name": "Tide",
     "internal_scheme": "tide",
@@ -48,6 +48,9 @@
     "identity": "default",
     "payments": "default",
     "web_app_installs": "default"
+  },
+  "ui": {
+    "picture_in_picture_size": 0.2
   },
   "extensions": {
     "enabled": true,

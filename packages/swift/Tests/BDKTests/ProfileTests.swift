@@ -123,6 +123,18 @@ extension BDKStubTests {
             }
         }
 
+        @Test func aPrivateChildNamesItsParentAndClosesWithIt() async throws {
+            try await withProfile { runtime, profile in
+                let child = try profile.openPrivate()
+                #expect(child.isPrivate && child.parent == profile.id)
+                #expect(try runtime.profiles.openPrivate().parent == nil)
+                await expectError(.profile, "isPrivate") { _ = try child.openPrivate() }
+                try profile.close()
+                runtime.stub.pump()
+                await expectError(.profile, "stale") { _ = try child.info() }
+            }
+        }
+
         @Test func closingAProfileStalesItsPages() async throws {
             try await withProfile { _, profile in
                 let page = try profile.webContents.create()

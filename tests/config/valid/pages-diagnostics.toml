@@ -1,0 +1,8 @@
+[browser]
+name = "Cove"
+
+[pages]
+diagnostics = "disabled"
+
+[pages.overrides]
+gpu = "chromium"

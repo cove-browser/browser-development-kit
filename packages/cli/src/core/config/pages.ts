@@ -11,7 +11,7 @@ import { directoryDigest } from "./digest.js";
 import { isInsideProject, nestedLinkProblem } from "./links.js";
 import { normaliseProjectPath } from "./paths.js";
 import { isRecord, type Reporter } from "./reporter.js";
-import { hasBuiltin, normaliseRouteName } from "./routes.js";
+import { DIAGNOSTIC_ROUTES, hasBuiltin, normaliseRouteName } from "./routes.js";
 
 export type RouteEntry =
   | { mode: "chromium" | "native" | "disabled" }
@@ -234,6 +234,12 @@ export function buildRouteTable(input: PagesInput, reporter: Reporter): RouteTab
   applyOverrides(projectDir, overrides, routes, reporter);
   if (!input.extensionsEnabled && !Object.hasOwn(routes, "extensions")) {
     routes.extensions = { mode: "disabled" };
+  }
+  // [pages] diagnostics = "disabled" turns off the built-in pages only: an override or a page wins.
+  if (pages.diagnostics === "disabled") {
+    for (const route of DIAGNOSTIC_ROUTES) {
+      if (!Object.hasOwn(routes, route)) routes[route] = { mode: "disabled" };
+    }
   }
   const resolvedAliases = checkAliases(aliases, routes, reporter);
   attachCapabilities(grants, routes, aliases, reporter);

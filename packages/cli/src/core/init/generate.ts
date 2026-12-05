@@ -80,6 +80,11 @@ export function bdkToml(answers: InitAnswers): string {
     "# Written explicitly, so renaming the browser does not change its internal URLs.",
     `internal_scheme = ${tomlString(answers.scheme)}`,
     "",
+    "# Where profiles and stored passwords live. Keep these when the browser is renamed, or its users lose them.",
+    "[storage]",
+    `directory = ${tomlString(answers.name)}`,
+    `keychain_item = ${tomlString(`${answers.name} Safe Storage`)}`,
+    "",
     "[runtime]",
     `mode = ${tomlString(answers.runtime)}`,
   ];

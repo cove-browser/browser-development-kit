@@ -1,0 +1,11 @@
+{
+  "diagnostics": [
+    {
+      "code": "browser.logo_invalid",
+      "severity": "error",
+      "message": "\"browser.logo\" points at \"Resources/logo.png\", which is not a PNG image.",
+      "file": "bdk.toml",
+      "line": 5
+    }
+  ]
+}

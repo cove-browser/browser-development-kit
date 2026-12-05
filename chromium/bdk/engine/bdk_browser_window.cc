@@ -10,6 +10,7 @@
 #include "base/functional/bind.h"
 #include "base/notimplemented.h"
 #include "base/observer_list.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "bdk/engine/extensions/extensions_container.h"
 #include "bdk/engine/extensions/side_panel_host.h"
@@ -307,6 +308,21 @@ void BdkBrowserWindow::RequestFullscreen(bool fullscreen) {
                      window.SetFullscreen(fullscreen);
                    },
                    fullscreen));
+}
+
+void BdkBrowserWindow::RequestPageActivation(bdk_contents_t page,
+                                             base::OnceClosure put_back) {
+  if (!registered_window_ || !host_window_) {
+    std::move(put_back).Run();
+    return;
+  }
+  base::DictValue request = WindowRequest("activatePage");
+  // A handle, as bdk_window_contents writes them: a decimal string.
+  request.Set("contents", base::NumberToString(page));
+  RaiseRequest(std::move(request),
+               base::BindOnce([](base::OnceClosure put_back,
+                                 HostWindow&) { std::move(put_back).Run(); },
+                              std::move(put_back)));
 }
 
 void BdkBrowserWindow::OnActiveChanged(bool active) {

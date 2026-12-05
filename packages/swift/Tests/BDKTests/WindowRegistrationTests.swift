@@ -167,6 +167,10 @@ extension BDKStubTests {
             for (kind, action) in kinds {
                 #expect(WindowRequest(json: "{\"kind\":\"\(kind)\"}")?.action == action)
             }
+            #expect(
+                WindowRequest(json: "{\"kind\":\"activatePage\",\"contents\":\"42\"}")?.action
+                    == .activatePage(BDKWebContents.ID(rawValue: 42)))
+            #expect(WindowRequest(json: "{\"kind\":\"activatePage\"}") == nil)
             #expect(WindowRequest(json: "{\"kind\":\"setFrame\"}") == nil)
             #expect(WindowRequest(json: "{\"kind\":\"nope\"}") == nil)
             #expect(WindowRequest(json: "[]") == nil)

@@ -410,15 +410,30 @@ class CaptureObserver : public MediaStreamCaptureIndicator::Observer {
 
 }  // namespace
 
-void InstallScreenCaptureUi() {
-  static bool installed = false;
-  if (installed) {
-    return;
-  }
-  installed = true;
-  embedder_screen_capture_ui::SetFactories(&CreatePicker, &CreateNotification);
+namespace {
+
+CaptureObserver& Observer() {
   static base::NoDestructor<CaptureObserver> observer;
-  Indicator()->AddObserver(observer.get());
+  return *observer;
+}
+
+bool g_observing = false;
+
+}  // namespace
+
+void InstallScreenCaptureUi() {
+  embedder_screen_capture_ui::SetFactories(&CreatePicker, &CreateNotification);
+  if (!g_observing) {
+    g_observing = true;
+    Indicator()->AddObserver(&Observer());
+  }
+}
+
+void UninstallScreenCaptureUi() {
+  if (g_observing) {
+    g_observing = false;
+    Indicator()->RemoveObserver(&Observer());
+  }
 }
 
 uint32_t CaptureFlags(content::WebContents* contents) {

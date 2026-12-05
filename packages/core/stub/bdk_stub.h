@@ -112,6 +112,41 @@ BDK_EXPORT bdk_status_t bdk_stub_web_app_prompt(bdk_contents_t, uint8_t user_ges
 BDK_EXPORT bdk_status_t bdk_stub_web_app_set_badge(bdk_contents_t, bdk_string_t badge_json,
                                                    bdk_error_t*);
 
+/* Certificates (bdk_contents_certificate). Scripts the certificate of every later document at
+   url (an https URL; the JSON object of bdk_contents_certificate's "certificate"), and acts as the
+   user allowing a certificate error for the page's host in its profile (hasException). */
+BDK_EXPORT bdk_status_t bdk_stub_script_certificate(bdk_runtime_t, bdk_string_t url,
+                                                    bdk_string_t certificate_json);
+BDK_EXPORT bdk_status_t bdk_stub_allow_certificate_error(bdk_contents_t);
+
+/* Page state (bdk_contents.h). Acts as the page changing what Chromium reports about it:
+   state_json is an object with any of "audible", "fullscreen", "pictureInPicture" (booleans),
+   "hoveredLink" (the URL under the pointer, or null when it leaves a link), and "themeColor" and
+   "backgroundColor" ("#rrggbb" or "#rrggbbaa", or null for none). Each member that changes the
+   page's state emits its event (AUDIO_CHANGED, FULLSCREEN_CHANGED, PICTURE_IN_PICTURE_CHANGED,
+   HOVERED_LINK_CHANGED, and one COLORS_CHANGED for the two colors); an unknown member or a value
+   of the wrong kind is BDK_ERR_INVALID_ARGUMENT and changes nothing. */
+BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t, bdk_string_t state_json);
+/* Acts as the page's favicon loading: icon_url and its PNG bytes, which bdk_contents_state and
+   bdk_contents_favicon then report, with FAVICON_CHANGED. An empty icon_url clears it. In a
+   persistent profile the icon is also stored for the page's committed URL, where favicons.get
+   finds it after the page has gone, as Chromium's favicon database keeps it. */
+BDK_EXPORT bdk_status_t bdk_stub_set_favicon(bdk_contents_t, bdk_string_t icon_url,
+                                             bdk_bytes_t png);
+
+/* Media session (bdk_contents_media_session). Acts as the page's players and its Media Session
+   API: session_json is a session in the JSON bdk_contents_media_session gives (playback is
+   required; actions by name), or null for none; MEDIA_SESSION_CHANGED follows. Malformed JSON is
+   BDK_ERR_INVALID_ARGUMENT and changes nothing. bdk_stub_set_media_artwork sets the artwork BDK
+   would have fetched (empty: none). The stub's page answers play and pause by changing its
+   playback, stop by ending the session, a seek by moving the position and picture-in-picture
+   by setting the page's picture_in_picture (bdk_contents_exit_picture_in_picture clears it);
+   bdk_stub_media_requests reads every request the application made, in order, comma-separated
+   ("play,seekTo:42"). */
+BDK_EXPORT bdk_status_t bdk_stub_set_media_session(bdk_contents_t, bdk_string_t session_json);
+BDK_EXPORT bdk_status_t bdk_stub_set_media_artwork(bdk_contents_t, bdk_bytes_t png);
+BDK_EXPORT bdk_status_t bdk_stub_media_requests(bdk_contents_t, char* out, size_t cap);
+
 /* Delivers a key event to the keyboard handler of the contents. *out_reserved is the reserve
  * callback's answer. */
 BDK_EXPORT bdk_status_t bdk_stub_simulate_key(bdk_contents_t, bdk_native_handle_t key_event,

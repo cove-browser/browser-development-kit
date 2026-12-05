@@ -75,6 +75,7 @@ describe("invalid fixtures", () => {
       "config.source_only",
       "config.denied_switch",
       "browser.scheme_invalid",
+      "browser.logo_invalid",
       "pages.alias_collision",
       "pages.alias_chain",
       "pages.reserved",
@@ -86,6 +87,8 @@ describe("invalid fixtures", () => {
       "ui.surface_mode",
       "extensions.store_unknown",
       "services.provider_unknown",
+      "search.default_missing",
+      "search.url_invalid",
     ]) {
       expect(seen, code).toContain(code);
     }

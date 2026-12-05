@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "bdk_version": "0.0.0",
+  "config_digest": "sha256:67b0ab7bb88c27d7ead3ecf185e2167d7746f42d9849fdab82c4d0a5c089cf1c",
+  "browser": {
+    "name": "Cove",
+    "internal_scheme": "cove",
+    "logo": "app-icon",
+    "user_agent": {}
+  },
+  "storage": {
+    "directory": "Cove",
+    "keychain_item": "Cove Safe Storage"
+  },
+  "runtime": {
+    "mode": "prebuilt",
+    "downgrade": "refuse",
+    "snapshot_on_upgrade": true
+  },
+  "routes": {
+    "accessibility": {
+      "mode": "disabled"
+    },
+    "blob-internals": {
+      "mode": "disabled"
+    },
+    "components": {
+      "mode": "disabled"
+    },
+    "crashes": {
+      "mode": "disabled"
+    },
+    "extensions-internals": {
+      "mode": "disabled"
+    },
+    "gpu": {
+      "mode": "chromium"
+    },
+    "histograms": {
+      "mode": "disabled"
+    },
+    "indexeddb-internals": {
+      "mode": "disabled"
+    },
+    "inspect": {
+      "mode": "bundled",
+      "path": "Pages/Inspect",
+      "host": "bdk-inspect",
+      "digest": "sha256:125c1b04acfdcfa7923f0f73c8bb453f7a33dc826a65c83ff70baedace6a1b14",
+      "capabilities": []
+    },
+    "media-internals": {
+      "mode": "disabled"
+    },
+    "net-export": {
+      "mode": "disabled"
+    },
+    "net-internals": {
+      "mode": "native"
+    },
+    "process-internals": {
+      "mode": "disabled"
+    },
+    "quota-internals": {
+      "mode": "disabled"
+    },
+    "sandbox": {
+      "mode": "disabled"
+    },
+    "serviceworker-internals": {
+      "mode": "disabled"
+    },
+    "tracing": {
+      "mode": "disabled"
+    },
+    "webrtc-internals": {
+      "mode": "disabled"
+    }
+  },
+  "aliases": {},
+  "surfaces": {
+    "permissions": "default",
+    "javascript_dialogs": "default",
+    "http_auth": "default",
+    "client_certificates": "default",
+    "file_pickers": "default",
+    "context_menus": "default",
+    "new_windows": "default",
+    "downloads": "default",
+    "passwords": "default",
+    "autofill": "default",
+    "autofill_suggestions": "default",
+    "printing": "default",
+    "translation": "default",
+    "find": "default",
+    "fullscreen": "default",
+    "exclusive_access": "default",
+    "notifications": "default",
+    "certificate_errors": "default",
+    "reputation_warnings": "default",
+    "devtools": "default",
+    "device_choosers": "default",
+    "screen_capture": "default",
+    "webauthn": "default",
+    "external_protocols": "default",
+    "page_health": "default",
+    "identity": "default",
+    "payments": "default",
+    "web_app_installs": "default"
+  },
+  "ui": {
+    "picture_in_picture_size": 0.2
+  },
+  "extensions": {
+    "enabled": true,
+    "install_policy": "reject_known_incompatible",
+    "allow_in_private": "user",
+    "developer_mode": "user",
+    "install": {
+      "unpacked": true,
+      "crx": true,
+      "update_urls": "any",
+      "stores": [],
+      "blocklist": []
+    },
+    "ui": {
+      "actions": "default",
+      "popups": "default",
+      "side_panels": "default",
+      "context_menus": "default",
+      "options_pages": "default",
+      "devtools": "default"
+    },
+    "bundled": {}
+  },
+  "web_apps": {
+    "enabled": false
+  },
+  "services": {
+    "translation": {
+      "provider": "default",
+      "models": "on-demand",
+      "bundled_languages": []
+    },
+    "reputation": {
+      "provider": "default",
+      "update_interval": "1h"
+    },
+    "geolocation": {
+      "provider": "system"
+    },
+    "webauthn": {
+      "phones": false
+    },
+    "credentials": {
+      "provider": "chromium"
+    },
+    "leak_check": {
+      "provider": "none"
+    },
+    "push": {
+      "provider": "none"
+    }
+  },
+  "settings_defaults": {},
+  "automation": {
+    "enabled": false,
+    "scripts": {},
+    "cpu_budget_ms": 60000,
+    "external": {
+      "enabled": false
+    }
+  },
+  "devtools": {
+    "frontend": "default",
+    "protocol": true
+  },
+  "diagnostics": {
+    "crash_reports": "local",
+    "log_level": "warning"
+  },
+  "chromium_features": {
+    "enable": [],
+    "disable": []
+  }
+}

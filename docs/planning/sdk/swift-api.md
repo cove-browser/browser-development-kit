@@ -289,6 +289,8 @@ All read-only, all on the main actor, each with a matching event.
 | `zoom` | `ZoomState` | Factor, and whether it is the per-site default |
 | `isFullscreen`, `isInPictureInPicture` | `Bool` | |
 | `opener` | `BDKWebContents?` | |
+
+Built (T-ABI-03 catch-up, 2026-11-29; stub and engine): `displayURL`, `favicon` (the generated `BDKFavicon`, with `url` for the source URL and `image` decoded from its PNG `data`), `isFullscreen` and `isInPictureInPicture`, each on `bdk_contents_state_t` with its event; `profile.favicons.get(for:size:)` (section 11.1). The events carry the new value (`.urlChanged(url:displayURL:)`, `.faviconChanged(URL?)`, `.audioChanged(isAudible:isMuted:)`, `.fullscreenChanged(Bool)`, `.pictureInPictureChanged(Bool)`, `.hoveredLinkChanged(URL?)`), as the built `.titleChanged(String)` does. Added 2026-12-01: `themeColor` (the page's `<meta name="theme-color">`) and `backgroundColor` (what its document paints), each a `BDKColor?` (sRGB components 0 to 1, `init?(hex:)` and `hex`), with `.colorsChanged(theme:background:)`, for chrome that takes on the page's color. The certificate summary of `security` is built (2026-11-29) as `page.certificate` (`BDKWebContents.Certificate`: `id`, the chain's SHA-256 fingerprint, `subject`, `issuer`, `validFrom`, `validUntil`, `serialNumber`, `dnsNames`; nil for a document that is not https) and `page.hasCertificateException` (the user proceeded through a certificate interstitial for the host); `security` stays the level. Whether an interstitial is showing is the `certificateErrors` request itself. The rest of the table follows `packages/swift/README.md` ("Not implemented").
 | `window` | `BDKWindow?` | The window its view is in |
 | `extensionTabID` | `Int` | The identifier extensions see. Survives moves between windows. |
 
@@ -454,7 +456,12 @@ try page.zoom.set(1.25, scope: .site)  // .site (Chromium's per-site default) or
 
 // Media
 page.media.isMuted = true
+try page.media.enterPictureInPicture()   // the session's video; contents.commandDisabled when it offers none
 page.media.exitPictureInPicture()
+page.media.session                     // BDKMediaSession?: nil while the page has no media
+try page.media.perform(.pause)         // contents.commandDisabled unless session.actions has it
+try page.media.seek(to: .seconds(42))
+page.media.artworkImage                // NSImage?: the artwork BDK fetched through the page
 
 // Translation — M6, T-PRV-03
 page.translation.state                 // .unavailable, .available(detected:), .translating(progress:), .translated(from:to:), .failed(error)
@@ -467,6 +474,8 @@ try page.print()                       // goes through the printing surface
 ```
 
 `present()` on find, translation and DevTools, and `print()`, are how an application-owned menu item or shortcut starts a flow whose UI is a browser-owned surface. The request then takes the normal path in [ui-requests.md](ui-requests.md).
+
+The media session is built (2026-11-29; stub and engine): `BDKMediaSession` has `title`, `artist`, `album` (nil when unknown), `artwork` (`[Artwork]`: `url`, `type`, `sizes`), `playback` (`.playing`, `.paused`), `position` (`Position`: `duration`, nil for live media, `elapsed` at `asOf`, `rate`, and `elapsed(at:)`), `hasVideo` and `actions` (`Set<Action>`: `.play`, `.pause`, `.stop`, `.previousTrack`, `.nextTrack`, `.seekBackward`, `.seekForward`, `.seekTo`, `.skipAd`). It is Chromium's per-page media session, so a page that plays without the Media Session API still has one (Chromium's defaults: the page title, play, pause, stop, seeking). `perform(.seekTo)` throws `broker.invalidArguments`: a seek is `seek(to:)`. `BDKWebContents.Event.mediaSessionChanged(BDKMediaSession?)` reports each change, the artwork's arrival included. A muted page that keeps playing keeps its session, with no actions, because Chromium takes muted players out of their session; unmuting gives the actions back. `enterPictureInPicture()` (2026-11-29) is the session's `.enterPictureInPicture` action: the page's own `enterpictureinpicture` handler when it registered one, else the session's one playing video; it throws `contents.commandDisabled` when the session does not offer it (no session, no video, several players). The window is Chromium's video picture-in-picture window; `isInPictureInPicture` and `.pictureInPictureChanged` follow it. A page's own `requestPictureInPicture()` works too: BDK's page delegate now opens Chrome's window for it, where it was refused before. Verified on the engine only with BDK's conformance app, not in a browser's own window layout.
 
 `page.translation` is built (M6, T-PRV-03; against the stub, engine pending) as `state() async throws`, `translate(to:from:) async throws`, `revert() async throws` and `present() async throws`, with state changes as the page event `.translation(BDKTranslationState)`.
 
@@ -709,6 +718,9 @@ let secret = try await profile.passwords.reveal(entries[0].id)   // prompts with
 // Search and address bar (Added, S1) — not built: T-SVC-10, M4
 let kind = try await profile.search.classify("swift.org")          // .url(URL), .search(URL, engine)
 for await batch in profile.search.suggestions(for: "swi", in: page) { … }
+
+// Favicons (S12): the stored icon of a page URL, with no page open; never fetched
+let icon = try await profile.favicons.get(for: url, size: 32)      // BDKFavicon? (url, data, image)
 
 // Default browser
 let isDefault = await runtime.system.defaultBrowser.status()

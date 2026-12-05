@@ -95,6 +95,16 @@ public final class BDKProfiles {
         return adopt(profileHandle, info: try BDKProfile.readInfo(profileHandle))
     }
 
+    /// Opens a private child of `parent`: `BDKProfile.openPrivate()`.
+    func openPrivate(childOf parent: BDKProfile) throws -> BDKProfile {
+        let parentHandle = try parent.liveHandle()
+        var profileHandle: bdk_profile_t = 0
+        try abiCall(.profile) {
+            bdk_profile_open_private_child(parentHandle, &profileHandle, $0)
+        }
+        return adopt(profileHandle, info: try BDKProfile.readInfo(profileHandle))
+    }
+
     /// Deletes a closed profile. Fails with `profile.inUse` while it is open and with
     /// `profile.notFound` for an unknown identifier.
     public func delete(_ id: BDKProfile.ID) async throws {
@@ -183,6 +193,14 @@ public final class BDKProfile: Identifiable {
         _ = bdk_profile_close(handle, &error)
         if error != 0 { bdk_error_release(error) }
         EventLoop.kick()
+    }
+
+    /// Opens a private child of this profile: an ephemeral profile with no cookies or site data
+    /// of its own, which keeps none, and which runs this profile's extensions that are allowed in
+    /// private. Its `parent` is this profile's `id`. Closing this profile closes it first. Throws
+    /// `profile.isPrivate` on an ephemeral profile.
+    public func openPrivate() throws -> BDKProfile {
+        try runtime.profiles.openPrivate(childOf: self)
     }
 
     /// The pages of this profile.

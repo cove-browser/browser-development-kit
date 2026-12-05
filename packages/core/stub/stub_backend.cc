@@ -1,6 +1,7 @@
 /* Stub runtime: the in-memory backend of the runtime core, its task queue and its test hooks.
    Nothing renders; navigation is a scripted state machine. */
 #include <algorithm>
+#include <cctype>
 #include <climits>
 #include <cstdint>
 #include <cstdio>
@@ -60,6 +61,21 @@ struct StubContents : BackendData {
     std::vector<std::pair<std::string, std::string>> blocked_popups;
     std::weak_ptr<Request> blocked_notice;
     uint32_t next_popup_id = 1;
+    /* Page state a test sets (bdk_stub_set_page_state, bdk_stub_set_favicon). */
+    bool audible = false, fullscreen = false, picture_in_picture = false;
+    uint32_t theme_color = 0, background_color = 0; /* 0xAARRGGBB; 0: none */
+    std::string favicon_url, favicon_png;
+    /* The pending URL an application-started navigation shows in the address field while it is in
+       progress (Chromium's visible entry), and the url and display URL last reported by
+       URL_CHANGED. */
+    std::string pending_url;
+    std::string reported_url = "about:blank", reported_display = "about:blank";
+    /* The media session a test set (bdk_stub_set_media_session), its artwork, and what the
+       application asked of it, in order ("play,seekTo:42"). */
+    bool has_media = false;
+    MediaSessionState media;
+    std::string artwork_png;
+    std::string media_requests;
 };
 
 StubContents& data_of(const Contents& c) {
@@ -70,6 +86,46 @@ StubContents& data_of(const Contents& c) {
 std::string shown(const Contents& c, const std::string& url) {
     auto rt = c.rt.lock();
     return rt ? display_url(*rt, url) : url;
+}
+
+std::string committed_url(const Contents& c) {
+    const StubContents& d = data_of(c);
+    return d.current >= 0 ? d.entries[static_cast<size_t>(d.current)].url : "about:blank";
+}
+
+/* What the address field shows, as Chromium's visible entry: the pending URL of a navigation the
+   application started, otherwise the committed one. */
+std::string display_of(const Contents& c) {
+    const StubContents& d = data_of(c);
+    return shown(c, d.pending_url.empty() ? committed_url(c) : d.pending_url);
+}
+
+/* Reports URL_CHANGED when the url or the display URL differs from what was last reported: later,
+   or now from a task the stub posted. */
+void note_url(const std::shared_ptr<Contents>& c, bool now) {
+    StubContents& d = data_of(*c);
+    const std::string url = shown(*c, committed_url(*c)), display = display_of(*c);
+    if (url == d.reported_url && display == d.reported_display)
+        return;
+    d.reported_url = url;
+    d.reported_display = display;
+    const std::string detail =
+        "{\"url\":\"" + json_escape(url) + "\",\"displayUrl\":\"" + json_escape(display) + "\"}";
+    if (now)
+        emit_contents_event_now(c, BDK_CONTENTS_EVENT_URL_CHANGED, url, detail, 0, 0);
+    else
+        emit_contents_event(c, BDK_CONTENTS_EVENT_URL_CHANGED, url, detail, 0, 0);
+}
+
+/* Reports AUDIO_CHANGED with the page's BDK_AUDIO_* flags. */
+uint32_t audio_flags(const StubContents& d) {
+    return (d.audible ? BDK_AUDIO_AUDIBLE : 0u) | (d.muted ? BDK_AUDIO_MUTED : 0u);
+}
+void note_audio(const std::shared_ptr<Contents>& c, uint32_t before) {
+    const uint32_t after = audio_flags(data_of(*c));
+    if (after != before)
+        emit_contents_event(c, BDK_CONTENTS_EVENT_AUDIO_CHANGED, "",
+                            "{\"audio\":" + std::to_string(after) + "}", 0, 0);
 }
 
 /* Privilege ends when the page's document changes (architecture.md 9.2). */
@@ -93,6 +149,10 @@ struct StubState {
     /* Server redirects (bdk_stub_script_redirect): a request for the key is redirected to the
        value. */
     std::map<std::string, std::string> redirects;
+    /* Certificates (bdk_stub_script_certificate): the certificate JSON of a URL's document. */
+    std::map<std::string, std::string> certificates;
+    /* Hosts with a certificate exception, as "<profile id> <host>". */
+    std::set<std::string> certificate_exceptions;
     bdk_stub_ui_outcome_t outcome{};
     /* What the stub keeps of application settings, by profile id ("" for the application): its
        stand-in for the disk, so a closed and reopened profile gets its values back. */
@@ -163,10 +223,12 @@ void end_nav(const std::shared_ptr<Contents>& c, const std::string& detail) {
     withdraw_navigation_policy(d.nav->policy);
     d.nav.reset();
     d.loading = false;
+    d.pending_url.clear();
     std::string url =
         d.current >= 0 ? d.entries[static_cast<size_t>(d.current)].url : "about:blank";
     emit_contents_event(c, BDK_CONTENTS_EVENT_NAVIGATION_FAILED, shown(*c, url), detail,
                         kErrAborted, kMainFrame);
+    note_url(c, false);
 }
 
 void cancel_nav(const std::shared_ptr<Contents>& c, const char* why) {
@@ -258,8 +320,10 @@ void fetch_nav(const std::shared_ptr<Contents>& c, const std::shared_ptr<Nav>& n
             StubContents& blocked = data_of(*c);
             blocked.nav.reset();
             blocked.loading = false;
+            blocked.pending_url.clear();
             emit_contents_event_now(c, BDK_CONTENTS_EVENT_NAVIGATION_FAILED, shown(*c, url),
                                     "{\"code\":\"blocked\"}", kErrBlocked, kMainFrame);
+            note_url(c, true);
         });
 }
 
@@ -297,8 +361,12 @@ void begin_nav(const std::shared_ptr<Contents>& c, const std::string& requested,
     d.nav = nav;
     d.loading = true;
     d.progress = 0.1;
+    /* As Chromium's visible entry: only a new navigation the application started shows its URL
+       before it commits; a page's own navigation, a reload and a history move do not. */
+    d.pending_url = !by_page && target_index < 0 ? url : std::string();
     uint32_t flags = kMainFrame | BDK_EVENT_FLAG_USER_INITIATED;
     emit_contents_event(c, BDK_CONTENTS_EVENT_NAVIGATION_STARTED, shown(*c, url), "{}", 0, flags);
+    note_url(c, false);
     std::function<void()> proceed;
     if (route.kind == RouteNavigation::Kind::kNative) {
         /* The navigation is cancelled in the page; the handler decides what the user sees. */
@@ -359,9 +427,11 @@ void commit_nav(const std::shared_ptr<Contents>& c, const std::shared_ptr<Nav>& 
             d2.nav.reset();
             d2.loading = false;
             d2.progress = 1.0;
+            d2.pending_url.clear();
             emit_contents_event_now(c, BDK_CONTENTS_EVENT_NAVIGATION_FAILED, shown(*c, url),
                                     "{\"code\":\"netError\"}", net_error,
                                     flags | BDK_EVENT_FLAG_ERROR_PAGE);
+            note_url(c, true);
             return;
         }
         revoke_callers(*c);
@@ -379,9 +449,18 @@ void commit_nav(const std::shared_ptr<Contents>& c, const std::shared_ptr<Nav>& 
             entry.title = title;
         }
         d2.progress = 0.8;
+        d2.pending_url.clear();
+        const bool had_favicon = !d2.favicon_url.empty();
+        d2.favicon_url.clear();
+        d2.favicon_png.clear();
         const std::string display = shown(*c, url);
         emit_contents_event_now(c, BDK_CONTENTS_EVENT_NAVIGATION_COMMITTED, display, "{}", 0,
                                 flags);
+        note_url(c, true);
+        /* A new document has no favicon until it declares one. */
+        if (had_favicon)
+            emit_contents_event_now(c, BDK_CONTENTS_EVENT_FAVICON_CHANGED, display,
+                                    "{\"url\":\"\"}", 0, 0);
         bdkstub::web_apps_committed(c, url);
         if (title_changed) {
             emit_contents_event_now(c, BDK_CONTENTS_EVENT_TITLE_CHANGED, display,
@@ -506,6 +585,8 @@ class StubBackend final : public Backend {
                        bdk_error_t*) override {
         S().scripts.clear();
         S().redirects.clear();
+        S().certificates.clear();
+        S().certificate_exceptions.clear();
         S().app_settings.clear();
         S().last_request.reset();
         S().last_update.clear();
@@ -554,7 +635,7 @@ class StubBackend final : public Backend {
         post([done] { done("", ""); });
     }
 
-    bdk_status_t OpenPrivateProfile(Runtime&, const std::shared_ptr<Profile>&,
+    bdk_status_t OpenPrivateProfile(Runtime&, const std::shared_ptr<Profile>&, const Profile*,
                                     bdk_error_t*) override {
         return BDK_OK;
     }
@@ -636,6 +717,12 @@ class StubBackend final : public Backend {
 
     void State(const Contents& c, ContentsState* st) override {
         const StubContents& d = data_of(c);
+        st->display_url = display_of(c);
+        st->favicon_url = d.favicon_url;
+        st->fullscreen = d.fullscreen;
+        st->picture_in_picture = d.picture_in_picture;
+        st->theme_color = d.theme_color;
+        st->background_color = d.background_color;
         bool has = d.current >= 0;
         st->url = shown(c, has ? d.entries[static_cast<size_t>(d.current)].url : "about:blank");
         st->title = has ? d.entries[static_cast<size_t>(d.current)].title : "";
@@ -648,10 +735,27 @@ class StubBackend final : public Backend {
         } else {
             st->security = BDK_SECURITY_UNKNOWN;
         }
-        st->audio = d.muted ? BDK_AUDIO_MUTED : 0;
+        st->audio = audio_flags(d);
         st->visibility = BDK_VISIBILITY_VISIBLE;
         st->focused = d.focused;
         st->zoom = d.zoom;
+    }
+
+    std::string Favicon(const Contents& c) override {
+        return data_of(c).favicon_png;
+    }
+
+    /* The scripted certificate of the committed URL, for an https document only. */
+    std::string Certificate(const Contents& c) override {
+        const std::string url = committed_url(c);
+        auto it = S().certificates.find(url);
+        const bool https = url.compare(0, 8, "https://") == 0;
+        const std::string exception =
+            (c.profile ? c.profile->id : std::string()) + " " + host_of(c);
+        return std::string("{\"certificate\":") +
+               (https && it != S().certificates.end() ? it->second : "null") +
+               ",\"hasException\":" +
+               (S().certificate_exceptions.count(exception) ? "true" : "false") + "}";
     }
 
     std::string SessionState(const Contents& c) override {
@@ -683,11 +787,15 @@ class StubBackend final : public Backend {
         StubContents& d = data_of(*c);
         d.entries = std::move(entries);
         d.current = static_cast<int>(current);
+        note_url(c, false);
         return BDK_OK;
     }
 
     bdk_status_t SetMuted(Contents& c, bool muted, bdk_error_t*) override {
+        const uint32_t before = audio_flags(data_of(c));
         data_of(c).muted = muted;
+        if (auto page = contents_of(c.handle))
+            note_audio(page, before);
         return BDK_OK;
     }
 
@@ -888,16 +996,77 @@ class StubBackend final : public Backend {
             return BDK_OK;
         case BDK_PAGE_COMMAND_PRINT:
             return Print(c, err);
-        case BDK_PAGE_COMMAND_TOGGLE_MUTE:
+        case BDK_PAGE_COMMAND_TOGGLE_MUTE: {
+            const uint32_t before = audio_flags(d);
             d.muted = !d.muted;
+            note_audio(c, before);
             return BDK_OK;
+        }
         default:
             return BDK_OK; /* edit commands, save, view source, DevTools: nothing to act on */
         }
     }
 
-    bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>&, bdk_error_t*) override {
-        return BDK_OK; /* the stub never opens picture-in-picture */
+    /* The stub's picture-in-picture window is the flag: entering through the session sets it,
+       leaving clears it, each with its event. */
+    static void set_picture_in_picture(const std::shared_ptr<Contents>& c, bool on) {
+        StubContents& d = data_of(*c);
+        if (d.picture_in_picture == on)
+            return;
+        d.picture_in_picture = on;
+        emit_contents_event(c, BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED, "",
+                            std::string("{\"pictureInPicture\":") + (on ? "true" : "false") + "}",
+                            0, 0);
+    }
+
+    bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>& c, bdk_error_t*) override {
+        set_picture_in_picture(c, false);
+        return BDK_OK;
+    }
+
+    bool MediaSession(const Contents& c, MediaSessionState* state) override {
+        const StubContents& d = data_of(c);
+        if (d.has_media)
+            *state = d.media;
+        return d.has_media;
+    }
+
+    std::string MediaArtwork(const Contents& c) override {
+        return data_of(c).has_media ? data_of(c).artwork_png : std::string();
+    }
+
+    /* The stub's page does what a page's default handlers would: play and pause change the
+       playback, stop ends the session, picture-in-picture opens and closes; the rest are only
+       recorded. */
+    bdk_status_t MediaPerform(const std::shared_ptr<Contents>& c, uint32_t action,
+                              bdk_error_t*) override {
+        StubContents& d = data_of(*c);
+        d.media_requests +=
+            (d.media_requests.empty() ? "" : ",") + std::string(media_action_name(action));
+        if (action == BDK_MEDIA_ACTION_PLAY || action == BDK_MEDIA_ACTION_PAUSE) {
+            d.media.playing = action == BDK_MEDIA_ACTION_PLAY;
+            emit_media_session_changed(c);
+        } else if (action == BDK_MEDIA_ACTION_STOP) {
+            d.has_media = false;
+            emit_media_session_changed(c);
+        } else if (action == BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE ||
+                   action == BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE) {
+            set_picture_in_picture(c, action == BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE);
+        }
+        return BDK_OK;
+    }
+
+    bdk_status_t MediaSeek(const std::shared_ptr<Contents>& c, double seconds,
+                           bdk_error_t*) override {
+        StubContents& d = data_of(*c);
+        char text[32];
+        snprintf(text, sizeof text, "seekTo:%g", seconds);
+        d.media_requests += (d.media_requests.empty() ? "" : ",") + std::string(text);
+        if (d.media.has_position) {
+            d.media.elapsed = seconds;
+            emit_media_session_changed(c);
+        }
+        return BDK_OK;
     }
 
     bdk_status_t NativeView(Contents&, bdk_native_handle_t*, bdk_error_t* err) override {
@@ -1402,6 +1571,260 @@ BDK_EXPORT bdk_status_t bdk_stub_last_ui_outcome(bdk_runtime_t h, bdk_stub_ui_ou
     if (!out)
         return BDK_ERR_INVALID_ARGUMENT;
     *out = S().outcome;
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_script_certificate(bdk_runtime_t h, bdk_string_t url,
+                                                    bdk_string_t certificate_json) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    if (!runtime_of(h))
+        return BDK_ERR_STALE_HANDLE;
+    bool object = false;
+    if (!string_ok(url) || url.length == 0 || !string_ok(certificate_json) ||
+        !valid_json(str(certificate_json), &object) || !object)
+        return BDK_ERR_INVALID_ARGUMENT;
+    S().certificates[str(url)] = str(certificate_json);
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_allow_certificate_error(bdk_contents_t h) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    S().certificate_exceptions.insert((c->profile ? c->profile->id : std::string()) + " " +
+                                      StubBackend::host_of(*c));
+    return BDK_OK;
+}
+
+/* A page color of bdk_stub_set_page_state: "#rrggbb" or "#rrggbbaa" as 0xAARRGGBB, or null for
+   none (0). */
+static bool parse_color(const JsonValue& v, uint32_t* argb) {
+    if (v.type == JsonValue::Type::kNull) {
+        *argb = 0;
+        return true;
+    }
+    const std::string& s = v.text;
+    if (v.type != JsonValue::Type::kString || (s.size() != 7 && s.size() != 9) || s[0] != '#' ||
+        !std::all_of(s.begin() + 1, s.end(), [](char ch) { return isxdigit(ch) != 0; }))
+        return false;
+    const uint32_t value = static_cast<uint32_t>(std::stoul(s.substr(1), nullptr, 16));
+    *argb = s.size() == 7 ? (0xFF000000U | value) : ((value >> 8U) | (value << 24U));
+    return true;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_set_page_state(bdk_contents_t h, bdk_string_t state_json) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    bool object = false;
+    JsonValue state;
+    if (!string_ok(state_json) || !valid_json(str(state_json), &object) || !object ||
+        !json_parse(str(state_json), &state))
+        return BDK_ERR_INVALID_ARGUMENT;
+    uint32_t colors[2] = {0, 0}; /* themeColor, backgroundColor */
+    for (const JsonMember& m : state.members) {
+        const JsonValue::Type type = m.second.type;
+        const bool is_bool = type == JsonValue::Type::kBool;
+        const bool is_color = m.first == "themeColor" || m.first == "backgroundColor";
+        if (is_color && !parse_color(m.second, &colors[m.first == "themeColor" ? 0 : 1]))
+            return BDK_ERR_INVALID_ARGUMENT;
+        if (is_color)
+            continue;
+        if ((m.first == "audible" || m.first == "fullscreen" || m.first == "pictureInPicture")
+                ? !is_bool
+                : m.first != "hoveredLink" ||
+                      (type != JsonValue::Type::kString && type != JsonValue::Type::kNull))
+            return BDK_ERR_INVALID_ARGUMENT;
+    }
+    StubContents& d = data_of(*c);
+    auto flag = [&](const char* key, bool* field, uint32_t kind) {
+        const JsonValue* v = state.find(key);
+        if (!v || v->boolean == *field)
+            return;
+        *field = v->boolean;
+        emit_contents_event(
+            c, kind, "", std::string("{\"") + key + "\":" + (v->boolean ? "true" : "false") + "}",
+            0, 0);
+    };
+    const uint32_t audio_before = audio_flags(d);
+    if (const JsonValue* v = state.find("audible"))
+        d.audible = v->boolean;
+    note_audio(c, audio_before);
+    flag("fullscreen", &d.fullscreen, BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED);
+    flag("pictureInPicture", &d.picture_in_picture, BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED);
+    if (const JsonValue* v = state.find("hoveredLink")) {
+        const std::string link = v->type == JsonValue::Type::kString ? v->text : std::string();
+        emit_contents_event(c, BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED, link, "{}", 0, 0);
+    }
+    const uint32_t theme = state.find("themeColor") ? colors[0] : d.theme_color;
+    const uint32_t background = state.find("backgroundColor") ? colors[1] : d.background_color;
+    if (theme != d.theme_color || background != d.background_color) {
+        d.theme_color = theme;
+        d.background_color = background;
+        emit_contents_event(c, BDK_CONTENTS_EVENT_COLORS_CHANGED, "",
+                            "{\"themeColor\":" + color_json(theme) +
+                                ",\"backgroundColor\":" + color_json(background) + "}",
+                            0, 0);
+    }
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_set_favicon(bdk_contents_t h, bdk_string_t icon_url,
+                                             bdk_bytes_t png) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    const std::string url = str(icon_url);
+    if (!string_ok(icon_url) || (!url.empty() && (!plausible_url(url) || !png.data || !png.length)))
+        return BDK_ERR_INVALID_ARGUMENT;
+    StubContents& d = data_of(*c);
+    d.favicon_url = url;
+    d.favicon_png = url.empty() ? std::string()
+                                : std::string(reinterpret_cast<const char*>(png.data), png.length);
+    if (!url.empty() && c->profile && !c->profile->ephemeral)
+        bdkstub::favicons_store(c->profile->id, committed_url(*c), url, d.favicon_png);
+    emit_contents_event(c, BDK_CONTENTS_EVENT_FAVICON_CHANGED, shown(*c, committed_url(*c)),
+                        "{\"url\":\"" + json_escape(url) + "\"}", 0, 0);
+    return BDK_OK;
+}
+
+namespace {
+
+/* A session in the JSON of bdk_contents_media_session; false for anything else. */
+bool parse_media_session(const JsonValue& v, MediaSessionState* out) {
+    using T = JsonValue::Type;
+    if (v.type != T::kObject)
+        return false;
+    MediaSessionState s;
+    auto text = [&](const char* key, std::string* field) {
+        const JsonValue* f = v.find(key);
+        if (f && f->type == T::kString)
+            *field = f->text;
+        return !f || f->type == T::kString;
+    };
+    if (!text("title", &s.title) || !text("artist", &s.artist) || !text("album", &s.album))
+        return false;
+    if (const JsonValue* art = v.find("artwork")) {
+        if (art->type != T::kArray)
+            return false;
+        for (const JsonValue& a : art->items) {
+            const JsonValue* url = a.find("url");
+            if (a.type != T::kObject || !url || url->type != T::kString)
+                return false;
+            MediaArtwork artwork{url->text, "", {}};
+            if (const JsonValue* type = a.find("type"); type && type->type == T::kString)
+                artwork.type = type->text;
+            if (const JsonValue* sizes = a.find("sizes"); sizes && sizes->type == T::kArray) {
+                for (const JsonValue& z : sizes->items) {
+                    const JsonValue* w = z.find("width");
+                    const JsonValue* h = z.find("height");
+                    if (!w || !h || w->type != T::kNumber || h->type != T::kNumber)
+                        return false;
+                    artwork.sizes.emplace_back(static_cast<int>(w->number),
+                                               static_cast<int>(h->number));
+                }
+            }
+            s.artwork.push_back(std::move(artwork));
+        }
+    }
+    const JsonValue* playback = v.find("playback");
+    if (!playback || playback->type != T::kString ||
+        (playback->text != "playing" && playback->text != "paused"))
+        return false;
+    s.playing = playback->text == "playing";
+    if (const JsonValue* p = v.find("position"); p && p->type == T::kObject) {
+        const JsonValue* duration = p->find("duration");
+        const JsonValue* elapsed = p->find("elapsed");
+        const JsonValue* rate = p->find("rate");
+        const JsonValue* at = p->find("updatedAt");
+        if (!elapsed || elapsed->type != T::kNumber || !duration ||
+            (duration->type != T::kNumber && duration->type != T::kNull))
+            return false;
+        s.has_position = true;
+        s.duration = duration->type == T::kNull ? -1 : duration->number;
+        s.elapsed = elapsed->number;
+        s.rate = rate && rate->type == T::kNumber ? rate->number : 1;
+        s.updated_at_ms = at && at->type == T::kNumber ? static_cast<int64_t>(at->number) : 0;
+    }
+    if (const JsonValue* video = v.find("hasVideo"); video && video->type == T::kBool)
+        s.has_video = video->boolean;
+    if (const JsonValue* actions = v.find("actions")) {
+        if (actions->type != T::kArray)
+            return false;
+        for (const JsonValue& a : actions->items) {
+            uint32_t flag = 0;
+            for (uint32_t f = 1U; f != 0U && !flag; f <<= 1U) {
+                const char* name = media_action_name(f);
+                if (name && a.type == T::kString && a.text == name)
+                    flag = f;
+            }
+            if (!flag)
+                return false;
+            s.actions |= flag;
+        }
+    }
+    *out = std::move(s);
+    return true;
+}
+
+} // namespace
+
+BDK_EXPORT bdk_status_t bdk_stub_set_media_session(bdk_contents_t h, bdk_string_t session_json) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    JsonValue session;
+    if (!string_ok(session_json) || !valid_json(str(session_json)) ||
+        !json_parse(str(session_json), &session))
+        return BDK_ERR_INVALID_ARGUMENT;
+    StubContents& d = data_of(*c);
+    if (session.type == JsonValue::Type::kNull) {
+        d.has_media = false;
+        d.artwork_png.clear();
+    } else {
+        MediaSessionState parsed;
+        if (!parse_media_session(session, &parsed))
+            return BDK_ERR_INVALID_ARGUMENT;
+        d.media = std::move(parsed);
+        d.has_media = true;
+    }
+    emit_media_session_changed(c);
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_set_media_artwork(bdk_contents_t h, bdk_bytes_t png) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    if (png.length && !png.data)
+        return BDK_ERR_INVALID_ARGUMENT;
+    StubContents& d = data_of(*c);
+    d.artwork_png =
+        png.length ? std::string(reinterpret_cast<const char*>(png.data), png.length) : "";
+    emit_media_session_changed(c);
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_stub_media_requests(bdk_contents_t h, char* out, size_t cap) {
+    if (bdk_status_t s = check_thread())
+        return s;
+    auto c = contents_of(h);
+    if (!c)
+        return BDK_ERR_STALE_HANDLE;
+    if (!out || cap == 0)
+        return BDK_ERR_INVALID_ARGUMENT;
+    snprintf(out, cap, "%s", data_of(*c).media_requests.c_str());
     return BDK_OK;
 }
 

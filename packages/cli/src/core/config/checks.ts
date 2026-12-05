@@ -65,6 +65,9 @@ const RESERVED_SCHEMES: ReadonlySet<string> = new Set([
 
 const SCHEME = /^[a-z][a-z0-9+.-]*$/;
 
+/** The file names [browser] logo may have. */
+const LOGO_FILE = /\.(svg|png)$/i;
+
 export function isReservedScheme(scheme: string): boolean {
   return RESERVED_SCHEMES.has(scheme);
 }
@@ -133,6 +136,7 @@ function checkPath(value: unknown, path: KeyPath, reporter: Reporter): void {
 }
 
 function checkPaths(doc: Record<string, unknown>, reporter: Reporter): void {
+  checkPath(table(doc, "browser").logo, ["browser", "logo"], reporter);
   checkPath(table(doc, "pages").directory, ["pages", "directory"], reporter);
   checkPath(table(doc, "automation").directory, ["automation", "directory"], reporter);
   checkPath(table(doc, "devtools").overlay, ["devtools", "overlay"], reporter);
@@ -223,6 +227,36 @@ function checkScheme(doc: Record<string, unknown>, reporter: Reporter): void {
         "Set browser.internal_scheme explicitly.",
       );
     }
+  }
+}
+
+/** [browser] logo (configuration.md 3.1.1): an SVG or PNG file, by its name. The file is checked by the resolver. */
+function checkLogo(doc: Record<string, unknown>, reporter: Reporter): void {
+  const logo = table(doc, "browser").logo;
+  if (typeof logo !== "string" || logo === "" || pathProblem(logo)) return;
+  if (!LOGO_FILE.test(logo)) {
+    reporter.error(
+      "browser.logo_invalid",
+      `"browser.logo" is "${logo}", which is not an SVG or PNG file.`,
+      ["browser", "logo"],
+      "Use an .svg or .png file inside the project, or remove the key to show the application icon.",
+    );
+  }
+}
+
+/** Brands the user-agent brand may not be: BDK never claims Chrome, and Chromium is always listed. */
+const RESERVED_BRANDS: ReadonlySet<string> = new Set(["chromium", "chrome", "google chrome"]);
+
+/** [browser.user_agent] (configuration.md 3.1): the brand is the product's own. */
+function checkUserAgent(doc: Record<string, unknown>, reporter: Reporter): void {
+  const brand = table(table(doc, "browser"), "user_agent").brand;
+  if (typeof brand === "string" && RESERVED_BRANDS.has(brand.toLowerCase())) {
+    reporter.error(
+      "config.type",
+      `"browser.user_agent.brand" cannot be "${brand}". BDK never sends a Chrome brand, and "Chromium" is always in the list.`,
+      ["browser", "user_agent", "brand"],
+      'Use the product name, such as "Cove", or remove [browser.user_agent].',
+    );
   }
 }
 
@@ -339,11 +373,49 @@ function checkPages(doc: Record<string, unknown>, reporter: Reporter): void {
   }
 }
 
+/** [search] (configuration.md 3.9): the default names an engine, and each URL has {searchTerms}. */
+function checkSearch(doc: Record<string, unknown>, reporter: Reporter): void {
+  if (!isRecord(doc.search)) return;
+  const search = doc.search;
+  const engines = isRecord(search.engines) ? search.engines : {};
+  if (typeof search.default === "string" && !(search.default in engines)) {
+    reporter.error(
+      "search.default_missing",
+      `[search] default "${search.default}" names no engine. Define it under [search.engines.${search.default}].`,
+      ["search", "default"],
+    );
+  }
+  for (const [id, engine] of Object.entries(engines)) {
+    if (!isRecord(engine)) continue;
+    for (const key of ["search_url", "suggest_url"]) {
+      const url = engine[key];
+      if (typeof url !== "string") continue;
+      // Both runtimes add only http and https engines (search.addEngine).
+      const problem = !/^https?:\/\//i.test(url)
+        ? "is not an http or https URL"
+        : !url.includes("{searchTerms}")
+          ? "has no {searchTerms}, where the query goes"
+          : undefined;
+      if (problem) {
+        reporter.error(
+          "search.url_invalid",
+          `${key} of the search engine "${id}" ${problem}.`,
+          ["search", "engines", id, key],
+          'For example "https://duckduckgo.com/?q={searchTerms}".',
+        );
+      }
+    }
+  }
+}
+
 /** Runs every file-system-free semantic check on a parsed document. */
 export function checkDocument(doc: Record<string, unknown>, reporter: Reporter): void {
   checkValues(doc, reporter);
   checkPaths(doc, reporter);
   checkChromium(doc, reporter);
   checkScheme(doc, reporter);
+  checkLogo(doc, reporter);
+  checkUserAgent(doc, reporter);
   checkPages(doc, reporter);
+  checkSearch(doc, reporter);
 }

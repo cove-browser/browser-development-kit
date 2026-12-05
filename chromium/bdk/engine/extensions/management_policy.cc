@@ -21,6 +21,8 @@
 #include "chrome/browser/extensions/error_console/error_console.h"
 #include "chrome/browser/extensions/extension_util.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/common/pref_names.h"
+#include "components/prefs/pref_service.h"
 #include "extensions/browser/extension_error.h"
 #include "extensions/browser/extension_prefs.h"
 #include "extensions/browser/extension_registrar.h"
@@ -165,13 +167,20 @@ class Hooks : public ExtensionPolicyHooks,
     // Developer mode lets Chromium accept an unpacked extension and records
     // the extensions' errors (ErrorConsole); BDK refuses unpacked packages
     // itself where the configuration says so (the provider and the install
-    // flow). It follows [extensions] developer_mode: off with "off", on
-    // otherwise ("user" is "on" until the setting extensions.developerMode
-    // exists). A bundled extension loads either way.
+    // flow). It follows [extensions] developer_mode: off with "off", on with
+    // "on", and with "user" the person's setting extensions.developerMode,
+    // which starts on. A bundled extension loads either way.
     std::shared_ptr<bdkcore::Runtime> runtime = CurrentRuntime();
+    const bdkcore::ExtensionConfig::DeveloperMode mode =
+        runtime ? runtime->extensions.developer_mode
+                : bdkcore::ExtensionConfig::DeveloperMode::kOn;
+    const PrefService* prefs = profile->GetPrefs();
+    const bool chosen = prefs->HasPrefPath(prefs::kExtensionsUIDeveloperMode);
     extensions::util::SetDeveloperModeForProfile(
-        profile, !runtime || runtime->extensions.developer_mode !=
-                                 bdkcore::ExtensionConfig::DeveloperMode::kOff);
+        profile, mode == bdkcore::ExtensionConfig::DeveloperMode::kOn ||
+                     (mode == bdkcore::ExtensionConfig::DeveloperMode::kUser &&
+                      (!chosen ||
+                       prefs->GetBoolean(prefs::kExtensionsUIDeveloperMode))));
     registry_observation_.Observe(extensions::ExtensionRegistry::Get(profile));
     // What loaded before BDK was watching.
     std::vector<scoped_refptr<const Extension>> loaded;

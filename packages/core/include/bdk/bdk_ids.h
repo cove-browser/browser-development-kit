@@ -96,6 +96,14 @@ extern "C" {
 #define BDK_CONTENTS_EVENT_TRANSLATION 11u
 #define BDK_CONTENTS_EVENT_WEB_APP 12u
 #define BDK_CONTENTS_EVENT_CAPTURE_CHANGED 13u
+#define BDK_CONTENTS_EVENT_URL_CHANGED 14u
+#define BDK_CONTENTS_EVENT_FAVICON_CHANGED 15u
+#define BDK_CONTENTS_EVENT_AUDIO_CHANGED 16u
+#define BDK_CONTENTS_EVENT_FULLSCREEN_CHANGED 17u
+#define BDK_CONTENTS_EVENT_PICTURE_IN_PICTURE_CHANGED 18u
+#define BDK_CONTENTS_EVENT_HOVERED_LINK_CHANGED 19u
+#define BDK_CONTENTS_EVENT_MEDIA_SESSION_CHANGED 20u
+#define BDK_CONTENTS_EVENT_COLORS_CHANGED 21u
 
 /* bdk_contents_event_t.flags */
 #define BDK_EVENT_FLAG_MAIN_FRAME 0x1u
@@ -106,6 +114,20 @@ extern "C" {
 /* bdk_contents_state_t.audio flags */
 #define BDK_AUDIO_AUDIBLE 0x1u
 #define BDK_AUDIO_MUTED 0x2u
+
+/* What a page's media session offers now (its JSON actions, by name) and what
+ * bdk_contents_media_perform asks of it, one at a time. SEEK_TO is bdk_contents_media_seek's. */
+#define BDK_MEDIA_ACTION_PLAY 0x1u
+#define BDK_MEDIA_ACTION_PAUSE 0x2u
+#define BDK_MEDIA_ACTION_STOP 0x4u
+#define BDK_MEDIA_ACTION_PREVIOUS_TRACK 0x8u
+#define BDK_MEDIA_ACTION_NEXT_TRACK 0x10u
+#define BDK_MEDIA_ACTION_SEEK_BACKWARD 0x20u
+#define BDK_MEDIA_ACTION_SEEK_FORWARD 0x40u
+#define BDK_MEDIA_ACTION_SEEK_TO 0x80u
+#define BDK_MEDIA_ACTION_SKIP_AD 0x100u
+#define BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE 0x200u
+#define BDK_MEDIA_ACTION_EXIT_PICTURE_IN_PICTURE 0x400u
 
 /* bdk_contents_state_t.capture flags: what the page captures (DISPLAY: a screen, a window or a
  * page), and whether another page captures it (CAPTURED). BDK_CONTENTS_EVENT_CAPTURE_CHANGED
@@ -394,6 +416,7 @@ extern "C" {
 #define BDK_COMMAND_WEB_APPS_INSTALL 163u
 #define BDK_COMMAND_WEB_APPS_UNINSTALL 164u
 #define BDK_COMMAND_WEB_APPS_LAUNCH 165u
+#define BDK_COMMAND_FAVICONS_GET 166u
 
 /* Event identifiers (bdk_subscribe). Assigned once from interface/ids.json, never reused. */
 #define BDK_EVENT_AUTOFILL_CHANGED 1u
@@ -448,6 +471,7 @@ extern "C" {
 #define BDK_EVENT_WEB_APPS_UPDATED 50u
 #define BDK_EVENT_WEB_APPS_UNINSTALLED 51u
 #define BDK_EVENT_WEB_APPS_BADGE_CHANGED 52u
+#define BDK_EVENT_EXTENSIONS_SITE_ACCESS_CHANGED 53u
 
 #ifdef __cplusplus
 }

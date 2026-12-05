@@ -13,6 +13,7 @@
 #include "base/functional/bind.h"
 #include "base/memory/weak_ptr.h"
 #include "base/scoped_observation.h"
+#include "base/task/sequenced_task_runner.h"
 #include "bdk/engine/extensions/extension_info.h"
 #include "bdk/engine/extensions/management_policy.h"
 #include "bdk/engine/services/service_call.h"
@@ -23,6 +24,7 @@
 #include "extensions/browser/extension_prefs_observer.h"
 #include "extensions/browser/extension_registry.h"
 #include "extensions/browser/extension_registry_observer.h"
+#include "extensions/browser/permissions_manager.h"
 #include "extensions/browser/ui_util.h"
 #include "extensions/browser/uninstall_reason.h"
 #include "extensions/common/extension.h"
@@ -37,7 +39,8 @@ using extensions::ExtensionRegistry;
 class ExtensionEvents : public ServiceEvents,
                         public extensions::ExtensionRegistryObserver,
                         public extensions::ExtensionPrefsObserver,
-                        public extensions::ErrorConsole::Observer {
+                        public extensions::ErrorConsole::Observer,
+                        public extensions::PermissionsManager::Observer {
  public:
   ExtensionEvents(Profile* profile, std::weak_ptr<bdkcore::Profile> bdk_profile)
       : profile_(profile),
@@ -49,12 +52,16 @@ class ExtensionEvents : public ServiceEvents,
             extensions::ErrorConsole::Get(profile)) {
       console_observation_.Observe(console);
     }
+    permissions_observation_.Observe(
+        extensions::PermissionsManager::Get(profile));
   }
 
   // extensions::ExtensionRegistryObserver:
   void OnExtensionLoaded(content::BrowserContext*,
                          const Extension* extension) override {
     if (Visible(*extension)) {
+      // What a later change of site access is compared with.
+      site_access_[extension->id()] = SiteAccessJson(profile_, *extension);
       EmitEvent(bdk_profile_, "extensions.loaded", IdPayload(extension->id()));
     }
   }
@@ -171,12 +178,49 @@ class ExtensionEvents : public ServiceEvents,
 
   void OnErrorConsoleDestroyed() override { console_observation_.Reset(); }
 
+  // extensions::PermissionsManager::Observer: a change of site access
+  // (extensions.setSiteAccess, or Chrome's own controls) is several updates
+  // in a row, withholding then granting, so it is reported once, a task
+  // later, and only when the access differs from what was reported.
+  void OnExtensionPermissionsUpdated(
+      const Extension& extension,
+      const extensions::PermissionSet& permissions,
+      extensions::PermissionsManager::UpdateReason reason) override {
+    if (!Visible(extension) ||
+        !pending_site_access_.insert(extension.id()).second) {
+      return;
+    }
+    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&ExtensionEvents::NoteSiteAccess,
+                                  weak_factory_.GetWeakPtr(), extension.id()));
+  }
+
+  void OnPermissionsManagerShutdown() override {
+    permissions_observation_.Reset();
+  }
+
  private:
   // Extensions a person sees (the ones chrome://extensions lists), not the
   // component extensions that are Chromium's own parts.
   static bool Visible(const Extension& extension) {
     return extension.is_extension() &&
            extensions::ui_util::ShouldDisplayInExtensionSettings(extension);
+  }
+
+  void NoteSiteAccess(const std::string& id) {
+    pending_site_access_.erase(id);
+    const Extension* extension =
+        ExtensionRegistry::Get(profile_)->GetExtensionById(
+            id, ExtensionRegistry::EVERYTHING);
+    if (!extension) {
+      return;
+    }
+    std::string payload = SiteAccessJson(profile_, *extension);
+    if (site_access_[id] == payload) {
+      return;
+    }
+    site_access_[id] = payload;
+    EmitEvent(bdk_profile_, "extensions.siteAccessChanged", payload);
   }
 
   static std::string IdPayload(const std::string& id) {
@@ -197,6 +241,13 @@ class ExtensionEvents : public ServiceEvents,
   base::ScopedObservation<extensions::ErrorConsole,
                           extensions::ErrorConsole::Observer>
       console_observation_{this};
+  base::ScopedObservation<extensions::PermissionsManager,
+                          extensions::PermissionsManager::Observer>
+      permissions_observation_{this};
+  // The site access last reported (or found at load), and the extensions
+  // whose report is posted.
+  std::map<std::string, std::string> site_access_;
+  std::set<std::string> pending_site_access_;
   base::WeakPtrFactory<ExtensionEvents> weak_factory_{this};
 };
 

@@ -6,6 +6,7 @@
 #define BDK_ENGINE_ENGINE_CONTENTS_H_
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,6 +19,7 @@
 #include "bdk/engine/services/events.h"
 #include "content/public/browser/web_contents_delegate.h"
 #include "content/public/browser/web_contents_observer.h"
+#include "third_party/skia/include/core/SkColor.h"
 
 class Profile;
 
@@ -29,6 +31,7 @@ class HostContext;
 class HostView;
 class PageDialogs;
 class PageFind;
+class PageMediaSession;
 
 // What the engine keeps for a profile the application opened.
 struct EngineProfile : bdkcore::BackendData {
@@ -42,6 +45,11 @@ struct EngineProfile : bdkcore::BackendData {
 };
 
 Profile* ProfileOf(const bdkcore::Contents& contents);
+
+// A page color as bdk_contents_state_t has it: 0xAARRGGBB, 0 for none.
+inline uint32_t PageColor(std::optional<SkColor> color) {
+  return color.value_or(SK_ColorTRANSPARENT);
+}
 
 // One page: its WebContents, its host view, and the translation of
 // Chromium's observer and delegate calls into BDK events and UI requests.
@@ -99,8 +107,16 @@ class EngineContents : public bdkcore::BackendData,
   // An app's page committed `url`: reports leaving or re-entering the app's
   // scope (BDK_CONTENTS_EVENT_WEB_APP).
   void NoteAppScope(const GURL& url);
+  // The page is in HTML fullscreen (bdk_contents_state_t.fullscreen).
+  bool fullscreen() const { return fullscreen_; }
+  // The page's favicon (the last committed entry's, once Chromium's favicon
+  // driver loaded it): its URL, invalid for none, and its image as PNG.
+  GURL FaviconUrl();
+  std::string FaviconPng();
   // The page's JavaScript dialogs and file pickers.
   PageDialogs& dialogs() { return *dialogs_; }
+  // The page's media session (media_session.h).
+  PageMediaSession& media_session() { return *media_session_; }
 
   // Every page of the engine, in creation order.
   static const std::vector<EngineContents*>& All();
@@ -233,6 +249,18 @@ class EngineContents : public bdkcore::BackendData,
   void ExitFullscreenModeForTab(content::WebContents* source) override;
   bool IsFullscreenForTabOrPending(
       const content::WebContents* web_contents) override;
+  // The URL and display URL (INVALIDATE_TYPE_URL) and the favicon
+  // (INVALIDATE_TYPE_TAB, which the favicon driver sends) changed.
+  void NavigationStateChanged(content::WebContents* source,
+                              content::InvalidateTypes changed_flags) override;
+  // The link under the pointer: HOVERED_LINK_CHANGED.
+  void UpdateTargetURL(content::WebContents* source, const GURL& url) override;
+  // A video of the page enters or leaves picture-in-picture (the page's
+  // requestPictureInPicture, or page.media.enterPictureInPicture through the
+  // media session): Chrome's window manager, as Chrome's delegate does.
+  content::PictureInPictureResult EnterPictureInPicture(
+      content::WebContents* web_contents) override;
+  void ExitPictureInPicture() override;
   // Pointer and keyboard lock (ui-requests.md 5.12, T-UIR-15), with
   // Chrome's rules: a pointer lock needs a gesture unless the page unlocked
   // it itself, and is refused just after the person pressed Escape; a
@@ -282,6 +310,16 @@ class EngineContents : public bdkcore::BackendData,
   void OnWebContentsLostFocus(
       content::RenderWidgetHost* render_widget_host) override;
   void OnVisibilityChanged(content::Visibility visibility) override;
+  void OnAudioStateChanged(bool audible) override;
+  void DidUpdateAudioMutingState(bool muted) override;
+  void MediaPictureInPictureChanged(bool is_picture_in_picture) override;
+  void DidChangeThemeColor() override;
+  void OnBackgroundColorChanged() override;
+  void MediaStartedPlaying(const MediaPlayerInfo& info,
+                           const content::MediaPlayerId& id) override;
+  void MediaStoppedPlaying(const MediaPlayerInfo& info,
+                           const content::MediaPlayerId& id,
+                           MediaStoppedReason reason) override;
 
  private:
   std::shared_ptr<bdkcore::Contents> core() const { return Core(); }
@@ -323,6 +361,14 @@ class EngineContents : public bdkcore::BackendData,
   void PerformMenuItem(const content::ContextMenuParams& params,
                        const std::string& id);
   void SetFullscreen(bool fullscreen);
+  // Report URL_CHANGED, FAVICON_CHANGED and AUDIO_CHANGED when what the page's
+  // state says differs from what was reported last.
+  void NoteUrl();
+  void NoteFavicon();
+  void NoteAudio();
+  // Reports COLORS_CHANGED when the theme or background color differs from
+  // what was last reported.
+  void NoteColors();
 
   std::weak_ptr<bdkcore::Contents> core_;
   const bdk_contents_t handle_;
@@ -331,11 +377,21 @@ class EngineContents : public bdkcore::BackendData,
   // ui_find.h).
   std::unique_ptr<PageDialogs> dialogs_;
   uint32_t capture_flags_ = 0;
+  // What the page-state events reported last (T-ABI-03).
+  std::string reported_url_ = "about:blank";
+  std::string reported_display_url_ = "about:blank";
+  std::string reported_favicon_url_;
+  std::string hovered_link_;
+  uint32_t reported_audio_ = 0;
+  // 0xAARRGGBB, 0 for none, as bdk_contents_state_t has them.
+  uint32_t reported_theme_color_ = 0;
+  uint32_t reported_background_color_ = 0;
   // An app's page: the app, and whether its last committed page was in the
   // app's scope.
   std::string web_app_id_;
   bool in_app_scope_ = true;
   std::unique_ptr<PageFind> find_;
+  std::unique_ptr<PageMediaSession> media_session_;
   // Owned by its tab model, in a host context.
   raw_ptr<content::WebContents> web_contents_ = nullptr;
   // For a DevTools front-end page: the bindings to the page it inspects.

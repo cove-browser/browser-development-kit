@@ -132,6 +132,41 @@ bool string_ok(bdk_string_t s) {
     return s.data != nullptr || s.length == 0;
 }
 
+std::string base64(const std::string& in) {
+    static const char* const kAlphabet =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    auto byte = [&](size_t i) { return uint32_t{static_cast<uint8_t>(in[i])}; };
+    auto letter = [](uint32_t n, unsigned shift) { return kAlphabet[(n >> shift) & 63U]; };
+    std::string out;
+    out.reserve((in.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 2 < in.size(); i += 3) {
+        const uint32_t n = (byte(i) << 16U) | (byte(i + 1) << 8U) | byte(i + 2);
+        out += letter(n, 18);
+        out += letter(n, 12);
+        out += letter(n, 6);
+        out += letter(n, 0);
+    }
+    if (i < in.size()) {
+        uint32_t n = byte(i) << 16U;
+        if (i + 1 < in.size())
+            n |= byte(i + 1) << 8U;
+        out += letter(n, 18);
+        out += letter(n, 12);
+        out += i + 1 < in.size() ? letter(n, 6) : '=';
+        out += '=';
+    }
+    return out;
+}
+
+std::string color_json(uint32_t argb) {
+    if (argb == 0)
+        return "null";
+    char hex[12];
+    snprintf(hex, sizeof hex, "\"#%06x%02x\"", argb & 0xFFFFFFU, argb >> 24U);
+    return hex;
+}
+
 std::string json_escape(const std::string& in) {
     std::string out;
     for (unsigned char c : in) {
@@ -614,6 +649,8 @@ BDK_EXPORT bdk_status_t bdk_runtime_start(const bdk_start_config_t* config, bdk_
     if (bdk_status_t s = automation_configure(*rt, resolved, out_error))
         return s;
     if (bdk_status_t s = web_apps_configure(*rt, resolved, out_error))
+        return s;
+    if (bdk_status_t s = search_configure(*rt, resolved, out_error))
         return s;
     if (bdk_status_t s = providers_configure(*rt, resolved, c, out_error))
         return s;

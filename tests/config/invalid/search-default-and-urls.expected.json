@@ -1,0 +1,25 @@
+{
+  "diagnostics": [
+    {
+      "code": "search.default_missing",
+      "severity": "error",
+      "message": "[search] default \"google\" names no engine. Define it under [search.engines.google].",
+      "file": "bdk.toml",
+      "line": 5
+    },
+    {
+      "code": "search.url_invalid",
+      "severity": "error",
+      "message": "search_url of the search engine \"ddg\" has no {searchTerms}, where the query goes.",
+      "file": "bdk.toml",
+      "line": 9
+    },
+    {
+      "code": "search.url_invalid",
+      "severity": "error",
+      "message": "search_url of the search engine \"archive\" is not an http or https URL.",
+      "file": "bdk.toml",
+      "line": 14
+    }
+  ]
+}

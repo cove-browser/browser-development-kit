@@ -102,7 +102,7 @@ Exit criteria: the multi-page sample survives a renderer crash and an applicatio
 
 | Task | Status | Where it is recorded |
 |---|---|---|
-| T-ABI-03 | Done. Contents events gained `RENDERER_GONE` and `VISIBILITY_CHANGED`. | `packages/core/docs/conventions.md`; [sdk/c-abi.md](sdk/c-abi.md) section 7 |
+| T-ABI-03 | Done. Contents events gained `RENDERER_GONE` and `VISIBILITY_CHANGED`; on 2026-11-29 the page state of swift-api.md 6.2 that the ABI lacked (`display_url`, `favicon_url`, `fullscreen`, `picture_in_picture`), its events, the hovered link and `favicons.get`. | `packages/core/docs/conventions.md`; [sdk/c-abi.md](sdk/c-abi.md) section 7 |
 | T-ABI-04 | Done: the engine (`chromium/bdk`) is the Chromium backend of the runtime core the stub also uses. The conformance suite passes against it (121 tests) together with 15 engine scenarios: 136 of 136 (`nx run core:test-engine`). | `chromium/bdk/README.md`; `packages/core/docs/conventions.md` |
 | T-MAC-01, T-MAC-02 (M0, done in M2's form) | Done: `//chrome` starts inside an application-owned `NSApplication` (`BDKApplicationBase` subclasses `BrowserCrApplication`), no Chrome window, menu or delegate, clean termination. Patches 2 to 4 of the series. | `chromium/bdk/README.md`; [feasibility.md](feasibility.md) section 2 |
 | T-ADP-05 | Done: `window.open` (kind `popup`), new-page dispositions and "open link in new page" (`newPage`), and undocked DevTools from the context menu's Inspect (`devTools`) each raise one new-window request carrying the new page. A rejected or unhandled one is destroyed: the default presenter is T-UIR-03 (M3). Picture-in-picture is not routed. | engine scenarios in `packages/core/tests/tests_engine.c` |

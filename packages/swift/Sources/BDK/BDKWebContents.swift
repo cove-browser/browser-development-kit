@@ -196,6 +196,20 @@ public final class BDKWebContents: Identifiable {
         public var isFocused = false
         /// 1.0 is 100 percent.
         public var zoom = 1.0
+        /// What an address field may show, by Chromium's rules against spoofing: the pending URL of
+        /// a navigation the application started, while it is in progress, otherwise `url`.
+        public var displayURL: URL?
+        /// The URL of the page's favicon, nil when it has none (`favicon` has the image).
+        public var faviconURL: URL?
+        /// The page is in HTML fullscreen.
+        public var isFullscreen = false
+        /// A video of the page is in a picture-in-picture window.
+        public var isInPictureInPicture = false
+        /// The color the page's `<meta name="theme-color">` declares for the color scheme it
+        /// renders in, nil when it declares none.
+        public var themeColor: BDKColor?
+        /// The color the page's document paints behind its content, nil when it has none.
+        public var backgroundColor: BDKColor?
     }
 
     /// Reads the page's state from the engine.
@@ -216,17 +230,14 @@ public final class BDKWebContents: Identifiable {
         state.visibility = abi.visibility == BDK_VISIBILITY_VISIBLE ? .visible : .hidden
         state.isFocused = abi.focused != 0
         state.zoom = abi.zoom
+        state.displayURL = URL(string: swiftString(abi.display_url))
+        state.faviconURL = URL(string: swiftString(abi.favicon_url))
+        state.isFullscreen = abi.fullscreen != 0
+        state.isInPictureInPicture = abi.picture_in_picture != 0
+        state.themeColor = BDKColor(argb: abi.theme_color)
+        state.backgroundColor = BDKColor(argb: abi.background_color)
         lastState = state
         return state
-    }
-
-    private static func security(_ value: UInt32) -> Security {
-        switch value {
-        case BDK_SECURITY_NONE: .insecure
-        case BDK_SECURITY_SECURE: .secure
-        case BDK_SECURITY_BROKEN: .broken
-        default: .unknown
-        }
     }
 
     // The properties below read the engine and, once the page is gone, return the last values read.
@@ -332,5 +343,16 @@ public final class BDKWebContents: Identifiable {
         let created = BDKWebView(contents: self)
         hostView = created
         return created
+    }
+}
+
+extension BDKWebContents {
+    fileprivate static func security(_ value: UInt32) -> Security {
+        switch value {
+        case BDK_SECURITY_NONE: .insecure
+        case BDK_SECURITY_SECURE: .secure
+        case BDK_SECURITY_BROKEN: .broken
+        default: .unknown
+        }
     }
 }

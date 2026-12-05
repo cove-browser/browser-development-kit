@@ -1,0 +1,7 @@
+# With no brand_version, the brand is sent with the bundle's CFBundleShortVersionString.
+[browser]
+name = "Cove"
+internal_scheme = "cove"
+
+[browser.user_agent]
+brand = "Cove"

@@ -43,7 +43,7 @@ public final class PagePlacement {
         switch disposition {
         case .background: .background
         case .newWindow: .newWindow
-        case .foreground, .popup, .privateWindow: .foreground
+        case .foreground, .popup, .privateWindow, .splitView: .foreground
         }
     }
 }

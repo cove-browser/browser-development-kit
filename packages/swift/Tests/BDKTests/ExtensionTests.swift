@@ -169,6 +169,11 @@ extension BDKStubTests {
                 #expect(try await changes.next()?.id == info.id)
                 try await fixture.extensions.setSiteAccess(
                     info.id, access: .onSpecificSites, patterns: ["https://a.test/*"])
+                let access = try await events.next {
+                    if case .siteAccessChanged = $0 { true } else { false }
+                }
+                guard case .siteAccessChanged(let change) = access else { return }
+                #expect(change.id == info.id && change.patterns == ["https://a.test/*"])
                 try await fixture.extensions.setAllowedInPrivate(info.id, allowed: true)
                 try await fixture.extensions.setAllowedFileAccess(info.id, allowed: true)
                 let after = try await fixture.extensions.get(info.id)

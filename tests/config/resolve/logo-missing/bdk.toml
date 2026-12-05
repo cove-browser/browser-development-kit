@@ -1,0 +1,4 @@
+[browser]
+name = "Cove"
+internal_scheme = "cove"
+logo = "Resources/logo.svg"

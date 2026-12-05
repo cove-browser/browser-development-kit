@@ -120,6 +120,7 @@ struct BackendData {
 
 struct Profile {
     std::string id, name;
+    std::string parent; /* a private child (bdk_profile_open_private_child): its parent's id */
     bool ephemeral = false;
     bool open = false;
     bdk_handle_t handle = 0;
@@ -141,13 +142,42 @@ struct ContentsState {
     uint32_t visibility = BDK_VISIBILITY_VISIBLE;
     bool focused = false;
     double zoom = 1.0;
+    std::string display_url = "about:blank"; /* the address field's URL; branded like url */
+    std::string favicon_url;                 /* empty: none */
+    bool fullscreen = false;
+    bool picture_in_picture = false;
+    uint32_t theme_color = 0; /* 0xAARRGGBB; 0: none */
+    uint32_t background_color = 0;
 };
+
+/* A page's media session, filled by the backend (bdk_contents_media_session). */
+struct MediaArtwork {
+    std::string url, type; /* type empty: not given */
+    std::vector<std::pair<int, int>> sizes;
+};
+struct MediaSessionState {
+    std::string title, artist, album; /* empty: unknown */
+    std::vector<MediaArtwork> artwork;
+    bool playing = false;
+    bool has_position = false;
+    double duration = 0; /* seconds; negative for live media (no duration) */
+    double elapsed = 0;  /* seconds, measured at updated_at_ms */
+    double rate = 1;
+    int64_t updated_at_ms = 0; /* milliseconds since 1970 */
+    bool has_video = false;
+    uint32_t actions = 0; /* BDK_MEDIA_ACTION_* */
+};
+/* The session's JSON, as bdk_contents_media_session and MEDIA_SESSION_CHANGED give it. */
+std::string media_session_json(const MediaSessionState&);
+/* The JSON name of one BDK_MEDIA_ACTION_*; null for anything else, several included. */
+const char* media_action_name(uint32_t action);
 
 struct Contents {
     bdk_handle_t handle = 0;
     std::weak_ptr<Runtime> rt;
     std::shared_ptr<Profile> profile;
-    std::string url_buf, title_buf; /* what the last bdk_contents_state lent out */
+    /* what the last bdk_contents_state lent out */
+    std::string url_buf, title_buf, display_url_buf, favicon_url_buf;
     bool closed = false, dead = false;
     std::vector<std::shared_ptr<Sub>> subs;
     bdk_key_reserve_cb key_reserve = nullptr;
@@ -268,6 +298,18 @@ struct WebAppConfig {
     std::string push_provider = "none";
 };
 
+/* [search] of the resolved configuration (configuration.md 3.9), read at start by search_configure:
+   the first-run engines of a persistent profile. Absent: no engine is added. */
+struct SearchConfig {
+    struct Engine {
+        std::string id, name, keyword, search_url, suggest_url, favicon_url;
+    };
+    bool present = false;
+    std::string default_id;
+    bool suggestions = false;
+    std::vector<Engine> engines; /* in the resolved file's order */
+};
+
 /* An application setting (`app.`), declared with bdk_app_setting_register. */
 struct AppSetting {
     std::string key;
@@ -309,6 +351,7 @@ struct Runtime {
     std::vector<std::shared_ptr<Window>> windows; /* registered, in order */
     ExtensionConfig extensions;
     WebAppConfig web_apps;
+    SearchConfig search;
     std::string browser_name; /* [browser] name, for text BDK shows */
     std::string bundle_path;  /* the start configuration's bundle_path, for bundled extensions */
     bdk_log_cb log_cb = nullptr;
@@ -351,8 +394,10 @@ class Backend {
     /* Profiles. The core keeps the list and the names; the backend keeps what is on disk. */
     virtual void ProfilesChanged(Runtime& rt) = 0;
     virtual void OpenProfile(Runtime& rt, const std::shared_ptr<Profile>& profile, Done done) = 0;
+    /* `parent` is the open persistent profile a private child belongs to, or null for a
+       private profile with none. */
     virtual bdk_status_t OpenPrivateProfile(Runtime& rt, const std::shared_ptr<Profile>& profile,
-                                            bdk_error_t* out_error) = 0;
+                                            const Profile* parent, bdk_error_t* out_error) = 0;
     /* After the profile's contents are destroyed. */
     virtual void CloseProfile(Runtime& rt, Profile& profile) = 0;
     virtual void DeleteProfile(Runtime& rt, const Profile& profile, Done done) = 0;
@@ -375,6 +420,10 @@ class Backend {
     /* current is -1 when there is no entry. */
     virtual void Entries(const Contents& contents, int* current, std::vector<Entry>* entries) = 0;
     virtual void State(const Contents& contents, ContentsState* state) = 0;
+    /* The favicon State names, as PNG bytes; empty for none. */
+    virtual std::string Favicon(const Contents& contents) = 0;
+    /* The committed document's certificate, as bdk_contents_certificate's JSON object. */
+    virtual std::string Certificate(const Contents& contents) = 0;
     virtual std::string SessionState(const Contents& contents) = 0;
     virtual bdk_status_t Restore(const std::shared_ptr<Contents>& contents, bdk_bytes_t state,
                                  bdk_error_t* out_error) = 0;
@@ -407,6 +456,16 @@ class Backend {
                                         bdk_error_t* out_error) = 0;
     virtual bdk_status_t ExitPictureInPicture(const std::shared_ptr<Contents>& contents,
                                               bdk_error_t* out_error) = 0;
+    /* The page's media session: false while it has none. MediaArtwork is its artwork as PNG,
+       empty for none. MediaPerform gets one BDK_MEDIA_ACTION_* other than SEEK_TO, and MediaSeek
+       a position in seconds, each already checked against the session's actions. A backend
+       reports changes with emit_media_session_changed. */
+    virtual bool MediaSession(const Contents& contents, MediaSessionState* state) = 0;
+    virtual std::string MediaArtwork(const Contents& contents) = 0;
+    virtual bdk_status_t MediaPerform(const std::shared_ptr<Contents>& contents, uint32_t action,
+                                      bdk_error_t* out_error) = 0;
+    virtual bdk_status_t MediaSeek(const std::shared_ptr<Contents>& contents, double seconds,
+                                   bdk_error_t* out_error) = 0;
 
     /* Views and windows. */
     virtual bdk_status_t NativeView(Contents& contents, bdk_native_handle_t* out,
@@ -497,6 +556,10 @@ bdk_string_t view(const std::string&);
 bool string_ok(bdk_string_t);
 bool valid_json(const std::string&, bool* is_object = nullptr);
 std::string json_escape(const std::string&);
+/* A color of bdk_contents_state_t (0xAARRGGBB) as JSON: "#rrggbbaa", or null for 0. */
+std::string color_json(uint32_t argb);
+/* Standard base64, with padding (a `bytes` value in JSON). */
+std::string base64(const std::string&);
 /* What bdk_contents_load accepts as a URL: it has a scheme separator and no whitespace. */
 bool plausible_url(const std::string&);
 
@@ -540,6 +603,8 @@ void withdraw_ui_request(Request&);
 /* Delivers a contents event later, in order, unless the page is gone by then. */
 void emit_contents_event(const std::shared_ptr<Contents>&, uint32_t kind, const std::string& url,
                          const std::string& detail, int32_t net_error, uint32_t flags);
+/* MEDIA_SESSION_CHANGED with the session Backend::MediaSession reports now, later. */
+void emit_media_session_changed(const std::shared_ptr<Contents>&);
 /* Delivers it now. Only from a task the backend already posted. */
 void emit_contents_event_now(const std::shared_ptr<Contents>&, uint32_t kind,
                              const std::string& url, const std::string& detail, int32_t net_error,
@@ -606,6 +671,19 @@ bdk_status_t extension_configure(Runtime&, const std::string& resolved_config,
    provider for the Google key rule. */
 bdk_status_t web_apps_configure(Runtime&, const std::string& resolved_config,
                                 bdk_error_t* out_error);
+/* [search] (search_config.cc). Reads the resolved table into rt.search; config.resolvedInvalid for
+   a malformed one. Called by bdk_runtime_start. */
+bdk_status_t search_configure(Runtime&, const std::string& resolved_config, bdk_error_t* out_error);
+/* The first open of a persistent profile with [search]: adds its engines, makes the default the
+   default and sets search.suggestions, through the profile's own search and settings commands,
+   then runs done. Once per profile, ever (the marker is kept with the profile's application
+   settings); any other open runs done at once. A command that fails is logged and skipped. */
+void search_seed(const std::shared_ptr<Runtime>&, const std::shared_ptr<Profile>&,
+                 std::function<void()> done);
+/* A marker the core keeps with a profile's application settings, under a key no caller can read
+   (it does not start with "app."); a private profile keeps none (app_settings.cc). */
+bool profile_marker(Runtime&, const Profile&, const std::string& key);
+void set_profile_marker(Runtime&, const Profile&, const std::string& key);
 /* The keyboard handler of the page: the reserve answer, and the unhandled report. */
 bool reserve_key(Contents&, bdk_native_handle_t key_event);
 void report_unhandled_key(Contents&, bdk_native_handle_t key_event);

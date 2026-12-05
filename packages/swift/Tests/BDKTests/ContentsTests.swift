@@ -115,9 +115,13 @@ extension BDKStubTests {
                 let one = await first.drain(until: isFinished)
                 let two = await second.drain(until: isFinished)
                 #expect(one == two)
-                #expect(one.count == 4)
-                guard case .navigationStarted = one[0], case .navigationCommitted = one[1],
-                    case .titleChanged("Example") = one[2], case .navigationFinished = one[3]
+                #expect(one.count == 6)
+                let blank = URL(string: "about:blank")
+                guard case .navigationStarted = one[0],
+                    one[1] == .urlChanged(url: blank, displayURL: example),
+                    case .navigationCommitted = one[2],
+                    one[3] == .urlChanged(url: example, displayURL: example),
+                    case .titleChanged("Example") = one[4], case .navigationFinished = one[5]
                 else {
                     Issue.record("unexpected order \(one)")
                     return

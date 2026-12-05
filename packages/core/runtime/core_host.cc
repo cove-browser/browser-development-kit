@@ -1,6 +1,7 @@
 /* Runtime core: profiles, WebContents, views, windows and UI requests. The checks and the
    bookkeeping are here; what a page does is the backend's. */
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -18,6 +19,11 @@ std::shared_ptr<Contents> contents_of(bdk_contents_t h) {
 }
 
 void close_profile(const std::shared_ptr<Runtime>& rt, const std::shared_ptr<Profile>& p) {
+    /* A private child lives inside its parent: it goes first. */
+    for (auto& child : std::vector<std::shared_ptr<Profile>>(rt->profiles)) {
+        if (child->open && !child->parent.empty() && child->parent == p->id)
+            close_profile(rt, child);
+    }
     for (auto& c : std::vector<std::shared_ptr<Contents>>(rt->contents)) {
         if (c->profile == p)
             destroy_contents(rt, c);
@@ -109,7 +115,8 @@ namespace {
 
 std::string profile_json(const Profile& p) {
     return "{\"id\":\"" + json_escape(p.id) + "\",\"name\":\"" + json_escape(p.name) +
-           "\",\"kind\":\"" + (p.ephemeral ? "ephemeral" : "persistent") + "\",\"parent\":null}";
+           "\",\"kind\":\"" + (p.ephemeral ? "ephemeral" : "persistent") + "\",\"parent\":" +
+           (p.parent.empty() ? std::string("null") : "\"" + json_escape(p.parent) + "\"") + "}";
 }
 
 bool name_taken(const Runtime& rt, const std::string& name, const Profile* except) {
@@ -256,14 +263,15 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t h, bdk_string_t id, bdk_pro
     };
     backend().OpenProfile(*rt, p,
                           [rt, p, call](const std::string& code, const std::string& message) {
-                              call->on_cancel = nullptr;
                               if (call->cancelled) {
+                                  call->on_cancel = nullptr;
                                   p->open = false;
                                   if (code.empty())
                                       backend().CloseProfile(*rt, *p);
                                   return;
                               }
                               if (!code.empty()) {
+                                  call->on_cancel = nullptr;
                                   /* The handle goes before the failure is reported. */
                                   p->open = false;
                                   table_free(p->handle);
@@ -271,12 +279,47 @@ BDK_EXPORT bdk_call_t bdk_profile_open(bdk_runtime_t h, bdk_string_t id, bdk_pro
                                   finish_call(call, BDK_DOMAIN_PROFILE, code.c_str(), message, "");
                                   return;
                               }
-                              emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
-                                                 "{\"id\":\"" + json_escape(p->id) + "\"}");
-                              finish_call(call, nullptr, nullptr, "", profile_json(*p));
+                              /* A first open adds the [search] engines before the profile is
+                                 the application's. */
+                              search_seed(rt, p, [rt, p, call] {
+                                  call->on_cancel = nullptr;
+                                  /* Cancelled while seeding: closed, as before it opened. */
+                                  if (call->cancelled) {
+                                      p->open = false;
+                                      backend().CloseProfile(*rt, *p);
+                                      return;
+                                  }
+                                  emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
+                                                     "{\"id\":\"" + json_escape(p->id) + "\"}");
+                                  finish_call(call, nullptr, nullptr, "", profile_json(*p));
+                              });
                           });
     return call->handle;
 }
+
+namespace {
+
+/* Opens an ephemeral profile, a private child of `parent` when there is one. */
+bdk_status_t open_private(const std::shared_ptr<Runtime>& rt, const Profile* parent,
+                          bdk_profile_t* out, bdk_error_t* err) {
+    auto p = std::make_shared<Profile>();
+    p->id = "ephemeral:" + std::to_string(rt->next_id++);
+    p->name = "Private";
+    p->ephemeral = true;
+    if (parent)
+        p->parent = parent->id;
+    if (bdk_status_t s = backend().OpenPrivateProfile(*rt, p, parent, err))
+        return s;
+    p->open = true;
+    p->handle = table_make(T_PROFILE, p);
+    rt->profiles.push_back(p);
+    *out = p->handle;
+    emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
+                       "{\"id\":\"" + json_escape(p->id) + "\"}");
+    return BDK_OK;
+}
+
+} // namespace
 
 BDK_EXPORT bdk_status_t bdk_profile_open_private(bdk_runtime_t h, bdk_profile_t* out,
                                                  bdk_error_t* err) {
@@ -288,19 +331,24 @@ BDK_EXPORT bdk_status_t bdk_profile_open_private(bdk_runtime_t h, bdk_profile_t*
         return BDK_ERR_STALE_HANDLE;
     if (!out)
         return BDK_ERR_INVALID_ARGUMENT;
-    auto p = std::make_shared<Profile>();
-    p->id = "ephemeral:" + std::to_string(rt->next_id++);
-    p->name = "Private";
-    p->ephemeral = true;
-    if (bdk_status_t s = backend().OpenPrivateProfile(*rt, p, err))
+    return open_private(rt, nullptr, out, err);
+}
+
+BDK_EXPORT bdk_status_t bdk_profile_open_private_child(bdk_profile_t h, bdk_profile_t* out,
+                                                       bdk_error_t* err) {
+    clear_out(err);
+    if (bdk_status_t s = check_thread())
         return s;
-    p->open = true;
-    p->handle = table_make(T_PROFILE, p);
-    rt->profiles.push_back(p);
-    *out = p->handle;
-    emit_runtime_event(rt, BDK_RUNTIME_EVENT_PROFILE_OPENED,
-                       "{\"id\":\"" + json_escape(p->id) + "\"}");
-    return BDK_OK;
+    auto parent = get<Profile>(h, T_PROFILE);
+    auto rt = current_runtime();
+    if (!parent || !rt)
+        return BDK_ERR_STALE_HANDLE;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    if (parent->ephemeral)
+        return fail(err, BDK_DOMAIN_PROFILE, "isPrivate",
+                    "a private profile has no private children");
+    return open_private(rt, parent.get(), out, err);
 }
 
 BDK_EXPORT bdk_status_t bdk_profile_close(bdk_profile_t h, bdk_error_t* err) {
@@ -533,11 +581,19 @@ BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t h, bdk_contents_state_
     backend().State(*c, &state);
     c->url_buf = state.url;
     c->title_buf = state.title;
+    c->display_url_buf = state.display_url;
+    c->favicon_url_buf = state.favicon_url;
     bdk_contents_state_t full;
     memset(&full, 0, sizeof full);
     full.struct_size = inout->struct_size < sizeof full ? inout->struct_size : sizeof full;
     full.url = view(c->url_buf);
     full.title = view(c->title_buf);
+    full.display_url = view(c->display_url_buf);
+    full.favicon_url = view(c->favicon_url_buf);
+    full.fullscreen = state.fullscreen ? 1 : 0;
+    full.picture_in_picture = state.picture_in_picture ? 1 : 0;
+    full.theme_color = state.theme_color;
+    full.background_color = state.background_color;
     full.loading = state.loading ? 1 : 0;
     full.progress = state.progress;
     full.security = state.security;
@@ -552,6 +608,34 @@ BDK_EXPORT bdk_status_t bdk_contents_state(bdk_contents_t h, bdk_contents_state_
     memcpy(reinterpret_cast<char*>(inout) + sizeof(size_t),
            reinterpret_cast<char*>(&full) + sizeof(size_t),
            (declared < sizeof full ? declared : sizeof full) - sizeof(size_t));
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_favicon(bdk_contents_t h, bdk_buffer_t* out,
+                                             bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    *out = make_buffer(backend().Favicon(*c));
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_certificate(bdk_contents_t h, bdk_buffer_t* out,
+                                                 bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    *out = make_buffer(backend().Certificate(*c));
     return BDK_OK;
 }
 
@@ -725,12 +809,79 @@ BDK_EXPORT bdk_status_t bdk_contents_perform_command(bdk_contents_t h, uint32_t 
     return backend().PerformCommand(c, command, err);
 }
 
+BDK_EXPORT bdk_status_t bdk_contents_enter_picture_in_picture(bdk_contents_t h, bdk_error_t* err) {
+    return bdk_contents_media_perform(h, BDK_MEDIA_ACTION_ENTER_PICTURE_IN_PICTURE, err);
+}
+
 BDK_EXPORT bdk_status_t bdk_contents_exit_picture_in_picture(bdk_contents_t h, bdk_error_t* err) {
     bdk_status_t st;
     auto c = open_contents_for(h, err, &st);
     if (!c)
         return st;
     return backend().ExitPictureInPicture(c, err);
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_session(bdk_contents_t h, bdk_buffer_t* out,
+                                                   bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    MediaSessionState state;
+    *out = make_buffer(backend().MediaSession(*c, &state) ? media_session_json(state) : "null");
+    return BDK_OK;
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_artwork(bdk_contents_t h, bdk_buffer_t* out,
+                                                   bdk_error_t* err) {
+    if (out)
+        *out = 0;
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!out)
+        return BDK_ERR_INVALID_ARGUMENT;
+    *out = make_buffer(backend().MediaArtwork(*c));
+    return BDK_OK;
+}
+
+static bdk_status_t media_disabled(bdk_error_t* err, const char* action) {
+    return fail(err, BDK_DOMAIN_CONTENTS, "commandDisabled",
+                std::string("the page's media session does not offer '") + action + "' now");
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_perform(bdk_contents_t h, uint32_t action,
+                                                   bdk_error_t* err) {
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    const char* name = media_action_name(action);
+    if (!name || action == BDK_MEDIA_ACTION_SEEK_TO)
+        return BDK_ERR_INVALID_ARGUMENT;
+    MediaSessionState state;
+    if (!backend().MediaSession(*c, &state) || !(state.actions & action))
+        return media_disabled(err, name);
+    return backend().MediaPerform(c, action, err);
+}
+
+BDK_EXPORT bdk_status_t bdk_contents_media_seek(bdk_contents_t h, double seconds,
+                                                bdk_error_t* err) {
+    bdk_status_t st;
+    auto c = open_contents_for(h, err, &st);
+    if (!c)
+        return st;
+    if (!std::isfinite(seconds) || seconds < 0)
+        return BDK_ERR_INVALID_ARGUMENT;
+    MediaSessionState state;
+    if (!backend().MediaSession(*c, &state) || !(state.actions & BDK_MEDIA_ACTION_SEEK_TO))
+        return media_disabled(err, "seekTo");
+    return backend().MediaSeek(c, seconds, err);
 }
 
 BDK_EXPORT bdk_subscription_t bdk_contents_subscribe(bdk_contents_t h, bdk_contents_event_cb cb,

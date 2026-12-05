@@ -311,7 +311,7 @@ Built in M6 (2026-11-20): defined in `packages/core/interface/translation.json`,
 
 ### 5.13 `search`: address-bar services (Added, S1)
 
-Built in M4 (T-SVC-10) as `interface/search.json`, with `search.enginesChanged`: done in the stub; the engine service on `TemplateURLService` and the omnibox is written and waits for an engine build. Engine ids are Chromium's sync GUIDs. Changing the default engine's suggest or favicon URL is refused (Chromium changes only name, keyword and URL in place). Not built: the first-run engines from `[search]` (S1 is unconfirmed) and the suggest setting off by default; Chromium's prepopulated engines and its search-suggest preference apply (T-PRV-10, M6).
+Built in M4 (T-SVC-10) as `interface/search.json`, with `search.enginesChanged`: done in the stub; the engine service on `TemplateURLService` and the omnibox is written and waits for an engine build. Engine ids are Chromium's sync GUIDs. Changing the default engine's suggest or favicon URL is refused (Chromium changes only name, keyword and URL in place). The first-run engines from `[search]` are built (2026-11-29): the first time a persistent profile opens, the core adds them with `search.addEngine`, makes the configured default the default and sets `search.suggestions` to the configured value (off by default), before the open's result is delivered, and never again; with no `[search]` table nothing is added and Chromium's prepopulated engines and its search-suggest preference apply (T-PRV-10, M6).
 
 | Command | Capability | Marks | Does |
 |---|---|---|---|
@@ -337,6 +337,8 @@ Rules:
 | `topSites.exclude`, `topSites.restore` | `history.write` | Hide one from the list |
 
 Events: `topSites.changed`.
+
+`favicons.get` is built (2026-11-29, `interface/favicons.json`): arguments `{url, size?}` (pixels; absent asks for the largest stored), result `{icon: {url, data} | null}` with `data` the PNG bytes in base64 and `url` the icon's own URL. Chromium's favicon database answers it (the icons Chromium's favicon driver stored for the pages a profile showed); a private profile answers null. The stub answers what `bdk_stub_set_favicon` stored for a persistent profile and ignores `size`. `topSites` is not built.
 
 ### 5.15 `contents`: pages (Plan, M7, T-AUT-03; written in M7; passes on the stub, engine build and test pending (T-AUT-06))
 
@@ -440,7 +442,7 @@ Planned keys for the `settings.*` commands, `[settings.defaults]` and `@bdk/inte
 | `media.hardwareAcceleration` | boolean | A | Takes effect at next launch |
 | `performance.memorySaver.mode` | `off`, `moderate`, `balanced`, `maximum` | A | Added (S15). Chromium's Memory Saver: discard pages that have been hidden for a while. `off` by default, as in Chromium. Discarding under critical memory pressure happens in every mode. |
 | `performance.memorySaver.exceptions` | array of site patterns | A | Added (S15). Sites whose pages are never discarded automatically |
-| `extensions.developerMode` | boolean | P | When `[extensions] developer_mode = "user"` |
+| `extensions.developerMode` | boolean | P | When `[extensions] developer_mode = "user"`: whether unpacked extensions load. On until the person turns it off; a write under `"on"` or `"off"` is refused (`extension.developerModeFixed`). Written, engine build pending |
 | `devtools.dock` | enum | P | The user's last dock choice |
 | `app.*` | declared in Swift | P or A | Application settings ([swift-api.md](swift-api.md) 12.3). Answered by the core: the default is the declared one, and a key declared with `exposedToPages: false` is refused (`capability.denied`) to every page and session, whatever its capabilities |
 

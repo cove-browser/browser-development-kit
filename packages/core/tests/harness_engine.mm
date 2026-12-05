@@ -315,6 +315,35 @@ bdk_status_t bdk_harness_block_popup(bdk_contents_t, const char*, uint8_t*) {
     return BDK_ERR_INVALID_ARGUMENT;
 }
 
+/* The engine's page state comes from real pages (tests_engine_page_state.c): these skip. */
+bdk_status_t bdk_harness_set_page_state(bdk_contents_t, const char*) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_set_favicon(bdk_contents_t, const char*, const uint8_t*, size_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_script_certificate(bdk_runtime_t, const char*, const char*) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_allow_certificate_error(bdk_contents_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_set_media_session(bdk_contents_t, const char*) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_set_media_artwork(bdk_contents_t, const uint8_t*, size_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
+bdk_status_t bdk_harness_media_requests(bdk_contents_t, char*, size_t) {
+    return BDK_ERR_INVALID_ARGUMENT;
+}
+
 bdk_status_t bdk_harness_simulate_key(bdk_contents_t c, uint8_t* out_reserved) {
     bdk_native_handle_t ev;
     memset(&ev, 0, sizeof ev);

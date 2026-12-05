@@ -111,7 +111,7 @@ Built in M4 (T-JS-03), tested with a mock transport; the engine side is written 
 
 There is no `@bdk/internal/contents`, `debug` or `automation`. Pages cannot hold those capabilities ([services.md](services.md) section 4).
 
-Built in M4: `page`, `settings`, `profiles`, `history`, `bookmarks`, `downloads`, `permissions`, `privacy`, `passwords`, `autofill`, `search`, `system`, `commands`, `events` and `testing`. Not built, with their namespaces: `extensions` (T-EXT-02, M5), `translation` (T-PRV-03, M6), `favicons` and `top-sites` (S12, T-SVC-11, M5). As built, a generated function takes one arguments object (`settings.get({ key })`), a command whose result has one field resolves to that field, and `SettingKey` is `string` until the catalogue is a definition (T-JS-05, M5). Event filters are not applied to a page's subscriptions yet (T-JS-05).
+Built in M4: `page`, `settings`, `profiles`, `history`, `bookmarks`, `downloads`, `permissions`, `privacy`, `passwords`, `autofill`, `search`, `system`, `commands`, `events` and `testing`. Not built, with their namespaces: `extensions` (T-EXT-02, M5), `translation` (T-PRV-03, M6) and `top-sites` (S12, T-SVC-11, M5). `favicons` is generated from `interface/favicons.json` (2026-11-29): `favicons.get({ url, size })` resolves to `{ url, data } | null` (`data` base64 PNG); the `favicons.url` helper of section 6 is not built. As built, a generated function takes one arguments object (`settings.get({ key })`), a command whose result has one field resolves to that field, and `SettingKey` is `string` until the catalogue is a definition (T-JS-05, M5). Event filters are not applied to a page's subscriptions yet (T-JS-05).
 
 ### 3.1 Shape
 

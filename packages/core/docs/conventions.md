@@ -55,6 +55,9 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
    after the result callback succeeds) because the result callback carries only JSON. `bdk_profile_close` releases
    it. One open handle per profile (`profile.inUse`).
 5. Ephemeral profiles: `bdk_profile_open_private`, id `ephemeral:N`, never listed, gone after close.
+   `bdk_profile_open_private_child` opens one as a private child of an open persistent profile: its info's `parent`
+   is that profile's id (null otherwise), the backend is told the parent (`OpenPrivateProfile`), and closing the
+   parent closes its children first. An ephemeral parent is refused (`profile.isPrivate`).
 6. `bdk_contents_state_t` strings are borrowed until the next `bdk_contents_state` call on that contents. Its
    `audio` and `capture` are flag words (`BDK_AUDIO_*`); no capture flags are defined.
 7. Callback types c-abi.md names without a signature: `bdk_runtime_event_cb`, `bdk_event_cb`, `bdk_key_reserve_cb`,
@@ -181,6 +184,70 @@ c-abi.md was silent, and how the ABI hash works. Tasks T-ABI-01 (headers, versio
     as a Chromium task, and the harness's pump drains an autorelease pool between steps: run as one task,
     nothing the pages freed was released (PartitionAlloc's scheduler-loop quarantine, amendments 2.28).
 
+19. Page state (T-ABI-03's catch-up, swift-api.md 6.2 and 6.4, 2026-11-29). `bdk_contents_state_t` gained
+    `display_url`, `favicon_url`, `fullscreen` and `picture_in_picture` after `zoom`, so a caller built against
+    the older struct reads none of them (`ContentsState` in `core_internal.h`; the core lends the strings until the
+    next state call). Each state change is an event, raised by the backend only when the value differs from what it
+    reported last: `URL_CHANGED` (14) when the pair of url and display URL changes, so an application's navigation
+    reports its pending URL at its start and the url at its commit, and a reload reports nothing; `FAVICON_CHANGED`
+    (15) when the icon's URL changes, a commit included (a new document has none until it declares one);
+    `AUDIO_CHANGED` (16, the `BDK_AUDIO_*` flags) on audibility and muting; `FULLSCREEN_CHANGED` (17);
+    `PICTURE_IN_PICTURE_CHANGED` (18); `HOVERED_LINK_CHANGED` (19, the link in the event's url). The display URL is
+    Chromium's visible URL (`WebContents::GetVisibleURL`, its rules against spoofing); the stub shows the pending
+    URL of a new navigation the application started and not a page's own, a reload's or a history move's.
+    `bdk_contents_favicon` lends the icon as PNG (`Backend::Favicon`), empty for none. `favicons.get`
+    (`interface/favicons.json`) reads the profile's favicon store and never fetches: the engine's is Chromium's
+    favicon database, which the page's favicon driver writes; a private profile answers null. Stub hooks
+    `bdk_stub_set_page_state` (`audible`, `fullscreen`, `pictureInPicture`, `hoveredLink`) and
+    `bdk_stub_set_favicon` act as the page, through `bdk_harness_set_page_state` and `bdk_harness_set_favicon`
+    (`BDK_ERR_INVALID_ARGUMENT` on the engine, whose scenarios use real pages: `tests_engine_page_state.c`).
+    The page's colors (2026-12-01) follow `picture_in_picture`: `theme_color` and `background_color`, `0xAARRGGBB`
+    with 0 for none, and one `COLORS_CHANGED` (21) for the pair, whose detail writes each as `"#rrggbbaa"` or null
+    (`color_json`). The engine reads `WebContents::GetThemeColor` and `GetBackgroundColor` and reports on
+    `DidChangeThemeColor` and `OnBackgroundColorChanged`; the stub's are a test's (`themeColor`, `backgroundColor`
+    of `bdk_stub_set_page_state`).
+    `t_ev_init` leaves these kinds out of what a test records, since they accompany navigations and page
+    controls; `t_ev_init_all` records them (`tests_page_state.c`).
+
+20. Media session (2026-11-29, swift-api.md 6.7). The core owns the JSON (`runtime/media_session.cc`,
+    `media_session_json`), the action names (`BDK_MEDIA_ACTION_*`, flags so the session's `actions` is one word)
+    and every check of `bdk_contents_media_perform` and `_seek`: one known action, not `SEEK_TO` (seek's), a
+    finite non-negative position, and an action the session offers now (`Backend::MediaSession`), else
+    `contents.commandDisabled`. The backend keeps the session and acts (`MediaPerform`, `MediaSeek`) and reports
+    each change with `emit_media_session_changed`, whose detail is the session's JSON (`null` when it ends). The
+    engine observes Chromium's `content::MediaSession` of the page (`engine/media_session.cc`; inactive is no
+    session), takes the first artwork image through `GetMediaImageBitmap` (114 to 512 pixels, as Chrome's
+    controls ask) and reports a change only when the JSON or the artwork differs. Chromium takes a muted page's
+    players out of its session (they would take audio focus), so a muted page that is still playing keeps the
+    session it last had, playing and with no actions, until it is unmuted or stops. The stub's session is a test's
+    (`bdk_stub_set_media_session`, `_set_media_artwork`); play and pause change its playback, stop ends it, a
+    seek moves its position, and `bdk_stub_media_requests` lists what was asked. `tests_media_session.c` runs the
+    checks everywhere; the engine plays a tone with Media Session metadata in `tests_engine_page_state.c`.
+    Entering picture-in-picture (`bdk_contents_enter_picture_in_picture`) is the session's
+    `ENTER_PICTURE_IN_PICTURE` action through the same checks, so it is refused unless Chromium's session offers it
+    (one player with a video, or the page's own handler). On the engine the player asks the page delegate, which
+    opens Chrome's window (`PictureInPictureWindowManager::EnterVideoPictureInPicture`, as Chrome's delegate does);
+    the scenario plays `tests/fixtures/media/clip.webm` and is skipped in a silent run, since the window comes to
+    the front.
+
+21. `[search]` (configuration.md 3.9, 2026-11-29; `runtime/search_config.cc`). `search_configure` reads the resolved
+    `search` at start (a malformed one, or a default that names no engine, is `config.resolvedInvalid`). The first
+    time a persistent profile opens, `search_seed` runs the profile's own `search.addEngine` for each engine, in the
+    resolved order, `search.setDefault` for the default and `settings.set` of `search.suggestions`, as host calls,
+    before the open's result and `PROFILE_OPENED`; a step that fails is logged (warning) and skipped. The marker
+    `bdk.search.seeded` is kept with the profile's application settings (`profile_marker`, `app_settings.cc`), whose
+    store keeps every member and which no caller can read under a key without `app.`, so the stub and the engine
+    seed once each, through the same commands. A private profile is never seeded. An open cancelled while it
+    seeds closes the profile and sets no marker, so the next open seeds again. `tests_search_config.c`.
+
+22. Certificate details (2026-11-29, swift-api.md 6.2). `bdk_contents_certificate` lends
+    `Backend::Certificate`'s JSON, `{certificate, hasException}`: the committed https document's certificate (the
+    engine's `SSLStatus::certificate`: fingerprint, subject and issuer display names, validity in milliseconds,
+    serial number and DNS names) or null, and whether the profile has a certificate-error exception for the host
+    (`SSLHostStateDelegate::HasAllowException`). The stub reports a certificate scripted for the URL
+    (`bdk_stub_script_certificate`) and exceptions `bdk_stub_allow_certificate_error` made. The engine's
+    interstitial scenario checks both after proceeding (`tests_engine_prompts.c`).
+
 ### The UI request router
 
 `runtime/ui_router.cc` (T-UIR-01) is the one place that decides what happens to a request. The backend raises it with
@@ -247,7 +314,9 @@ where it was silent (2026-11-20):
    request of kind `newPage` whose payload has `initiator` `{"extensionId"}`.
 5. Commands. `interface/extensions.json` defines the `extensions.*` commands and events of extensions.md section 3,
    plus `extensions.actions` (the action states for the page named in the call's options, or the profile's defaults
-   with none) and the event `extensions.actionChanged`. Installing and uninstalling require a gesture from a page
+   with none) and the events `extensions.actionChanged` and `extensions.siteAccessChanged` (`{id, access,
+   patterns}`, once per change: the engine coalesces the withholding and granting of one change a task later,
+   from `PermissionsManager::Observer`, and the stub reports a `setSiteAccess` that changes something). Installing and uninstalling require a gesture from a page
    and always raise the prompt, from any caller. Errors are in the domain `extension`: `notFound`,
    `sourceNotAllowed` (naming the `bdk.toml` key), `incompatible` (naming the first blocking finding), `cancelled`,
    `surfaceDisabled`, `manifestInvalid`, `notUnpacked` (reload), `privateNotAllowed` (`allow_in_private = "never"`).
@@ -257,8 +326,9 @@ where it was silent (2026-11-20):
    `EngineFacts`, permissions for APIs BDK lacks, surfaces the configuration disables, `update_url` against
    `update_urls`). A blocking finding refuses the install or update unless `install_policy = "allow_all"`, which
    shows the findings in the prompt instead (`install_refused`). Since T-EXT-14 (2026-11-25) it also reads
-   `developer_mode` (`"off"` refuses unpacked directories in `source_refusal`; `"user"` behaves as `"on"` until the
-   setting `extensions.developerMode` exists), `[extensions.install] blocklist` (`blocklisted`: refused from every
+   `developer_mode` (`"off"` refuses unpacked directories in `source_refusal`; with `"user"` the engine follows the
+   profile's setting `extensions.developerMode`, which starts on, and refuses a write to it under `"on"` or `"off"`
+   with `extension.developerModeFixed`), `[extensions.install] blocklist` (`blocklisted`: refused from every
    source with `extension.blocklisted`, which `allow_all` does not override) and `[extensions.bundled]` (each
    `{path, required}`, with `path` relative to the bundle's `Contents/Resources`, `bundled_directory`). The stub loads
    bundled extensions, with no prompt, the first time a persistent profile's extensions are asked for, refuses to
@@ -411,7 +481,8 @@ Decisions taken where the specification was silent (2026-11-19):
     `setDefault`, `cookies.sites` (empty), `privacy.clear` (clears history; reports progress), `passwords.add`, `list`,
     `forOrigin`, `reveal`, `update`, `remove`, `autofill.addresses.add`, `list`, `remove`, `search.engines`, `addEngine`, `updateEngine`, `removeEngine`, `setDefault`, `classify` (a stand-in for
     Chromium's classifier), `suggestions` (stub history and bookmarks only), `deleteSuggestion`, and
-    `system.defaultBrowser.status`. Everything else answers `broker.notImplemented`. It is the reference for result
+    `system.defaultBrowser.status`, `favicons.get` (what `bdk_stub_set_favicon` stored). Everything else answers
+    `broker.notImplemented`. It is the reference for result
     shapes, not for Chromium's behaviour. `runtime.caller` is answered by the core itself.
 13. The conformance tests that need an internal caller or the stub's services check `bdk_harness_broker_hooks()` and are
     skipped by a runtime that answers 0 (`tests/harness_broker_unsupported.c`, linked by the engine harness). The
@@ -424,8 +495,8 @@ Decisions taken where the specification was silent (2026-11-19):
     have that profile in its scope (`capability.outOfScope`).
 
 Not done here: the host's and pages' event subscriptions are not checked by capability (sessions' are, see
-"Automation"), the `favicons` and `extensions` namespaces (`search` arrived with M4, `translation` with M6), and the TypeScript declarations
-generated from the definitions (T-JS-02).
+"Automation"), and the TypeScript declarations generated from the definitions (T-JS-02). (`search` arrived with M4,
+`translation` with M6, `extensions` with M5, `favicons` with the page state below.)
 
 ## Automation
 

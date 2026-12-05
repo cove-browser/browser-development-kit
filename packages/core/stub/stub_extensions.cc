@@ -744,8 +744,18 @@ bool extensions_execute(Runtime& runtime, const std::shared_ptr<BuiltinCall>& ca
             std::vector<std::string> patterns = list_of(args, "patterns");
             if (access == "onSpecificSites" && patterns.empty())
                 return invalid(*call, "onSpecificSites needs patterns"), true;
-            e->site_access = access;
-            e->site_patterns = access == "onSpecificSites" ? patterns : std::vector<std::string>{};
+            std::vector<std::string> granted =
+                access == "onSpecificSites" ? patterns : std::vector<std::string>{};
+            if (e->site_access != access || e->site_patterns != granted) {
+                e->site_access = access;
+                e->site_patterns = std::move(granted);
+                std::string list;
+                for (const std::string& pattern : e->site_patterns)
+                    list += (list.empty() ? "\"" : ",\"") + json_escape(pattern) + "\"";
+                emit(rt, "extensions.siteAccessChanged", profile_handle(*call),
+                     "{\"id\":\"" + json_escape(e->id) + "\",\"access\":\"" + access +
+                         "\",\"patterns\":[" + list + "]}");
+            }
         } else if (name == "extensions.setAllowedInPrivate") {
             if (rt->extensions.private_never)
                 return reject(*call, BDK_CODE_PRIVATE_NOT_ALLOWED,

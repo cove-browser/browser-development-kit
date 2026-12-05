@@ -8,6 +8,7 @@
   "required": ["browser"],
   "properties": {
     "browser": { "$ref": "#/$defs/browser" },
+    "storage": { "$ref": "#/$defs/storage" },
     "runtime": { "$ref": "#/$defs/runtime" },
     "chromium": { "$ref": "#/$defs/chromium" },
     "pages": { "$ref": "#/$defs/pages" },
@@ -15,6 +16,7 @@
     "extensions": { "$ref": "#/$defs/extensions" },
     "web_apps": { "$ref": "#/$defs/web_apps" },
     "services": { "$ref": "#/$defs/services" },
+    "search": { "$ref": "#/$defs/search" },
     "automation": { "$ref": "#/$defs/automation" },
     "devtools": { "$ref": "#/$defs/devtools" },
     "codegen": { "$ref": "#/$defs/codegen" }
@@ -53,6 +55,45 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9+.-]*$",
           "description": "The branded internal URL scheme, for example cove for cove://settings. Lower case, matches [a-z][a-z0-9+.-]*, not a reserved scheme. Set it explicitly: a scheme derived from the name changes when the name does."
+        },
+        "logo": {
+          "$ref": "#/$defs/pathString",
+          "description": "An SVG or PNG file in the project, shown wherever Chromium's own pages and dialogs show a product logo. Defaults to the application icon."
+        },
+        "user_agent": {
+          "type": "object",
+          "description": "The product's brand in the Sec-CH-UA client hints, beside Chromium. The User-Agent header keeps Chromium's reduced form.",
+          "additionalProperties": false,
+          "required": ["brand"],
+          "properties": {
+            "brand": {
+              "type": "string",
+              "pattern": "^(?! )(?!.* $)[ !#-\\[\\]-~]+$",
+              "description": "The brand added to the Sec-CH-UA brand list beside Chromium: printable ASCII without quotes or backslashes, not Chromium, Chrome or Google Chrome."
+            },
+            "brand_version": {
+              "type": "string",
+              "pattern": "^[0-9]+(\\.[0-9]+){0,3}$",
+              "description": "The version sent with the brand, such as 1.2.0. Defaults to the application's CFBundleShortVersionString."
+            }
+          }
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "description": "Identifiers of the browser's data, separate from the display name so that renaming the browser does not orphan its profiles and stored passwords. Set both before the first public release and never change them.",
+      "additionalProperties": false,
+      "properties": {
+        "directory": {
+          "type": "string",
+          "pattern": "^(?!\\.\\.?$)[^/\\\\\\u0000]+$",
+          "description": "The directory under ~/Library/Application Support that holds the profiles and local state: one name, without slashes. Defaults to browser.name."
+        },
+        "keychain_item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The Keychain item that holds the key protecting cookies and passwords. Defaults to \"<browser.name> Safe Storage\"."
         }
       }
     },
@@ -120,6 +161,11 @@
           "default": "Pages",
           "description": "Where bundled pages live."
         },
+        "diagnostics": {
+          "enum": ["chromium", "disabled"],
+          "default": "chromium",
+          "description": "Whether Chromium's diagnostic pages (gpu, net-internals, inspect and the rest of configuration.md 4.2) are served. disabled blocks each one that no [pages.overrides] entry or page directory names."
+        },
         "overrides": {
           "type": "object",
           "description": "One line per logical route: route = mode. chromium serves the built-in page, native delivers the navigation to a Swift handler, disabled blocks it, and a path serves the bundled page at that path.",
@@ -170,6 +216,13 @@
           "type": "boolean",
           "default": true,
           "description": "The mode for every surface not listed under [ui.surfaces]: true means default, false means custom."
+        },
+        "picture_in_picture_size": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8,
+          "default": 0.2,
+          "description": "The share of the screen's width and height a video's picture-in-picture window first opens at, before it fits the video's aspect ratio. Chrome's own is 0.2."
         },
         "surfaces": {
           "type": "object",
@@ -290,6 +343,55 @@
             }
           }
         }
+      }
+    },
+    "search": {
+      "type": "object",
+      "description": "The search engines a profile starts with, added the first time each persistent profile opens. Users can add, change and remove engines afterwards. No engine is compiled in. See configuration.md 3.9.",
+      "additionalProperties": false,
+      "required": ["default", "engines"],
+      "properties": {
+        "default": {
+          "type": "string",
+          "description": "The identifier of the default engine: one of the tables under [search.engines]."
+        },
+        "suggestions": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether typed text is sent to the default engine for suggestions before the user submits it. Off by default because it sends keystrokes to a third party. It is also a user setting (search.suggestions)."
+        },
+        "engines": {
+          "type": "object",
+          "description": "One table per engine, by identifier.",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/searchEngine" }
+        }
+      }
+    },
+    "searchEngine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "search_url"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The engine's name, as the user sees it."
+        },
+        "keyword": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the user types before a query to use this engine. The engine's identifier when absent."
+        },
+        "search_url": {
+          "type": "string",
+          "description": "The results page, with {searchTerms} where the query goes."
+        },
+        "suggest_url": {
+          "type": "string",
+          "description": "The suggestion service, with {searchTerms}. Asked only while search.suggestions is on."
+        },
+        "favicon_url": { "type": "string", "description": "The engine's icon." }
       }
     },
     "web_apps": {

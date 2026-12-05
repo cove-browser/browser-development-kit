@@ -28,8 +28,11 @@ namespace bdk {
 //   window, with Stop, when the application has no screen_capture handler; an
 //   application with one shows its own, following BDK_CAPTURE_DISPLAY.
 
-// Installs both factories, once, as Chromium starts.
+// Installs both factories and the capture observer, once, as Chromium starts.
 void InstallScreenCaptureUi();
+// Removes the capture observer before Chromium stops: the indicator checks at
+// its destruction, at exit, that no observer is left.
+void UninstallScreenCaptureUi();
 
 // The page's BDK_CAPTURE_* flags.
 uint32_t CaptureFlags(content::WebContents* contents);
