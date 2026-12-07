@@ -290,7 +290,8 @@ interface Page {
   frames(): Promise<FrameInfo[]>;
   insertCSS(css: string): Promise<{ remove(): Promise<void> }>;
 
-  click(target: Target): Promise<void>; type(target: Target, text: string): Promise<void>;
+  click(target: Target): Promise<void>;
+  type(target: string | { selector?: string; frame?: FrameRef }, text: string): Promise<void>; // no selector: the focused element
   press(key: string): Promise<void>; scroll(target: Target | { dx: number; dy: number }): Promise<void>;
 
   screenshot(options?: ScreenshotOptions): Promise<Uint8Array>;
