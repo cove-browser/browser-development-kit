@@ -121,6 +121,7 @@ describe("Page", () => {
     await page.click({ x: 1, y: 2 });
     await page.hover("#h");
     await page.type("#in", "text");
+    await page.type({}, "focused");
     await page.press("Enter", { modifiers: ["Shift"] });
     await page.scroll({ dx: 0, dy: 100 });
     await page.scroll("#end");
@@ -129,6 +130,7 @@ describe("Page", () => {
       ["contents.click", { x: 1, y: 2 }],
       ["contents.hover", { selector: "#h" }],
       ["contents.type", { selector: "#in", text: "text" }],
+      ["contents.type", { text: "focused" }],
       ["contents.press", { key: "Enter", modifiers: ["Shift"] }],
       ["contents.scroll", { dx: 0, dy: 100 }],
       ["contents.scroll", { selector: "#end" }],
