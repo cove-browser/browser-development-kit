@@ -76,7 +76,7 @@ index 0000000000000000000000000000000000000000..1377590ef9157013af254793d03b5829
 +
 +#endif  // CHROME_BROWSER_PRINTING_EMBEDDER_PRINT_PREVIEW_HOOK_H_
 diff --git a/chrome/browser/printing/print_view_manager.cc b/chrome/browser/printing/print_view_manager.cc
-index 49a87cb382a1d255d9407c8f0d074776377fc458..40e014ca65297556b245a30500ec0358a532b49c 100644
+index 56b7fd33b0328e71fed8be034c318feb7968fc2a..ea9e586c6c7a4dcf7a2b269e8706a0356dec8299 100644
 --- a/chrome/browser/printing/print_view_manager.cc
 +++ b/chrome/browser/printing/print_view_manager.cc
 @@ -17,6 +17,7 @@
@@ -87,7 +87,7 @@ index 49a87cb382a1d255d9407c8f0d074776377fc458..40e014ca65297556b245a30500ec0358
  #include "chrome/browser/printing/print_preview_dialog_controller.h"
  #include "chrome/browser/printing/printer_query.h"
  #include "chrome/browser/profiles/profile.h"
-@@ -564,6 +565,15 @@ void PrintViewManager::OnScriptedPrintPreviewCallback(
+@@ -566,6 +567,15 @@ void PrintViewManager::OnScriptedPrintPreviewCallback(
      return;
    }
  
@@ -103,7 +103,7 @@ index 49a87cb382a1d255d9407c8f0d074776377fc458..40e014ca65297556b245a30500ec0358
    // Running a dialog causes an exit to webpage-initiated fullscreen.
    // https://crbug.com/41322524
    if (web_contents()->IsFullscreen()) {
-@@ -627,6 +637,16 @@ void PrintViewManager::OnRequestPrintPreviewCallback(
+@@ -629,6 +639,16 @@ void PrintViewManager::OnRequestPrintPreviewCallback(
      return;
    }
  

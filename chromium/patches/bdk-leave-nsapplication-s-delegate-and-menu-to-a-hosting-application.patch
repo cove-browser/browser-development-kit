@@ -21,7 +21,7 @@ Used by: the BDK engine start-up (//bdk/engine/chromium_main_mac.mm).
  1 file changed, 17 insertions(+)
 
 diff --git a/chrome/browser/chrome_browser_main_mac.mm b/chrome/browser/chrome_browser_main_mac.mm
-index b269f1610a55d31aa58beab694fa7cbb214b58d1..780d10e244e8d094d2d155103a998e96f4454a01 100644
+index 091cd3a0f3af2d856b9f94262378f689326f6c04..9b878093c46242d94ff85752908c443f045e68b5 100644
 --- a/chrome/browser/chrome_browser_main_mac.mm
 +++ b/chrome/browser/chrome_browser_main_mac.mm
 @@ -54,6 +54,14 @@

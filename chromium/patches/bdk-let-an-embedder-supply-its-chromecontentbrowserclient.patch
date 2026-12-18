@@ -22,10 +22,10 @@ Used by: the BDK engine (//bdk/engine/chromium_main_mac.mm,
  2 files changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
-index 33a3b3844ad4839eb87c15c7aef0c956abd9f98e..77af286e0d59e42b5564a44227922ed251a59af0 100644
+index 2a95c14be1b94fc7f4b2f8fd949c8aa215c4c6c9..2098a6221e175f36dc262d359bb1256c6b8ff050 100644
 --- a/chrome/app/chrome_main_delegate.cc
 +++ b/chrome/app/chrome_main_delegate.cc
-@@ -1912,11 +1912,17 @@ content::ContentClient* ChromeMainDelegate::CreateContentClient() {
+@@ -1919,11 +1919,17 @@ content::ContentClient* ChromeMainDelegate::CreateContentClient() {
    return &chrome_content_client_;
  }
  

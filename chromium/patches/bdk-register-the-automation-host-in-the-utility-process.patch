@@ -38,10 +38,10 @@ index e5b851a44d644dfd5144ea8e661b546d8c8149a0..615ef0ec533f5870a22a42a2fbfd8a82
        "//services/proxy_resolver_mac",
      ]
 diff --git a/chrome/utility/services.cc b/chrome/utility/services.cc
-index 2dfe79c92ddd4cf368c00e92cfc6002376da1b4c..04ebd9dfbaf85e6d8975c3f87252f83a6ec6dbf3 100644
+index 648d54cb843e8b20c1e7489bece5179d04657bcc..1d0f431d507d8d39bc8596a33966165d148bcceb 100644
 --- a/chrome/utility/services.cc
 +++ b/chrome/utility/services.cc
-@@ -54,6 +54,7 @@
+@@ -57,6 +57,7 @@
  #endif  // BUILDFLAG(IS_WIN)
  
  #if BUILDFLAG(IS_MAC)
@@ -49,7 +49,7 @@ index 2dfe79c92ddd4cf368c00e92cfc6002376da1b4c..04ebd9dfbaf85e6d8975c3f87252f83a
  #include "chrome/services/mac_notifications/mac_notification_provider_impl.h"
  #include "chrome/services/system_signals/mac/mac_system_signals_service.h"
  #include "services/proxy_resolver/public/mojom/system_proxy_resolver.mojom.h"
-@@ -544,6 +545,8 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
+@@ -554,6 +555,8 @@ void RegisterMainThreadServices(mojo::ServiceFactory& services) {
  
  #if BUILDFLAG(IS_MAC)
    services.Add(RunMacNotificationService);

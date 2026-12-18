@@ -25,7 +25,7 @@ Used by: the BDK engine (//bdk/engine/extensions/options_page.cc).
  2 files changed, 54 insertions(+)
 
 diff --git a/chrome/browser/extensions/browser_extension_window_controller.cc b/chrome/browser/extensions/browser_extension_window_controller.cc
-index 8b670cffb0ebec73ae3725f635206f9b1bd64e6e..ce9d52f6fef28aabfcf742d3d91aaf3fbe20eda7 100644
+index ecc1a79218c1bbb10cbe2dae52b576318171f843..f397b6e25bda440b5b1b0ca5f024df0166429d1d 100644
 --- a/chrome/browser/extensions/browser_extension_window_controller.cc
 +++ b/chrome/browser/extensions/browser_extension_window_controller.cc
 @@ -12,6 +12,7 @@
@@ -36,7 +36,7 @@ index 8b670cffb0ebec73ae3725f635206f9b1bd64e6e..ce9d52f6fef28aabfcf742d3d91aaf3f
  #include "chrome/browser/extensions/extension_tab_util.h"
  #include "chrome/browser/extensions/window_controller_list.h"
  #include "chrome/browser/profiles/profile.h"
-@@ -319,6 +320,13 @@ bool BrowserExtensionWindowController::OpenOptionsPage(
+@@ -327,6 +328,13 @@ bool BrowserExtensionWindowController::OpenOptionsPage(
            ui::PAGE_TRANSITION_LINK);
    browser_->OpenURL(params, /*navigation_handle_callback=*/{});
  #else

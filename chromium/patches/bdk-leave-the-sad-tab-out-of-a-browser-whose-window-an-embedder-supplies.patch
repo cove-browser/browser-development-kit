@@ -20,10 +20,10 @@ whose pages report BDK_CONTENTS_EVENT_RENDERER_GONE.
  1 file changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/browser/ui/tabs/tab_features.cc b/chrome/browser/ui/tabs/tab_features.cc
-index 5b0269fbf610314036f884b08407fc65c182ce60..1dc9e69a9ba4377ce2adc09aeb539476f9c6e7e1 100644
+index aaef65951a4b1dda3c098c4fd34d8b43e99d731f..048954d7b22b3995518ab3243e55cb97bb642fee 100644
 --- a/chrome/browser/ui/tabs/tab_features.cc
 +++ b/chrome/browser/ui/tabs/tab_features.cc
-@@ -130,6 +130,7 @@
+@@ -133,6 +133,7 @@
  #include "chrome/browser/ui/bookmarks/bookmark_tab_helper.h"
  #include "chrome/browser/ui/browser_actions.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -31,7 +31,7 @@ index 5b0269fbf610314036f884b08407fc65c182ce60..1dc9e69a9ba4377ce2adc09aeb539476
  #include "chrome/browser/ui/commerce/commerce_ui_tab_helper.h"
  #include "chrome/browser/ui/context_highlight/context_highlight_tab_feature.h"
  #include "chrome/browser/ui/extensions/extension_side_panel_manager.h"
-@@ -866,7 +867,10 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
+@@ -891,7 +892,10 @@ void TabFeatures::Init(TabInterface& tab, Profile* profile) {
              tab, tab, tab.GetContents());
    }
  

@@ -27,7 +27,7 @@ Used by: the BDK engine (//bdk/engine/chromium_main_mac.mm,
  1 file changed, 17 insertions(+)
 
 diff --git a/chrome/common/chrome_content_client.cc b/chrome/common/chrome_content_client.cc
-index 601ff3ce617e212d57e59aa24e023a8a506da6f9..2ad96fd87aa772041b7972ec24282c0fc0efb13b 100644
+index c845ef3303c75805ba067d3d63a770ae81e47ab4..dad83d5cfa00eb7c5c78ccf67324b5c4fe69c43d 100644
 --- a/chrome/common/chrome_content_client.cc
 +++ b/chrome/common/chrome_content_client.cc
 @@ -12,6 +12,7 @@
@@ -60,4 +60,4 @@ index 601ff3ce617e212d57e59aa24e023a8a506da6f9..2ad96fd87aa772041b7972ec24282c0f
 +
  #if BUILDFLAG(IS_ANDROID)
    schemes->referrer_schemes.push_back(content::kAndroidAppScheme);
-   schemes->referrer_schemes.push_back(dom_distiller::kDomDistillerScheme);
+   schemes->referrer_schemes.push_back(web_distiller::kWebDistillerScheme);

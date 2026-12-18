@@ -21,7 +21,7 @@ Used by: the BDK engine start-up (//bdk/engine/chromium_main_mac.mm).
  2 files changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/content/app/content_main.cc b/content/app/content_main.cc
-index 0fd60fa820805069ff01a2442f14de2b5e984e5a..e0c22ed44649c1ac3d0e1296143b18a994a6e016 100644
+index 53ad96889594b4ac5ed189bd11e7b01e5b6129e4..03616e7bec963cae3d0a70e9f25235a38d33ccb5 100644
 --- a/content/app/content_main.cc
 +++ b/content/app/content_main.cc
 @@ -194,6 +194,7 @@ NO_STACK_PROTECTOR int RunContentProcess(
@@ -32,7 +32,7 @@ index 0fd60fa820805069ff01a2442f14de2b5e984e5a..e0c22ed44649c1ac3d0e1296143b18a9
  
    // A flag to indicate whether Main() has been called before. On Android, we
    // may re-run Main() without restarting the browser process. This flag
-@@ -284,7 +285,7 @@ NO_STACK_PROTECTOR int RunContentProcess(
+@@ -272,7 +273,7 @@ NO_STACK_PROTECTOR int RunContentProcess(
      // is not safe. Each main loop should create and destroy its own pool; it
      // should not be flushing the pool at the base of the autorelease pool
      // stack.
@@ -41,7 +41,7 @@ index 0fd60fa820805069ff01a2442f14de2b5e984e5a..e0c22ed44649c1ac3d0e1296143b18a9
      InitializeMac();
  #endif
  
-@@ -337,7 +338,9 @@ NO_STACK_PROTECTOR int RunContentProcess(
+@@ -327,7 +328,9 @@ NO_STACK_PROTECTOR int RunContentProcess(
    exit_code = content_main_runner->Run();
  
  #if !BUILDFLAG(IS_ANDROID) && !BUILDFLAG(IS_IOS)

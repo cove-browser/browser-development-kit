@@ -20,10 +20,10 @@ profile, //bdk/engine/host_context.cc creates its Browser).
  1 file changed, 6 insertions(+)
 
 diff --git a/chrome/browser/profiles/profile.cc b/chrome/browser/profiles/profile.cc
-index 82b9a6f4010bcffe31e2c30c680761dee80c88e9..81ad937dcca67a32c85ab8302f2420318e9d27db 100644
+index dbd3336c4d09b03670b62765c64fe13bd86df277..b1c1d06d8dc146821ef0bc1c183efb0ae323b596 100644
 --- a/chrome/browser/profiles/profile.cc
 +++ b/chrome/browser/profiles/profile.cc
-@@ -129,6 +129,12 @@ bool Profile::OTRProfileID::AllowsBrowserWindows() const {
+@@ -132,6 +132,12 @@ bool Profile::OTRProfileID::AllowsBrowserWindows() const {
                         base::CompareCase::SENSITIVE)) {
      return true;
    }
