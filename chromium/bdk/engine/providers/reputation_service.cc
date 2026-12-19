@@ -98,7 +98,7 @@ class BdkDatabaseManager : public safe_browsing::SafeBrowsingDatabaseManager {
     SBThreatType threat = ThreatOf(bdkcore::reputation_list_lookup(
         *list, url.spec(), base::Time::Now().InMillisecondsSinceUnixEpoch()));
     if (threat == SBThreatType::SB_THREAT_TYPE_SAFE ||
-        !threat_types.contains(threat)) {
+        !threat_types.Has(threat)) {
       return true;
     }
     // A verdict is answered later, as Chromium expects of a check that
@@ -185,7 +185,7 @@ class BdkDatabaseManager : public safe_browsing::SafeBrowsingDatabaseManager {
         LOG(WARNING) << "the reputation provider could not check a URL: "
                      << reply.message;
       }
-      if (!types.contains(threat)) {
+      if (!types.Has(threat)) {
         threat = SBThreatType::SB_THREAT_TYPE_SAFE;
       }
       self->Answer(client, url, threat);
