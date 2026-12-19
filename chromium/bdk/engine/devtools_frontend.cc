@@ -5,6 +5,7 @@
 #include "bdk/engine/devtools_frontend.h"
 
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "base/command_line.h"
@@ -29,6 +30,7 @@
 #include "net/base/filename_util.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/base/window_open_disposition.h"
+#include "url/origin.h"
 
 namespace bdk {
 
@@ -83,7 +85,8 @@ class BindingsDelegate : public DevToolsUIBindings::Delegate {
   void SetInspectedPageBounds(const gfx::Rect& rect) override {}
   void InspectElementCompleted() override {}
   void SetIsDocked(bool is_docked) override {}
-  void OpenInNewTab(const std::string& url) override {
+  void OpenInNewTab(const std::string& url,
+                    const std::optional<std::string>& initiator_id) override {
     if (frontend_) {
       frontend_->OpenInNewTab(url);
     }
@@ -277,6 +280,10 @@ void DevToolsFrontend::OpenInNewTab(const std::string& url) {
   content::OpenURLParams params(
       GURL(url), content::Referrer(), WindowOpenDisposition::kNewForegroundTab,
       ui::PAGE_TRANSITION_LINK, /*is_renderer_initiated=*/false);
+  // The URL usually comes from the inspected page, so it must not look typed by
+  // the user: the request would carry SameSite=Strict cookies. An opaque
+  // initiator makes it cross-site (DevToolsWindow::OpenInNewTab).
+  params.initiator_origin = url::Origin();
   inspected_->OpenURL(params, {});
 }
 
