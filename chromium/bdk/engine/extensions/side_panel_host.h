@@ -93,6 +93,9 @@ class SidePanelController : public SidePanelUI,
               SidePanelOpenTrigger open_trigger) override;
   std::optional<SidePanelEntryId> GetCurrentEntryId() const override;
   int GetCurrentEntryDefaultContentWidth() const override;
+  // The presenter owns the panel's width.
+  void OverrideContentsWidth(int width) override {}
+  void ResetContentsWidthOverride() override {}
   bool IsSidePanelShowing() const override;
   bool IsSidePanelEntryShowing(
       const SidePanelEntryKey& entry_key) const override;
