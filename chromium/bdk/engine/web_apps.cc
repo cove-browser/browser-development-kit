@@ -41,6 +41,7 @@
 #include "chrome/browser/web_applications/web_app_registrar.h"
 #include "components/version_info/channel.h"
 #include "content/public/browser/web_contents.h"
+#include "third_party/blink/public/common/manifest/manifest.h"
 #include "third_party/blink/public/mojom/manifest/manifest.mojom.h"
 #include "third_party/skia/include/core/SkColor.h"
 #include "url/gurl.h"
@@ -315,9 +316,9 @@ std::optional<base::DictValue> InstalledAppInfo(Profile* profile,
 }
 
 base::DictValue ManifestAppInfo(Profile* profile,
-                                const blink::mojom::Manifest& manifest) {
+                                const blink::Manifest& manifest) {
   std::vector<apps::IconInfo> icons;
-  for (const auto& image : manifest.icons) {
+  for (const auto& image : manifest.icons()) {
     apps::IconInfo icon;
     icon.url = image.src;
     if (!image.sizes.empty() && image.sizes.front().width() > 0) {
@@ -331,27 +332,22 @@ base::DictValue ManifestAppInfo(Profile* profile,
     icons.push_back(std::move(icon));
   }
   base::ListValue shortcuts;
-  for (const auto& shortcut : manifest.shortcuts) {
+  for (const auto& shortcut : manifest.shortcuts()) {
     shortcuts.Append(base::DictValue()
                          .Set("name", base::UTF16ToUTF8(shortcut.name))
                          .Set("url", shortcut.url.spec())
                          .Set("icons", base::ListValue()));
   }
   const std::string name =
-      base::UTF16ToUTF8(manifest.name.value_or(std::u16string()));
-  const std::string app_id = manifest.id.is_valid()
+      base::UTF16ToUTF8(manifest.name().value_or(std::u16string()));
+  const std::string app_id = manifest.id().is_valid()
                                  ? web_app::GenerateAppIdFromManifestId(
-                                       webapps::ManifestId(manifest.id))
+                                       webapps::ManifestId(manifest.id()))
                                  : std::string();
   return AppInfo(profile, app_id, name,
-                 base::UTF16ToUTF8(manifest.short_name.value_or(u"")),
-                 manifest.start_url, manifest.scope, manifest.display,
-                 manifest.theme_color
-                     ? std::optional<SkColor>(*manifest.theme_color)
-                     : std::nullopt,
-                 manifest.background_color
-                     ? std::optional<SkColor>(*manifest.background_color)
-                     : std::nullopt,
+                 base::UTF16ToUTF8(manifest.short_name().value_or(u"")),
+                 manifest.start_url(), manifest.scope(), manifest.display(),
+                 manifest.theme_color(), manifest.background_color(),
                  IconsJson(icons), std::move(shortcuts));
 }
 

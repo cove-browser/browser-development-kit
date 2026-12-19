@@ -46,7 +46,7 @@
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_observer.h"
-#include "third_party/blink/public/mojom/manifest/manifest.mojom.h"
+#include "third_party/blink/public/common/manifest/manifest.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
@@ -145,10 +145,9 @@ void Installability(content::WebContents* page,
               errors.Append(webapps::GetErrorMessage(code));
             }
             result.Set("errors", std::move(errors));
-            const blink::mojom::Manifest& manifest = *data.manifest;
-            const bool has_manifest = !manifest.start_url.is_empty();
-            if (has_manifest) {
-              base::DictValue app = ManifestAppInfo(profile, manifest);
+            // Null when the page has no manifest.
+            if (data.manifest) {
+              base::DictValue app = ManifestAppInfo(profile, *data.manifest);
               const std::string id = *app.FindString("id");
               std::optional<base::DictValue> installed =
                   InstalledAppInfo(profile, id);
@@ -268,7 +267,7 @@ class UrlInstall : public content::WebContentsObserver {
     }
     web_app::WebAppProvider* provider = ProviderOf(call_);
     if (!data.installable_check_passed || !data.errors.empty() ||
-        data.manifest->start_url.is_empty() || !provider) {
+        !data.manifest || !provider) {
       std::string why;
       for (webapps::InstallableStatusCode code : data.errors) {
         why += (why.empty() ? ": " : "; ") + webapps::GetErrorMessage(code);
@@ -277,7 +276,7 @@ class UrlInstall : public content::WebContentsObserver {
       return;
     }
     provider->scheduler().FetchInstallInfoFromInstallUrl(
-        webapps::ManifestId(data.manifest->id), url_,
+        webapps::ManifestId(data.manifest->id()), url_,
         base::BindOnce(&UrlInstall::OnInstallInfo, weak_factory_.GetWeakPtr()));
   }
 
