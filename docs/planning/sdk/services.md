@@ -359,7 +359,7 @@ For Swift and automation sessions. Never for internal pages. Swift normally uses
 | `contents.evaluate` | `contents.script` | | Script in the page world or a named isolated world, in a chosen frame |
 | `contents.query` | `contents.script` | | Elements matching a selector: tag, attributes, text, box |
 | `contents.insertCSS`, `contents.removeCSS` | `contents.script` | | |
-| `contents.click`, `contents.type`, `contents.press`, `contents.scroll`, `contents.hover` | `contents.script` | | Synthesised input, targeted by selector or coordinates |
+| `contents.click`, `contents.type`, `contents.press`, `contents.scroll`, `contents.hover` | `contents.script` | | Synthesised input, targeted by selector or coordinates; `contents.type` by selector, or with none into the focused element |
 | `contents.screenshot` | `contents.capture` | | Visible area, full page or a rectangle. Binary result. |
 | `contents.pdf` | `contents.capture` | P | Binary result |
 | `contents.setMuted`, `contents.setZoom` | `contents.control` | | |

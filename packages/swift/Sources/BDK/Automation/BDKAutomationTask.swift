@@ -37,7 +37,9 @@ public final class BDKAutomationTask {
         }
     }
 
-    private unowned let session: BDKAutomationSession
+    /// Weak: the session keeps its running tasks, and an application may revoke and release it while
+    /// something still awaits a task, which then finishes with `automation.sessionRevoked`.
+    private weak var session: BDKAutomationSession?
     private var handle: bdk_task_t
     private let broadcaster = EventBroadcaster<Event>()
     private var outcome: Result<BDKJSValue, BDKError>?
@@ -117,7 +119,7 @@ public final class BDKAutomationTask {
         waiters.removeAll()
         for waiter in waiting { waiter.resume(with: result.mapError { $0 as any Error }) }
         broadcaster.finish()
-        session.taskFinished(self)
+        session?.taskFinished(self)
     }
 
     /// The runtime shut down before the task finished.

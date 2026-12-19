@@ -275,3 +275,23 @@ extension BDKStubTests {
         }
     }
 }
+
+extension BDKStubTests.AutomationTests {
+    // An application stops an agent by revoking its session and letting it go (Cove does on Stop).
+    @Test func aTaskOutlivesItsReleasedSession() async throws {
+        try await withStubRuntime(automationConfiguration()) { runtime in
+            let script = try runtime.stub.defineScript("echo")
+            var session: BDKAutomationSession? = try runtime.automation.makeSession(
+                .init(name: "agent"))
+            weak let released = session
+            let task = try #require(session).run("echo")
+            try await waitUntil("the start frame") { !script.frames.isEmpty }
+            // The application stops the agent: it revokes the session and lets it go while
+            // something still awaits the task.
+            session?.revoke()
+            session = nil
+            #expect(released == nil)
+            await expectError(.automation, "sessionRevoked") { _ = try await task.value }
+        }
+    }
+}
