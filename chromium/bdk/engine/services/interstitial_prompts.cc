@@ -20,7 +20,7 @@
 #include "bdk/engine/engine_contents.h"
 #include "bdk/engine/json_util.h"
 #include "bdk/engine/ui_request.h"
-#include "components/safe_browsing/content/browser/safe_browsing_blocking_page.h"
+#include "components/safe_browsing/content/browser/interstitials/safe_browsing_blocking_page.h"
 #include "components/security_interstitials/content/security_interstitial_page.h"
 #include "components/security_interstitials/content/security_interstitial_tab_helper.h"
 #include "components/security_interstitials/content/ssl_blocking_page.h"
