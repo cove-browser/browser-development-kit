@@ -95,6 +95,9 @@ export type Target =
   | ({ selector: string } & FrameOptions)
   | ({ x: number; y: number } & FrameOptions);
 
+/** Where `type` puts text: the element a selector matches, or, with no selector, the focused element. */
+export type TypeTarget = string | ({ selector?: string } & FrameOptions);
+
 export interface ClickOptions {
   button?: "left" | "middle" | "right";
   clickCount?: number;
@@ -268,8 +271,9 @@ export class Page {
     await this.#value("contents.hover", targetArgs(target));
   }
 
-  async type(target: Target, text: string): Promise<void> {
-    await this.#value("contents.type", { ...targetArgs(target), text });
+  async type(target: TypeTarget, text: string): Promise<void> {
+    const args = typeof target === "string" ? { selector: target } : { ...target };
+    await this.#value("contents.type", { ...args, text });
   }
 
   async press(key: string, options: { modifiers?: string[] } = {}): Promise<void> {
