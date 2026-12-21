@@ -24,10 +24,10 @@ Used by: the BDK engine (//bdk), checked by the chromium:build target.
  3 files changed, 11 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
-index 06bfcf5a90d093b9ac8e255e93ef2ffd0a00421e..1ece07fef574d21cf4c2191270a76282c96ffb5b 100644
+index f36d478df172b25d39da15cfb788177b6da317d9..aa9947501cc2859d0f27d41fc4ef003c517717f6 100644
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -1398,7 +1398,12 @@ if (is_win) {
+@@ -1415,7 +1415,12 @@ if (is_win) {
        "CHROMIUM_SHORT_NAME=$chrome_product_short_name",
      ]
  

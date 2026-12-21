@@ -20,9 +20,9 @@ namespace bdkcore {
 struct Profile;
 }  // namespace bdkcore
 
-namespace blink::mojom {
+namespace blink {
 class Manifest;
-}  // namespace blink::mojom
+}  // namespace blink
 
 namespace content {
 class WebContents;
@@ -56,7 +56,7 @@ std::optional<base::DictValue> InstalledAppInfo(Profile* profile,
                                                 const std::string& app_id);
 // What a manifest would install, as WebAppInfo (installedAt 0).
 base::DictValue ManifestAppInfo(Profile* profile,
-                                const blink::mojom::Manifest& manifest);
+                                const blink::Manifest& manifest);
 // What an install info would install, as WebAppInfo (installedAt 0).
 base::DictValue InstallInfoAppInfo(Profile* profile,
                                    const web_app::WebAppInstallInfo& info);

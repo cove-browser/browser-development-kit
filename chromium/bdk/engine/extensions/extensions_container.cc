@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "base/functional/bind.h"
+#include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"
 #include "base/task/sequenced_task_runner.h"
 #include "bdk/engine/engine_contents.h"
@@ -155,8 +156,8 @@ class TitlebarButtons {
 
   struct Entry {
     std::unique_ptr<TitlebarMenuButton> button;
-    std::set<const void*> owners;
-    std::set<const void*> visible_for;
+    std::set<raw_ptr<const void>> owners;
+    std::set<raw_ptr<const void>> visible_for;
   };
   std::map<const void*, Entry> entries_;
 };

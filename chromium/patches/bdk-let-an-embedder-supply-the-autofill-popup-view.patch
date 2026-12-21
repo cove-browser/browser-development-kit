@@ -90,7 +90,7 @@ index 0000000000000000000000000000000000000000..99361a40c03bceb6870902632e3fe224
 +
 +#endif  // CHROME_BROWSER_UI_VIEWS_AUTOFILL_POPUP_EMBEDDER_POPUP_VIEW_FACTORY_H_
 diff --git a/chrome/browser/ui/views/autofill/popup/popup_view_views.cc b/chrome/browser/ui/views/autofill/popup/popup_view_views.cc
-index 96cd6f3b9cdd68ee0c5c60fd80e5df2413a42015..b0bdb4c519893ac74113f170dbde9dbc0a803574 100644
+index 51dbb2ca4592526f61b27a1f48e8874818e02500..3e381c11225321fce8d09c07d834deb9f0d4db3f 100644
 --- a/chrome/browser/ui/views/autofill/popup/popup_view_views.cc
 +++ b/chrome/browser/ui/views/autofill/popup/popup_view_views.cc
 @@ -3,6 +3,7 @@
@@ -101,7 +101,7 @@ index 96cd6f3b9cdd68ee0c5c60fd80e5df2413a42015..b0bdb4c519893ac74113f170dbde9dbc
  
  #include <algorithm>
  #include <memory>
-@@ -2015,6 +2016,23 @@ base::WeakPtr<AutofillPopupView> AutofillPopupView::Create(
+@@ -2014,6 +2015,23 @@ base::WeakPtr<AutofillPopupView> AutofillPopupView::Create(
      std::optional<const AutofillPopupView::SearchBarConfig> search_bar_config,
      std::optional<const AutofillPopupView::TabbedPaneConfig> tabbed_pane_config,
      std::optional<const AutofillPopupView::SubPopupConfig> sub_popup_config) {
@@ -125,7 +125,7 @@ index 96cd6f3b9cdd68ee0c5c60fd80e5df2413a42015..b0bdb4c519893ac74113f170dbde9dbc
    if (!controller || !CanShowRootPopup(*controller)) {
      return nullptr;
    }
-@@ -2025,4 +2043,6 @@ base::WeakPtr<AutofillPopupView> AutofillPopupView::Create(
+@@ -2024,4 +2042,6 @@ base::WeakPtr<AutofillPopupView> AutofillPopupView::Create(
        ->GetWeakPtr();
  }
  

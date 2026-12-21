@@ -123,7 +123,7 @@ index a31c6083e867d5c66334fad57813c430121da5bb..fd0a17a1fb70050f5f4d1801d5de3cea
                                                          delegate);
  }
 diff --git a/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc b/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc
-index 396b18bf343e4674d6601a7c99011bf3dbbc171d..738b0ea46315aa9a9a2d12d1c8fef572940c547e 100644
+index 0bb3d4505a103e95c493dd7be93ad418ade2f7d2..96c72a77dfbe747a7cea79f70df2fb03fb3a0e2d 100644
 --- a/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc
 +++ b/chrome/browser/ui/views/extensions/extension_install_dialog_view.cc
 @@ -19,6 +19,7 @@

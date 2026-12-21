@@ -77,7 +77,7 @@ index 0000000000000000000000000000000000000000..caf9943e1d2eccb17ab3160a6914d089
 +
 +#endif  // CHROME_BROWSER_UI_VIEWS_EMBEDDER_TAB_DIALOGS_FACTORY_H_
 diff --git a/chrome/browser/ui/views/tab_dialogs_views.cc b/chrome/browser/ui/views/tab_dialogs_views.cc
-index d5ca624f097e2fc0e0264503e1bcac723b80716a..bf4e1e562f1c46759e93eddd40fe4cb3706dd3dc 100644
+index f6acba8642e8040f1a9881d25c4db32c93f25cc6..6ae779528d479452da693ebe2a44b7e939d926a0 100644
 --- a/chrome/browser/ui/views/tab_dialogs_views.cc
 +++ b/chrome/browser/ui/views/tab_dialogs_views.cc
 @@ -8,6 +8,7 @@
@@ -87,8 +87,8 @@ index d5ca624f097e2fc0e0264503e1bcac723b80716a..bf4e1e562f1c46759e93eddd40fe4cb3
 +#include "chrome/browser/ui/views/embedder_tab_dialogs_factory.h"
  #include "chrome/browser/ui/views/hung_renderer_view.h"
  #include "chrome/browser/ui/views/passwords/password_bubble_view_base.h"
- #include "chrome/browser/ui/views/site_data/page_specific_site_data_dialog_controller.h"
-@@ -23,6 +24,12 @@
+ #include "content/public/browser/web_contents.h"
+@@ -22,6 +23,12 @@
  std::unique_ptr<TabDialogs> TabDialogs::Create(tabs::TabInterface& tab,
                                                 content::WebContents* contents) {
    CHECK(contents, base::NotFatalUntil::M162);

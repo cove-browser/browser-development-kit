@@ -138,6 +138,8 @@ class HostFindBar : public ::FindBar {
   }
   std::u16string_view GetFindText() const override { return text_; }
   gfx::Range GetSelectedRange() const override { return gfx::Range(); }
+  bool IsMatchCase() const override { return match_case_; }
+  void SetMatchCase(bool match_case) override { match_case_ = match_case; }
   void UpdateUIForFindResult(
       const find_in_page::FindNotificationDetails& result,
       const std::u16string& find_text) override {}
@@ -155,6 +157,7 @@ class HostFindBar : public ::FindBar {
  private:
   raw_ptr<FindBarController> controller_ = nullptr;
   std::u16string text_;
+  bool match_case_ = false;
   bool visible_ = false;
 };
 

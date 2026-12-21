@@ -73,7 +73,7 @@ index 0000000000000000000000000000000000000000..39263ea84ab362d2b82b982c627e394b
 +
 +#endif  // COMPONENTS_PERMISSIONS_EMBEDDER_PROMPT_VISIBILITY_H_
 diff --git a/components/permissions/permission_request_manager.cc b/components/permissions/permission_request_manager.cc
-index ddbb3fcf569d23599e2db680b44b019bfb23537c..e581dbd8618b1c98da46df32eabb8fa7e6f02111 100644
+index 070b8fd845888bf4c5069b6a7aa68aacc7bda67a..a15b390ff33d01045f38ef98ab78ea7b52888e40 100644
 --- a/components/permissions/permission_request_manager.cc
 +++ b/components/permissions/permission_request_manager.cc
 @@ -36,6 +36,7 @@
@@ -84,7 +84,7 @@ index ddbb3fcf569d23599e2db680b44b019bfb23537c..e581dbd8618b1c98da46df32eabb8fa7
  #include "components/permissions/features.h"
  #include "components/permissions/origin_keyed_permission_action_service.h"
  #include "components/permissions/permission_actions_history.h"
-@@ -2089,6 +2090,11 @@ void PermissionRequestManager::AdoptTabInterfaceIfNeeded(
+@@ -2083,6 +2084,11 @@ void PermissionRequestManager::AdoptTabInterfaceIfNeeded(
    if (tab_insert_subscription_ || !tab_interface) {
      return;
    }

@@ -32,7 +32,7 @@ Used by: the BDK engine (//bdk/engine/host_context.cc).
  2 files changed, 55 insertions(+), 1 deletion(-)
 
 diff --git a/chrome/browser/extensions/browser_extension_window_controller.cc b/chrome/browser/extensions/browser_extension_window_controller.cc
-index 497220fc726c4e37c1685d459b69369cba6ee21a..8b670cffb0ebec73ae3725f635206f9b1bd64e6e 100644
+index 8fe2c2d477d8515094737e997633a11e9811f15f..ecc1a79218c1bbb10cbe2dae52b576318171f843 100644
 --- a/chrome/browser/extensions/browser_extension_window_controller.cc
 +++ b/chrome/browser/extensions/browser_extension_window_controller.cc
 @@ -11,6 +11,7 @@
@@ -57,7 +57,7 @@ index 497220fc726c4e37c1685d459b69369cba6ee21a..8b670cffb0ebec73ae3725f635206f9b
  }
  
  BrowserExtensionWindowController::~BrowserExtensionWindowController() {
-@@ -183,6 +189,11 @@ content::WebContents* BrowserExtensionWindowController::GetWebContentsAt(
+@@ -186,6 +192,11 @@ content::WebContents* BrowserExtensionWindowController::GetWebContentsAt(
  bool BrowserExtensionWindowController::IsVisibleToTabsAPIForExtension(
      const Extension* extension,
      bool allow_dev_tools_windows) const {

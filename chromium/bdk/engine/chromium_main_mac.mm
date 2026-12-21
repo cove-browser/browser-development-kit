@@ -225,6 +225,13 @@ bool StartChromium(const ChromiumStartOptions& options, std::string* error) {
   // Installed web apps stay in the application's windows (web-apps.md
   // 10.5): links do not open in an app, and no app is preinstalled.
   disabled_features += ",PwaNavigationCapturing,DefaultWebAppInstallation";
+  // Chrome's search box outside its windows, with a system-wide hotkey and a
+  // status icon of its own. Off by default, but on in the field trial testing
+  // configuration, which an unbranded build applies. Once it has been opened it
+  // holds a keep-alive at every launch (its background mode), so dropping BDK's
+  // would not end the main loop: StopChromium() would never finish, and the
+  // application could not quit.
+  disabled_features += ",OmniboxEverywhere";
   // Web Bluetooth's chooser is a device_choosers request (T-UIR-13), but its
   // adapter needs the application's Bluetooth usage string: macOS ends a
   // process that uses Bluetooth without one. With none, navigator.bluetooth is

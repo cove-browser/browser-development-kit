@@ -76,10 +76,10 @@ index 0000000000000000000000000000000000000000..ee116405b680b99ea167fe57e19fad68
 +
 +#endif  // CHROME_BROWSER_UI_WEB_APPLICATIONS_EMBEDDER_WEB_APP_INSTALL_DIALOG_H_
 diff --git a/chrome/browser/ui/web_applications/web_app_dialog_utils.cc b/chrome/browser/ui/web_applications/web_app_dialog_utils.cc
-index 715861fa712bc7ea61d0d65d158b2d1aa567fb13..35f9fb3035677b2f46eb30f2f7a109ba95b9cd76 100644
+index a34f459ef2ace5cd410b53caf5766807131b8bc1..6d2f519c7be3637b38bb1f4d5f9b18a5550dace4 100644
 --- a/chrome/browser/ui/web_applications/web_app_dialog_utils.cc
 +++ b/chrome/browser/ui/web_applications/web_app_dialog_utils.cc
-@@ -23,6 +23,7 @@
+@@ -27,6 +27,7 @@
  #include "chrome/browser/ui/user_education/browser_user_education_interface.h"
  #include "chrome/browser/ui/views/web_apps/progress_delay.h"
  #include "chrome/browser/ui/views/web_apps/web_app_install_flow_dialog_delegate.h"
@@ -87,7 +87,7 @@ index 715861fa712bc7ea61d0d65d158b2d1aa567fb13..35f9fb3035677b2f46eb30f2f7a109ba
  #include "chrome/browser/ui/web_applications/pwa_install_page_action.h"
  #include "chrome/browser/ui/web_applications/web_app_dialogs.h"
  #include "chrome/browser/web_applications/mojom/user_display_mode.mojom.h"
-@@ -127,6 +128,15 @@ void OnWebAppInstallShowInstallDialog(
+@@ -152,6 +153,15 @@ void OnWebAppInstallShowInstallDialog(
      std::unique_ptr<WebAppInstallInfo> web_app_info,
      WebAppInstallationAcceptanceCallback web_app_acceptance_callback) {
    CHECK(web_app_info, base::NotFatalUntil::M162);

@@ -53,7 +53,6 @@ std::string KindOf(RequestType type) {
     case RequestType::kMidiSysex:
       return "midi";
     case RequestType::kStorageAccess:
-    case RequestType::kTopLevelStorageAccess:
       return "storageAccess";
     case RequestType::kLocalFonts:
       return "localFonts";
