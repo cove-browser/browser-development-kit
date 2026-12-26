@@ -321,7 +321,7 @@ public struct LoadOptions {
 
 `page.navigate(to:)` is a convenience for `page.navigation.load(_:)`, as in the spec's example.
 
-- `load` returns when the navigation commits, and throws when it fails or is superseded. A failed navigation still shows Chromium's error page; the error says which.
+- `load` returns when the navigation commits, and throws when it fails or is superseded. For HTTP and HTTPS, the start event can use Chromium’s spelling of the requested URL with a lowercase scheme and host, no default port and a slash for an empty path. The query and fragment still have to match. A failed navigation still shows Chromium's error page; the error says which.
 - The transition matters. History ranking and autocomplete use it, so an address bar passes `.typed` and a bookmark passes `.bookmark`.
 - The application may navigate to any branded internal URL. A web page may not, exactly as with `chrome://` today.
 - A navigation to a route in `native` mode calls the registered handler and throws `navigation.handledNatively`.
