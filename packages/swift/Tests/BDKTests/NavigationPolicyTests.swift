@@ -51,6 +51,25 @@ extension BDKStubTests {
     @MainActor
     @Suite("Navigation policy")
     struct NavigationPolicyTests {
+        @Test func matchesTheURLAsTheRuntimeWritesIt() {
+            func same(_ reported: String?, _ requested: String) -> Bool {
+                guard let requested = URL(string: requested) else { return false }
+                return BDKWebContents.Navigation.same(reported.flatMap(URL.init), requested)
+            }
+            #expect(same("https://example.com/", "https://example.com"))
+            #expect(same("https://example.com/", "HTTPS://Example.COM:443"))
+            #expect(same("http://example.com/a?b", "http://example.com:80/a?b"))
+            #expect(!same("https://example.com/a", "https://example.com"))
+            #expect(!same("https://example.com:8443/", "https://example.com"))
+            #expect(same("https://example.com/?q=1#x", "https://EXAMPLE.com?q=1#x"))
+            #expect(!same("https://example.com/?q=1", "https://example.com?q=2"))
+            #expect(!same("https://example.com/#a", "https://example.com#b"))
+            #expect(!same("https://example.com/", "http://example.com"))
+            #expect(!same("https://example.com/", "https://other.com"))
+            #expect(!same("custom://example.com/", "custom://example.com"))
+            #expect(!same(nil, "https://example.com"))
+        }
+
         @Test func withNoPolicyNothingChanges() async throws {
             try await withProfile { runtime, profile in
                 #expect(runtime.navigationPolicy == nil)

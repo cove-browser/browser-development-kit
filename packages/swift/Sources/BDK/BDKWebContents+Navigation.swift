@@ -45,7 +45,7 @@ extension BDKWebContents {
             var redirected = false
             while let event = await iterator.next() {
                 switch event {
-                case .navigationStarted(let info) where info.url == url || redirected:
+                case .navigationStarted(let info) where Self.same(info.url, url) || redirected:
                     started = true
                     redirected = false
                 case .navigationFailed(let failure)
@@ -68,6 +68,34 @@ extension BDKWebContents {
                     domain: .broker, code: "cancelled", message: "the task was cancelled")
             }
             throw BDKError.stale(.contents)
+        }
+
+        /// Whether the runtime's URL is the one asked for. The runtime reports a URL as Chromium writes it: a
+        /// lowercase scheme and host, no default port, and "/" for an empty path, so
+        /// `https://Example.com` starts as `https://example.com/`.
+        static func same(_ reported: URL?, _ requested: URL) -> Bool {
+            guard let reported else { return false }
+            if reported == requested { return true }
+            guard let expected = canonical(requested) else { return false }
+            return canonical(reported) == expected
+        }
+
+        private static func canonical(_ url: URL) -> URL? {
+            guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                let scheme = parts.scheme?.lowercased(), scheme == "http" || scheme == "https",
+                let host = parts.host, !host.isEmpty
+            else {
+                return nil
+            }
+            parts.scheme = scheme
+            parts.host = host.lowercased()
+            if (parts.scheme == "http" && parts.port == 80)
+                || (parts.scheme == "https" && parts.port == 443)
+            {
+                parts.port = nil
+            }
+            if parts.percentEncodedPath.isEmpty { parts.path = "/" }
+            return parts.url
         }
 
         public func reload(bypassingCache: Bool = false) throws {
