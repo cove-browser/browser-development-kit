@@ -110,7 +110,8 @@ class EngineContents : public bdkcore::BackendData,
   // The page is in HTML fullscreen (bdk_contents_state_t.fullscreen).
   bool fullscreen() const { return fullscreen_; }
   // The page's favicon (the last committed entry's, once Chromium's favicon
-  // driver loaded it): its URL, invalid for none, and its image as PNG.
+  // driver loaded it): its URL, invalid for none, and its largest bitmap, as
+  // PNG.
   GURL FaviconUrl();
   std::string FaviconPng();
   // The page's JavaScript dialogs and file pickers.

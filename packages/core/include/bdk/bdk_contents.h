@@ -134,8 +134,9 @@ BDK_EXPORT bdk_status_t bdk_contents_certificate(bdk_contents_t, bdk_buffer_t* o
                                                  bdk_error_t*);
 
 /* The page's favicon (the one favicon_url names) as PNG bytes, in a buffer the caller releases:
-   empty when the page has none. BDK never fetches it for the application; it is what the page
-   declared and Chromium loaded. */
+   empty when the page has none. The largest bitmap Chromium loaded, which on macOS is up to 32
+   pixels, for a 16-point icon on a high-density display. BDK never fetches it for the application;
+   it is what the page declared and Chromium loaded. */
 BDK_EXPORT bdk_status_t bdk_contents_favicon(bdk_contents_t, bdk_buffer_t* out_png, bdk_error_t*);
 
 /* Serialised navigation state, as a buffer the caller releases. Restoring it replaces the entries.

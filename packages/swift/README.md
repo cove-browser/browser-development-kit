@@ -91,8 +91,8 @@ start the load through the ABI instead of awaiting `navigation.load`.
 `page.displayURL` is what an address field may show, by Chromium's rules against spoofing: the pending URL of a
 navigation the application started while it is in progress, otherwise `url` (the stub shows the pending URL for a
 new navigation the application starts, not for a page's own, a reload or a history move). `page.favicon` is a
-`BDKFavicon` (the generated type of `interface/favicons.json`: `url`, the icon's own URL, and `data`, PNG bytes; `image`
-decodes it) or nil; BDK never fetches one for the application. `isFullscreen` is HTML fullscreen and
+`BDKFavicon` (the generated type of `interface/favicons.json`: `url`, the icon's own URL, and `data`, the largest bitmap
+Chromium loaded, up to 32 pixels on macOS, as PNG bytes; `image` decodes it) or nil; BDK never fetches one for the application. `isFullscreen` is HTML fullscreen and
 `isInPictureInPicture` a video of the page in a picture-in-picture window. Each has its event, with the new value:
 `.urlChanged(url:displayURL:)`, `.faviconChanged(URL?)`, `.audioChanged(isAudible:isMuted:)`, `.fullscreenChanged`,
 `.pictureInPictureChanged` and `.hoveredLinkChanged(URL?)` (for a status bar; nil when the pointer leaves the link).

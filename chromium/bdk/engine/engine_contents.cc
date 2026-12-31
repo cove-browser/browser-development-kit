@@ -15,10 +15,8 @@
 
 #include "base/containers/span.h"
 #include "base/functional/bind.h"
-#include "base/memory/ref_counted_memory.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_number_conversions.h"
-#include "base/strings/string_view_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
 #include "base/values.h"
@@ -84,6 +82,9 @@
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/base/window_open_disposition.h"
+#include "ui/gfx/codec/png_codec.h"
+#include "ui/gfx/image/image_skia.h"
+#include "ui/gfx/image/image_skia_rep.h"
 #include "url/gurl.h"
 #include "url/origin.h"
 
@@ -1483,13 +1484,24 @@ std::string EngineContents::FaviconPng() {
   if (!FaviconUrl().is_valid()) {
     return std::string();
   }
-  scoped_refptr<base::RefCountedMemory> png = web_contents_->GetController()
-                                                  .GetLastCommittedEntry()
-                                                  ->GetFavicon()
-                                                  .image.As1xPNGBytes();
-  return png ? std::string(
-                   base::as_string_view(base::span<const uint8_t>(*png)))
-             : std::string();
+  const gfx::ImageSkia image = web_contents_->GetController()
+                                   .GetLastCommittedEntry()
+                                   ->GetFavicon()
+                                   .image.AsImageSkia();
+  // One bitmap for each scale; the 1x one, 16 pixels, is blurred on a
+  // high-density display. A downloaded icon makes them when asked, which only
+  // storing it in the favicon database, not done for a private profile, does.
+  image.EnsureRepsForSupportedScales();
+  const std::vector<gfx::ImageSkiaRep> reps = image.image_reps();
+  const auto largest =
+      std::ranges::max_element(reps, {}, &gfx::ImageSkiaRep::pixel_width);
+  if (largest == reps.end()) {
+    return std::string();
+  }
+  const std::optional<std::vector<uint8_t>> png =
+      gfx::PNGCodec::EncodeBGRASkBitmap(largest->GetBitmap(),
+                                        /*discard_transparency=*/false);
+  return png ? std::string(png->begin(), png->end()) : std::string();
 }
 
 void EngineContents::NoteFavicon() {

@@ -128,10 +128,8 @@ static int wait_for_event(uint32_t kind, const char* needle) {
     return -1;
 }
 
-/* A runtime, a profile and one page that loaded `path` of the server, shown in a window. */
-static bdk_contents_t start_at(const char* path) {
-    t_start_frozen();
-    g_profile = t_new_profile("PageState");
+/* One page of g_profile that loaded `path` of the server, shown in a window. */
+static bdk_contents_t open_at(const char* path) {
     bdk_contents_t c = t_new_contents(g_profile);
     t_ev_init_all(&g_ev);
     REQUIRE(bdk_contents_subscribe(c, t_on_contents_event, &g_ev, t_on_event_release) != 0);
@@ -140,6 +138,13 @@ static bdk_contents_t start_at(const char* path) {
     REQUIRE(bdk_contents_load(c, S(t_http_url(path)), &err) == BDK_OK);
     REQUIRE(wait_for_event(BDK_CONTENTS_EVENT_LOAD_FINISHED, NULL) >= 0);
     return c;
+}
+
+/* The same, with a runtime and a profile of its own. */
+static bdk_contents_t start_at(const char* path) {
+    t_start_frozen();
+    g_profile = t_new_profile("PageState");
+    return open_at(path);
 }
 
 static bdk_contents_t start(void) {
@@ -176,8 +181,21 @@ static void favicons_get(const char* page_url, t_capture_t* cap) {
     REQUIRE(cap->results == 1);
 }
 
+/* The page's favicon is a PNG of 32 pixels: the largest bitmap, not the 1x one of 16. */
+static void check_favicon_is_the_largest(bdk_contents_t c) {
+    bdk_buffer_t png = 0;
+    bdk_error_t err = 0;
+    REQUIRE(bdk_contents_favicon(c, &png, &err) == BDK_OK);
+    bdk_bytes_t bytes = bdk_buffer_bytes(png);
+    REQUIRE(bytes.length > 24 && memcmp(bytes.data, "\x89PNG", 4) == 0);
+    /* The width, big-endian, opens the IHDR chunk. */
+    CHECK(memcmp(bytes.data + 16, "\0\0\0\x20", 4) == 0);
+    bdk_release(png);
+}
+
 /* The page's <link rel=icon> loads: FAVICON_CHANGED names it, the state has its URL and the
-   image is PNG; the profile's database then answers favicons.get for the page's URL. */
+   image is its largest bitmap; the profile's database then answers favicons.get for the page's URL.
+ */
 static void test_engine_a_page_favicon_reaches_state_event_and_database(void) {
     if (!start_server()) {
         printf("    skipped: no loopback socket\n");
@@ -191,12 +209,7 @@ static void test_engine_a_page_favicon_reaches_state_event_and_database(void) {
     bdk_contents_state_t st;
     state_of(c, &st);
     CHECK(str_is(st.favicon_url, icon));
-    bdk_buffer_t png = 0;
-    bdk_error_t err = 0;
-    REQUIRE(bdk_contents_favicon(c, &png, &err) == BDK_OK);
-    bdk_bytes_t bytes = bdk_buffer_bytes(png);
-    CHECK(bytes.length > 8 && memcmp(bytes.data, "\x89PNG", 4) == 0);
-    bdk_release(png);
+    check_favicon_is_the_largest(c);
     /* The database is written on its own sequence: wait for it. */
     const char* page = t_http_url("/page.html");
     char page_url[160];
@@ -213,6 +226,24 @@ static void test_engine_a_page_favicon_reaches_state_event_and_database(void) {
     CHECK(strstr(cap.json, want) != NULL);
     /* A URL with nothing stored is null: nothing is fetched for the caller. */
     favicons_get("https://never-visited.test/", &cap);
+    CHECK(strcmp(cap.json, "{\"icon\":null}") == 0);
+    finish(c);
+}
+
+/* A private profile's database keeps no icon, so the page's own is the only one there is. */
+static void test_engine_a_private_page_has_its_largest_favicon(void) {
+    if (!start_server()) {
+        printf("    skipped: no loopback socket\n");
+        return;
+    }
+    t_start_frozen();
+    bdk_error_t err = 0;
+    REQUIRE(bdk_profile_open_private(t_runtime, &g_profile, &err) == BDK_OK);
+    bdk_contents_t c = open_at("/page.html");
+    CHECK(wait_for_event(BDK_CONTENTS_EVENT_FAVICON_CHANGED, "/icon.png") >= 0);
+    check_favicon_is_the_largest(c);
+    t_capture_t cap;
+    favicons_get(t_http_url("/page.html"), &cap);
     CHECK(strcmp(cap.json, "{\"icon\":null}") == 0);
     finish(c);
 }
@@ -442,6 +473,7 @@ static void test_engine_a_page_reports_its_colors(void) {
 const t_test_t t_engine_page_state_tests[] = {
     {"engine.pagestate.favicon_state_event_and_database",
      test_engine_a_page_favicon_reaches_state_event_and_database},
+    {"engine.pagestate.private_favicon", test_engine_a_private_page_has_its_largest_favicon},
     {"engine.pagestate.html_fullscreen_events", test_engine_html_fullscreen_reports_its_changes},
     {"engine.pagestate.hovered_link_events", test_engine_the_link_under_the_pointer_is_reported},
     {"engine.pagestate.media_session_of_a_playing_page",
